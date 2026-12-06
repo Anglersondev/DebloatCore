@@ -24,13 +24,40 @@ struct DebloatView: View {
         filtered.filter { $0.risk != .critical }.map(\.id)
     }
 
+    private var selectedServices: [ServiceEntry] {
+        model.catalog.services.filter { selected.contains($0.id) }
+    }
+
+    private var sipWarning: (title: String, detail: String)? {
+        if model.sipEnabled == false {
+            return (
+                L("Proteção do macOS desativada", "macOS protection is off"),
+                L("O SIP está desativado neste Mac. Isso reduz a proteção de componentes do sistema. A prévia ainda verifica permissões e restauração.",
+                  "SIP is off on this Mac. This weakens protection for system components. The preview still checks permissions and whether changes can be restored.")
+            )
+        }
+        guard selectedServices.contains(where: \.requiresSIPDisabled) else { return nil }
+        if model.sipEnabled == true {
+            return (
+                L("Serviços bloqueados pelo SIP", "Services blocked by SIP"),
+                L("O SIP está ativo. Os serviços marcados com cadeado ficam bloqueados na prévia. A Proteção da Integridade do Sistema é administrada pelo macOS.",
+                  "SIP is enabled. Services marked with a lock stay blocked in the preview. macOS manages System Integrity Protection.")
+            )
+        }
+        return (
+            L("Estado do SIP não confirmado", "SIP status is unconfirmed"),
+            L("Os serviços marcados com cadeado ficam bloqueados enquanto a proteção não puder ser verificada.",
+              "Services marked with a lock stay blocked while the protection status cannot be verified.")
+        )
+    }
+
     func stateText(_ s: AppModel.ServiceState?) -> String {
         switch s {
         case .active: return L("Habilitado", "Enabled")
         case .disabled: return L("Desativado", "Disabled")
         case .mixed: return L("Misto", "Mixed")
         case .absent: return L("Não existe neste macOS", "Not on this macOS")
-        case .unknown: return L("Desconhecido", "Unknown")
+        case .unknown: return L("Não confirmado", "Unconfirmed")
         case nil: return "…"
         }
     }
@@ -49,13 +76,26 @@ struct DebloatView: View {
                 if let c = category.flatMap(model.catalog.serviceCategory(id:)) {
                     Text(c.summary.localized).font(.callout).foregroundStyle(.secondary)
                 } else {
-                    Text(L("\(model.catalog.services.count) serviços do catálogo. Serviços de segurança, energia, atualização e login nunca aparecem aqui. Com o SIP ligado, itens marcados \"SIP\" são reativados pelo macOS e ficam bloqueados.",
-                           "\(model.catalog.services.count) catalog services. Security, power, update and login services never appear here. With SIP on, items marked \"SIP\" are re-enabled by macOS and stay blocked."))
+                    Text(L("\(model.catalog.services.count) serviços do catálogo.", "\(model.catalog.services.count) catalog services."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                Text(L("Marque os serviços que deseja desativar e revise a seleção antes de aplicar.",
-                       "Check the services you want to disable, then review the selection before applying."))
-                    .font(.callout)
+                if let sipWarning {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(sipWarning.title, systemImage: "exclamationmark.triangle.fill").font(.headline)
+                        Text(sipWarning.detail).font(.callout)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+                } else {
+                    Label(L("O cadeado indica bloqueio enquanto o SIP estiver ativo.",
+                            "A lock indicates a block while SIP is enabled."), systemImage: "lock.fill")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                Text(L("A prévia verifica permissões e se o estado anterior pode ser restaurado, inclusive para serviços sem cadeado.",
+                       "The preview checks permissions and whether the previous state can be restored, including for services without a lock."))
+                    .font(.callout).foregroundStyle(.secondary)
                 HStack {
                     Toggle(L("Somente habilitados", "Enabled only"), isOn: $onlyActive)
                     Spacer()
@@ -68,8 +108,8 @@ struct DebloatView: View {
                     Button(L("Limpar seleção", "Clear selection")) { selected.removeAll() }
                         .disabled(selected.isEmpty || planning)
                     Spacer()
-                    Button(L("Revisar seleção (\(selected.count))", "Review selection (\(selected.count))")) {
-                        let labels = model.catalog.services.filter { selected.contains($0.id) }.map(\.label)
+                    Button(L("Revisar e aplicar (\(selected.count))", "Review and apply (\(selected.count))")) {
+                        let labels = selectedServices.map(\.label)
                         planning = true
                         Task {
                             let title = L("Desativar serviços selecionados", "Disable selected services")
@@ -78,6 +118,8 @@ struct DebloatView: View {
                         }
                     }
                     .buttonStyle(.borderedProminent)
+                    .help(L("Abre a prévia para você conferir antes de aplicar.",
+                            "Opens the preview for you to review before applying."))
                     .disabled(selected.isEmpty || model.isBusy || planning)
                 }
                 Table(filtered) {
@@ -103,7 +145,7 @@ struct DebloatView: View {
                     TableColumn(L("Risco", "Risk")) { s in RiskBadge(risk: s.risk) }.width(80)
                     TableColumn("SIP") { s in
                         if s.requiresSIPDisabled {
-                            let hint = L("O macOS reativa com o SIP ligado", "macOS re-enables it with SIP on")
+                            let hint = L("Bloqueado com o SIP ativo", "Blocked while SIP is enabled")
                             Image(systemName: "lock.fill").help(hint).accessibilityLabel(hint)
                         }
                     }.width(36)

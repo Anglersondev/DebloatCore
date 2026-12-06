@@ -93,6 +93,21 @@ struct PlanPreview: View {
     @ViewState private var confirmHighRisk = false
     private var canApply: Bool { !plan.executable.isEmpty }
 
+    private var applyHint: String {
+        if canApply {
+            return L("As mudanças aplicadas ficam registradas em Histórico para restauração.",
+                     "Applied changes are recorded in History for restoration.")
+        }
+        if !plan.blocked.isEmpty {
+            return L("Aplicar está desabilitado. Veja o motivo na seção Bloqueado.",
+                     "Apply is disabled. See the reason in the Blocked section.")
+        }
+        if plan.skipped.isEmpty {
+            return L("Nenhuma mudança disponível neste plano.", "This plan has no available changes.")
+        }
+        return L("As mudanças selecionadas já estão aplicadas.", "The selected changes are already applied.")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("Prévia: \(plan.title)", "Preview: \(plan.title)")).font(.title2.bold())
@@ -135,11 +150,7 @@ struct PlanPreview: View {
             }
             .frame(minHeight: 280)
             HStack {
-                Text(canApply
-                    ? L("Toda mudança fica registrada em Histórico e pode ser desfeita.",
-                        "Every change is recorded in History and can be undone.")
-                    : L("Nenhuma alteração disponível. Confira os estados e motivos na lista.",
-                        "No changes are eligible. Check the states and reasons above."))
+                Text(applyHint)
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(canApply ? L("Cancelar", "Cancel") : L("Fechar", "Close")) {
@@ -158,8 +169,8 @@ struct PlanPreview: View {
                             isPresented: $confirmHighRisk) {
             Button(L("Aplicar mesmo assim", "Apply anyway"), role: .destructive) { onApply(); dismiss() }
         } message: {
-            Text(L("Recursos ligados a esses serviços deixam de funcionar até você restaurar.",
-                   "Features tied to these services stop working until you restore them."))
+            Text(L("Essas mudanças podem interromper recursos do macOS. Revise os itens elegíveis antes de confirmar. Você pode consultar e restaurar as mudanças em Histórico.",
+                   "These changes may interrupt macOS features. Review the eligible changes before confirming. You can review and restore changes in History."))
         }
     }
 }

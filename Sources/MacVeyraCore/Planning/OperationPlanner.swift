@@ -24,8 +24,12 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
         case .invalid(let m): return LocalizedText(ptBR: "Parâmetros inválidos: \(m)", en: "Invalid parameters: \(m)").localized
         case .protectedService: return LocalizedText(ptBR: "Serviço essencial protegido pelo DebloatCore.", en: "DebloatCore protects this essential service.").localized
         case .serviceMissing: return LocalizedText(ptBR: "Serviço não existe nesta versão do macOS.", en: "This service is unavailable on this macOS version.").localized
-        case .stateUnavailable: return LocalizedText(ptBR: "O estado atual não pôde ser confirmado com segurança.", en: "DebloatCore could not reliably confirm the current state.").localized
-        case .requiresSIPDisabled: return LocalizedText(ptBR: "Com a Proteção da Integridade do Sistema ligada, o macOS reativa este serviço. O DebloatCore não desliga o SIP.", en: "macOS re-enables this service when System Integrity Protection is on. DebloatCore keeps SIP enabled.").localized
+        case .stateUnavailable:
+            return LocalizedText(ptBR: "O estado anterior do serviço não pôde ser confirmado. Sem ele, a restauração não pode ser garantida.",
+                                 en: "The previous service state could not be confirmed, so it cannot be safely restored.").localized
+        case .requiresSIPDisabled:
+            return LocalizedText(ptBR: "Este serviço fica bloqueado quando o SIP está ativo ou seu estado não pode ser confirmado.",
+                                 en: "This service is blocked when SIP is enabled or its status cannot be confirmed.").localized
         case .requiresPrivilege: return LocalizedText(ptBR: "Exige o componente administrativo, que ainda não está instalado.", en: "This change requires the administrative helper.").localized
         case .incompatible(let m): return LocalizedText(ptBR: "Incompatível: \(m)", en: "Incompatible: \(m)").localized
         case .conflict(let m): return LocalizedText(ptBR: "Conflito: \(m)", en: "Conflict: \(m)").localized
