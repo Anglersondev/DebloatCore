@@ -9,11 +9,12 @@ Apple M4 Pro, 24 GB, macOS 27.3 (26C5056a), Apple Swift 6.4.2, SDK 27.2 das Comm
 | `swift package dump-package` e `bash -n` | Manifesto e dois scripts de distribuição aprovados. |
 | `swift build --disable-sandbox --manifest-cache local --jobs 4` | Compilação e link de todos os produtos ARM64 concluídos. O argumento contorna a falha de inicialização do sandbox interno do SwiftPM neste ambiente de execução. |
 | `swift test --disable-sandbox --manifest-cache local --jobs 4` | Interrompido em `unable to resolve module dependency: 'XCTest'`. A instalação contém Command Line Tools, sem o framework XCTest do Xcode completo. |
-| Executor do núcleo compilado com `swiftc` | 58 de 58 corpos de teste passaram. A cópia isolada substituiu a importação de XCTest por Foundation e executou os mesmos corpos com asserções locais, ligados ao núcleo nativo. Cobriu compatibilidade dos identificadores, catálogos, perfis, validação e recuperação em memória. |
+| Executor do núcleo compilado com `swiftc` | 60 de 60 corpos de teste passaram. A cópia isolada substituiu a importação de XCTest por Foundation e executou os mesmos corpos com asserções locais, ligados ao núcleo nativo. Cobriu compatibilidade dos identificadores, catálogos, backups de versões de perfis, validação e recuperação em memória. |
 | CLI `debloatcore` | `info`, `memory`, `top`, `security`, `recommend`, `profiles` e `plan balanced` executados. O resultado de `profiles` e as decisões do plano foram iguais em `macveyra`. |
 | `debloatcore mobileconfig ai-free` e `plutil -lint` | XML estruturalmente válido e ID legado `com.anglersondev.macveyra.profile.ai-free`. Efeito no macOS e na gestão de dispositivos aguardam teste isolado. |
 | Sondas nativas em leitura | Memória, CPU, processos, bateria, volumes, snapshots locais, Spotlight, monitores, interfaces de rede, relatórios de saúde, inventário launchd e assinatura de um executável de sistema retornaram dados. O footprint do WindowServer e o estado do FileVault ficaram indisponíveis no ensaio. |
-| Interface do pacote | O Dashboard abriu em inglês. Em Settings, a interface mudou para Português (Brasil) e voltou ao inglês. Em Deep Debloat, duas caixas foram marcadas e uma foi desmarcada, com contagem de 2 e depois 1. Os dois itens de Publicidade apareceram bloqueados pelo SIP na prévia, com 0 alterações elegíveis. |
+| Modelo de backup | Um perfil descartável foi editado com backup e restaurado como revisão 3. A revisão 2 foi salva antes da restauração e o diário de ajustes do Mac ficou vazio. |
+| Interface do pacote | O Dashboard abriu em inglês. Em Settings, a interface mudou para Português (Brasil) e voltou ao inglês. Em Deep Debloat, duas caixas foram marcadas e uma foi desmarcada, com contagem de 2 e depois 1. Os dois itens de Publicidade apareceram bloqueados pelo SIP na prévia, com 0 alterações elegíveis. O pacote com os novos módulos abriu e mostrou uma única entrada para Apple Intelligence. A inspeção automatizada das demais telas ficou incompleta. |
 | Scripts de distribuição | `scripts/build_app.sh`, `scripts/make_dmg.sh`, `codesign --verify --deep --strict`, `hdiutil verify` e `shasum -a 256 -c` passaram. O DMG foi montado em leitura e o bundle interno conferiu com o app entregue, incluindo assinatura e carregamento do catálogo. A assinatura é ad hoc. |
 
 No ensaio, o app usou uma pasta temporária para o diário. As operações de alteração foram exercitadas em memória ou em arquivos temporários. O teste da interface parou na prévia. O botão Aplicar fica visível e só é habilitado quando o plano contém ao menos uma alteração elegível. A aplicação por serviço e a restauração real continuam restritas a validação futura em um ambiente isolado.
@@ -39,7 +40,7 @@ swift run macveyra plan balanced
 swift run DebloatCoreApp
 ```
 
-No Dashboard, confira as leituras e estados indisponíveis. Em **Settings**, confirme que o padrão é **English** e alterne para **Português (Brasil)**. Em **Deep Debloat**, marque dois serviços, desmarque um e revise a seleção. Compare os grupos de alterações disponíveis, já aplicadas e bloqueadas. Mantenha o teste nas prévias, com perfil gerado fora do sistema e recuperação simulada.
+No Dashboard, confira as leituras e estados indisponíveis. Em **Settings**, confirme que o padrão é **English** e alterne para **Português (Brasil)**. Em **Deep Debloat**, marque dois serviços, desmarque um e abra **Revisar e aplicar**. Compare os grupos de alterações disponíveis, já aplicadas e bloqueadas. Abra **Perfis → Backups** para escolher uma versão salva e **Otimizar agora → Padrão do sistema** para abrir o Histórico. Mantenha o teste de mudanças do macOS nas prévias, com perfil gerado fora do sistema e recuperação simulada.
 
 Para a observação de desempenho, registre versão, build, hardware, carga de trabalho, duração e se a janela ficou ativa. Use **Benchmarks** para observar footprint, CPU, memória, swap e pressão. Meça uma sessão em repouso e outra com Codex, Claude, Canva e dez abas pesadas sob uma carga reproduzível. Essa comparação ainda está pendente.
 
@@ -55,3 +56,10 @@ open dist/DebloatCore.app
 ```
 
 A assinatura ad hoc serve para validação local. O chaveiro consultado reportou zero identidades válidas para assinatura de código. A distribuição pública depende de Developer ID e notarização.
+
+
+## Ícone do aplicativo
+
+O PNG em `Assets/AppIcon.png` foi gerado com ImageGen. O script de distribuição converte o PNG para `AppIcon.icns` e registra o ícone no bundle.
+
+> Create one original professional high-resolution square macOS application icon asset for DebloatCore, a native Apple silicon performance and configuration utility. Unique simple glyph: three offset machined metallic layers converging into one bright cyan core, designed to suggest organising system resources. Center the glyph in a deep midnight-navy rounded square tile with subtly shaded depth, a thin cool-metal bevel and restrained turquoise accent. Precise front-on symmetrical product design, clear silhouette and enough contrast to read in the Dock at 32 pixels. The tile should fill around 89 percent of the square canvas with consistent small padding. Actual transparent background in the corners and outside the rounded tile, no external glow or trailing shadow, no typography, no Apple logo, no lock or shield, no mockup, no watermark, single icon.

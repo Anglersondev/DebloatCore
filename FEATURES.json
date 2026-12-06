@@ -164,6 +164,13 @@
    "component": "BuiltInProfiles"
   },
   {
+   "id": "profiles.backups",
+   "title": "Local profile backups",
+   "status": "implemented",
+   "component": "ProfileBackupStore, ProfileBackupsView",
+   "notes": "Create a snapshot on demand or before editing, then restore it to the original profile or as a copy."
+  },
+  {
    "id": "profiles.editor",
    "title": "Criar, duplicar, editar, importar, exportar e comparar perfis",
    "status": "pending-validation",
@@ -260,8 +267,9 @@
   {
    "id": "uninstaller",
    "title": "Desinstalador profundo",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "UninstallerView",
+   "notes": "Inventário e prévia de arquivos por bundle ID, somente leitura. A remoção assistida não está disponível."
   },
   {
    "id": "persistence",
@@ -308,14 +316,16 @@
   {
    "id": "lab",
    "title": "Hardcore Research Lab",
-   "status": "in-development",
-   "component": null
+   "status": "implemented",
+   "component": "LabView, MemoryProbe, Sysctl, SecurityProbe",
+   "notes": "Darwin, hardware, memória virtual e proteções do macOS."
   },
   {
    "id": "updates",
    "title": "Atualizações pelo GitHub Releases",
-   "status": "in-development",
-   "component": null
+   "status": "implemented",
+   "component": "UpdatesView",
+   "notes": "Consulta manual de releases estáveis, sem download ou instalação automática."
   },
   {
    "id": "compatibility.natively-validated",

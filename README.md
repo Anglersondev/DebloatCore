@@ -7,9 +7,10 @@ DebloatCore is a free, native macOS debloat tool for Apple silicon. Review macOS
 ## What you can do
 
 - **Diagnose resource use.** Inspect memory pressure, swap, file cache, CPU, storage and power. See what developers' tools, browsers and other processes use. Recommendations cite local measurements.
-- **Preview changes.** Browse 307 launchd labels in 26 categories, check individual services, then review eligible and blocked changes before applying. The catalog includes entries that still need validation for specific macOS builds.
+- **Preview changes.** Browse 307 launchd labels in 26 categories, check individual services, then select **Review and apply** to check eligibility. A lock indicates a SIP requirement. Services without a lock still need an observable state and a safe way to restore it. The catalog includes entries that still need validation for specific macOS builds.
 - **Build a configuration profile.** Select Apple Intelligence features and privacy restrictions, then generate, inspect, validate and export a local `.mobileconfig`. The effect depends on the macOS version, device and deployment channel. Some restrictions require MDM or supervision. [How to Disable Apple Intelligence Features on Mac](docs/APPLE_INTELLIGENCE.md)
-- **Manage optimization profiles.** Use or duplicate any of 13 built-in profiles, including Safe, Balanced, AI Free and a heavy multitasking profile for Codex, Claude, Canva and browsers. Import and export typed JSON profiles.
+- **Manage optimization profiles.** Use or duplicate any of 13 built-in profiles, including Safe, Balanced, AI Free and a heavy multitasking profile for Codex, Claude, Canva and browsers. Import and export typed JSON profiles, save local backups and restore earlier versions.
+- **Return to previous settings.** The **System defaults** option opens History and restore to undo changes recorded by DebloatCore.
 - **Review and restore changes.** The transaction journal records prior state before any change and verifies the result. The Recovery Center detects interrupted transactions and exposes recovery options.
 
 DebloatCore runs locally with no telemetry. It preserves SIP, FileVault and Gatekeeper. System-level changes require an administrative helper, which is still in development. See the [42-section status matrix](docs/STATUS.md), [compatibility record](COMPATIBILITY.json) and [validation guide](docs/VALIDACAO.md).

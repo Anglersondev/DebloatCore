@@ -2,6 +2,11 @@
 
 ## 0.1.0 — in development
 
+- Added local profile backups, version restoration and a System defaults shortcut to transaction recovery.
+- Separated Smart diagnosis from Optimize now and kept profile generation within Apple Intelligence.
+- Added Lab, release checks, an application-removal preview, more app preferences and a custom macOS icon.
+- Clarified SIP and unconfirmed service states and updated the Storage, System Health and Benchmarks views.
+
 - Added per-service checkboxes to Deep Debloat and a clear review for batches with no eligible changes.
 - Made English the default app language. Set Brazilian Portuguese in the sidebar's Settings.
 - Fixed native SwiftUI compilation with Command Line Tools and cache previews for macOS paths under `/var`.
