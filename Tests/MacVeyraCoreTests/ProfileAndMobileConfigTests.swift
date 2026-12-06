@@ -51,6 +51,50 @@ final class ProfileAndMobileConfigTests: XCTestCase {
         XCTAssertFalse(back.builtIn)
     }
 
+    func testProfileBackupsPreserveEarlierRevisions() throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = ProfileBackupStore(directory: directory, catalog: catalog)
+        XCTAssertTrue(try store.list().backups.isEmpty)
+
+        var profile = OptimizationProfile(id: "backup-test", name: LocalizedText(ptBR: "Antes", en: "Before"),
+                                          summary: LocalizedText(ptBR: "", en: ""), tweaks: ["dock.recents"])
+        try store.save(profile)
+        profile.name = LocalizedText(ptBR: "Depois", en: "After")
+        profile.revision = 2
+        profile.tweaks = []
+        try store.save(profile)
+
+        let reopened = ProfileBackupStore(directory: directory, catalog: catalog)
+        let listing = try reopened.list()
+        let previous = try XCTUnwrap(listing.backups.first { $0.profile.revision == 1 })
+        XCTAssertEqual(listing.backups.count, 2)
+        XCTAssertEqual(listing.unreadableCount, 0)
+        XCTAssertEqual(previous.profile.id, "backup-test")
+        XCTAssertEqual(previous.profile.name.en, "Before")
+        XCTAssertEqual(previous.profile.tweaks, ["dock.recents"])
+    }
+
+    func testProfileBackupsExcludeCorruptFilesAndSymbolicLinks() throws {
+        let manager = FileManager.default
+        let base = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? manager.removeItem(at: base) }
+        let directory = base.appendingPathComponent("backups")
+        let store = ProfileBackupStore(directory: directory, catalog: catalog)
+        let profile = OptimizationProfile(id: "backup-test", name: LocalizedText(ptBR: "Teste", en: "Test"),
+                                          summary: LocalizedText(ptBR: "", en: ""))
+        try store.save(profile)
+        let unrelated = base.appendingPathComponent("unrelated.json")
+        try ProfileValidator(catalog: catalog).export(profile).write(to: unrelated)
+        try manager.createSymbolicLink(at: directory.appendingPathComponent("\(UUID()).json"), withDestinationURL: unrelated)
+        try Data("invalid".utf8).write(to: directory.appendingPathComponent("\(UUID()).json"))
+
+        let listing = try store.list()
+        XCTAssertEqual(listing.unreadableCount, 2)
+        XCTAssertEqual(listing.backups.count, 1)
+        XCTAssertTrue(manager.fileExists(atPath: unrelated.path))
+    }
+
     func testConflictsDetected() {
         var p = OptimizationProfile(id: "x", name: LocalizedText(ptBR: "x", en: "x"), summary: LocalizedText(ptBR: "", en: ""),
                                     maximumRisk: .high)
