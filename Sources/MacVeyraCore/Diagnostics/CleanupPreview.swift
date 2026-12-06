@@ -25,6 +25,7 @@ public struct CleanupPreviewScanner: Sendable {
         let policy = PathPolicy(home: root, allowedRoots: [root], protectedPaths: [])
         let path = try policy.validateForRemoval(directory.path)
         let url = URL(fileURLWithPath: path, isDirectory: true)
+        let scanRoot = url.standardizedFileURL.path
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey]
         let folder = try url.resourceValues(forKeys: keys)
         guard folder.isDirectory == true, folder.isSymbolicLink != true else {
@@ -54,9 +55,11 @@ public struct CleanupPreviewScanner: Sendable {
                 entries.skipDescendants()
                 continue
             }
-            guard info.isRegularFile == true, let size = info.fileSize, size > 0,
-                  file.path.hasPrefix(path + "/") else { continue }
-            let relative = String(file.path.dropFirst(path.count + 1))
+            guard info.isRegularFile == true, let size = info.fileSize, size > 0 else { continue }
+            // Foundation may enumerate a /var directory using its /private/var spelling.
+            let filePath = file.standardizedFileURL.path
+            guard PathPolicy.isAncestor(scanRoot, of: filePath) else { continue }
+            let relative = String(filePath.dropFirst(scanRoot.count + 1))
             items.append(CleanupPreview.Item(relativePath: relative, logicalBytes: Int64(size)))
         }
         items.sort { a, b in
