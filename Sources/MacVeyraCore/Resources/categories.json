@@ -1,0 +1,317 @@
+{
+ "schemaVersion": 1,
+ "categories": [
+  {
+   "id": "telemetry",
+   "symbol": "chart.bar.xaxis",
+   "title": {
+    "pt-BR": "Telemetria e diagnósticos",
+    "en": "Telemetry and diagnostics"
+   },
+   "summary": {
+    "pt-BR": "Envio de dados de uso, relatórios de falhas e programas de testes para a Apple. Desligar não afeta o uso diário.",
+    "en": "Usage data, crash reports and beta programs sent to Apple. Turning these off doesn't affect everyday use."
+   }
+  },
+  {
+   "id": "advertising",
+   "symbol": "megaphone",
+   "title": {
+    "pt-BR": "Publicidade",
+    "en": "Advertising"
+   },
+   "summary": {
+    "pt-BR": "Personalização de anúncios da Apple na App Store, News e Stocks.",
+    "en": "Apple ad personalization in the App Store, News and Stocks."
+   }
+  },
+  {
+   "id": "apple-intelligence",
+   "symbol": "sparkles",
+   "title": {
+    "pt-BR": "Apple Intelligence",
+    "en": "Apple Intelligence"
+   },
+   "summary": {
+    "pt-BR": "Modelos, contexto e serviços de IA generativa. Desligar remove Writing Tools, resumos, Genmoji e afins.",
+    "en": "Generative AI models, context and services. Turning off removes Writing Tools, summaries, Genmoji and similar."
+   }
+  },
+  {
+   "id": "siri-voice",
+   "symbol": "waveform",
+   "title": {
+    "pt-BR": "Siri, voz e ditado",
+    "en": "Siri, voice and dictation"
+   },
+   "summary": {
+    "pt-BR": "Assistente de voz, síntese de fala e reconhecimento de ditado.",
+    "en": "Voice assistant, speech synthesis and dictation recognition."
+   }
+  },
+  {
+   "id": "suggestions",
+   "symbol": "lightbulb",
+   "title": {
+    "pt-BR": "Sugestões e previsões",
+    "en": "Suggestions and predictions"
+   },
+   "summary": {
+    "pt-BR": "Aprendizado de hábitos para sugerir apps, rotas, contatos e saídas de áudio.",
+    "en": "Learns habits to suggest apps, routes, contacts and audio outputs."
+   }
+  },
+  {
+   "id": "continuity",
+   "symbol": "iphone.and.arrow.forward",
+   "title": {
+    "pt-BR": "Continuidade com iPhone e iPad",
+    "en": "Continuity with iPhone and iPad"
+   },
+   "summary": {
+    "pt-BR": "AirDrop, Handoff, Sidecar, câmera de continuidade, chamadas e SMS pelo Mac, Memoji e sincronização com aparelhos pareados.",
+    "en": "AirDrop, Handoff, Sidecar, Continuity Camera, calls and SMS on the Mac, Memoji and paired-device sync."
+   }
+  },
+  {
+   "id": "games",
+   "symbol": "gamecontroller",
+   "title": {
+    "pt-BR": "Jogos",
+    "en": "Games"
+   },
+   "summary": {
+    "pt-BR": "Game Center, AirPlay para o Mac e suporte a controles de jogo.",
+    "en": "Game Center, AirPlay to Mac and game controller support."
+   }
+  },
+  {
+   "id": "media-analysis",
+   "symbol": "photo.on.rectangle",
+   "title": {
+    "pt-BR": "Análise de fotos e mídia",
+    "en": "Photo and media analysis"
+   },
+   "summary": {
+    "pt-BR": "Análise em segundo plano da fototeca (rostos, cenas, memórias).",
+    "en": "Background analysis of the photo library (faces, scenes, memories)."
+   }
+  },
+  {
+   "id": "entertainment",
+   "symbol": "tv",
+   "title": {
+    "pt-BR": "Mídia e entretenimento",
+    "en": "Media and entertainment"
+   },
+   "summary": {
+    "pt-BR": "Music, TV, Books, News, Stocks e serviços de assinatura e DRM da Apple.",
+    "en": "Music, TV, Books, News, Stocks and Apple subscription and DRM services."
+   }
+  },
+  {
+   "id": "apple-account",
+   "symbol": "person.crop.circle",
+   "title": {
+    "pt-BR": "Conta Apple e pagamentos",
+    "en": "Apple Account and payments"
+   },
+   "summary": {
+    "pt-BR": "Avisos da Conta Apple, Apple Pay, autenticação e login único. Alguns são necessários para a App Store.",
+    "en": "Apple Account prompts, Apple Pay, authentication and single sign-on. Some are needed by the App Store."
+   }
+  },
+  {
+   "id": "icloud",
+   "symbol": "icloud",
+   "title": {
+    "pt-BR": "iCloud",
+    "en": "iCloud"
+   },
+   "summary": {
+    "pt-BR": "Notificações, ajustes, iCloud Drive, Keychain e sincronização de preferências.",
+    "en": "Notifications, settings, iCloud Drive, Keychain and preference sync."
+   }
+  },
+  {
+   "id": "family-screen-time",
+   "symbol": "figure.2.and.child.holdinghands",
+   "title": {
+    "pt-BR": "Família, Foco e Tempo de Uso",
+    "en": "Family, Focus and Screen Time"
+   },
+   "summary": {
+    "pt-BR": "Controles parentais, Compartilhamento Familiar, Foco e Tempo de Uso.",
+    "en": "Parental controls, Family Sharing, Focus and Screen Time."
+   }
+  },
+  {
+   "id": "home",
+   "symbol": "house",
+   "title": {
+    "pt-BR": "Casa",
+    "en": "Home"
+   },
+   "summary": {
+    "pt-BR": "Acessórios HomeKit e o app Casa.",
+    "en": "HomeKit accessories and the Home app."
+   }
+  },
+  {
+   "id": "apple-apps",
+   "symbol": "app.badge",
+   "title": {
+    "pt-BR": "Apps da Apple",
+    "en": "Apple apps"
+   },
+   "summary": {
+    "pt-BR": "Serviços de Mail, Calendário, Contatos, Lembretes e Mapas.",
+    "en": "Mail, Calendar, Contacts, Reminders and Maps services."
+   }
+  },
+  {
+   "id": "safari-webkit",
+   "symbol": "safari",
+   "title": {
+    "pt-BR": "Safari e WebKit",
+    "en": "Safari and WebKit"
+   },
+   "summary": {
+    "pt-BR": "Serviços do Safari, notificações push da web e inspetor do WebKit.",
+    "en": "Safari services, web push notifications and the WebKit inspector."
+   }
+  },
+  {
+   "id": "app-store",
+   "symbol": "bag",
+   "title": {
+    "pt-BR": "App Store e atualizações de apps",
+    "en": "App Store and app updates"
+   },
+   "summary": {
+    "pt-BR": "Avisos e serviços da App Store. As atualizações de segurança do macOS continuam ligadas.",
+    "en": "App Store prompts and services. macOS security updates stay on."
+   }
+  },
+  {
+   "id": "backup",
+   "symbol": "clock.arrow.circlepath",
+   "title": {
+    "pt-BR": "Backup (Time Machine)",
+    "en": "Backup (Time Machine)"
+   },
+   "summary": {
+    "pt-BR": "Serviços do Time Machine. O MacVeyra nunca desliga backup em perfis automáticos.",
+    "en": "Time Machine services. MacVeyra never turns backup off in automatic profiles."
+   }
+  },
+  {
+   "id": "spotlight",
+   "symbol": "magnifyingglass",
+   "title": {
+    "pt-BR": "Spotlight e busca",
+    "en": "Spotlight and search"
+   },
+   "summary": {
+    "pt-BR": "Indexação e busca do sistema. Preservados por padrão; desligar quebra a busca e o lançador de apps.",
+    "en": "System indexing and search. Kept on by default; turning off breaks search and the app launcher."
+   }
+  },
+  {
+   "id": "legacy-hardware",
+   "symbol": "memorychip",
+   "title": {
+    "pt-BR": "Hardware antigo",
+    "en": "Legacy hardware"
+   },
+   "summary": {
+    "pt-BR": "Serviços do chip T2 e da Touch Bar, inexistentes em Macs com Apple Silicon recentes.",
+    "en": "T2 chip and Touch Bar services, absent on recent Apple silicon Macs."
+   }
+  },
+  {
+   "id": "printing",
+   "symbol": "printer",
+   "title": {
+    "pt-BR": "Impressão",
+    "en": "Printing"
+   },
+   "summary": {
+    "pt-BR": "Serviços de impressoras e digitalização.",
+    "en": "Printer and scanner services."
+   }
+  },
+  {
+   "id": "language-accessibility",
+   "symbol": "character.bubble",
+   "title": {
+    "pt-BR": "Idiomas e acessibilidade",
+    "en": "Language and accessibility"
+   },
+   "summary": {
+    "pt-BR": "Tradução, recursos extras de acessibilidade e recursos de idioma.",
+    "en": "Translation, extra accessibility features and language assets."
+   }
+  },
+  {
+   "id": "developer",
+   "symbol": "hammer",
+   "title": {
+    "pt-BR": "Ferramentas de desenvolvimento iOS",
+    "en": "iOS development tools"
+   },
+   "summary": {
+    "pt-BR": "Serviços usados para desenvolver e depurar apps de iPhone e iPad.",
+    "en": "Services used to build and debug iPhone and iPad apps."
+   }
+  },
+  {
+   "id": "device-management",
+   "symbol": "building.2",
+   "title": {
+    "pt-BR": "Gerenciamento de dispositivos",
+    "en": "Device management"
+   },
+   "summary": {
+    "pt-BR": "Distribuição de apps gerenciados por MDM. Sem efeito em Macs pessoais sem MDM.",
+    "en": "MDM-managed app distribution. No effect on personal Macs without MDM."
+   }
+  },
+  {
+   "id": "power-logging",
+   "symbol": "bolt.batteryblock",
+   "title": {
+    "pt-BR": "Registro de energia",
+    "en": "Power logging"
+   },
+   "summary": {
+    "pt-BR": "Registro de consumo e limite de carga da bateria. Preservados: a proteção da bateria depende deles.",
+    "en": "Power usage logging and battery charge limiting. Kept: battery protection depends on them."
+   }
+  },
+  {
+   "id": "interface",
+   "symbol": "paintbrush",
+   "title": {
+    "pt-BR": "Interface e itens visuais",
+    "en": "Interface and visuals"
+   },
+   "summary": {
+    "pt-BR": "Miniaturas, papéis de parede, emissor de AirPlay e outros serviços cosméticos.",
+    "en": "Thumbnails, wallpapers, AirPlay sender and other cosmetic services."
+   }
+  },
+  {
+   "id": "misc",
+   "symbol": "ellipsis.circle",
+   "title": {
+    "pt-BR": "Diversos",
+    "en": "Miscellaneous"
+   },
+   "summary": {
+    "pt-BR": "Serviços legados ou pouco usados.",
+    "en": "Legacy or rarely used services."
+   }
+  }
+ ]
+}

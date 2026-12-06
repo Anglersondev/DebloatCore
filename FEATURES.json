@@ -1,0 +1,286 @@
+{
+ "schemaVersion": 1,
+ "statuses": [
+  "implemented",
+  "reimplemented",
+  "in-development",
+  "experimental",
+  "incompatible",
+  "blocked-by-license",
+  "rejected-for-safety",
+  "duplicate",
+  "pending-validation"
+ ],
+ "features": [
+  {
+   "id": "memory.breakdown",
+   "title": "Memória: composição (apps, wired, comprimida, cache, swap)",
+   "status": "implemented",
+   "component": "MemoryProbe"
+  },
+  {
+   "id": "memory.pressure-events",
+   "title": "Memória: eventos de pressão sem polling",
+   "status": "implemented",
+   "component": "MemoryPressureMonitor"
+  },
+  {
+   "id": "memory.history",
+   "title": "Memória: histórico limitado e crescimento do swap",
+   "status": "implemented",
+   "component": "MemoryHistory"
+  },
+  {
+   "id": "memory.per-app",
+   "title": "Memória por app com processos auxiliares",
+   "status": "implemented",
+   "component": "ProcessAnalysis"
+  },
+  {
+   "id": "memory.leak-detection",
+   "title": "Suspeita de vazamento por tendência de crescimento",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "memory.app-limits",
+   "title": "Limites e alertas por aplicativo",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "process.tree",
+   "title": "Árvore de processos, órfãos e duplicados",
+   "status": "implemented",
+   "component": "ProcessAnalysis"
+  },
+  {
+   "id": "cpu.per-core",
+   "title": "CPU por núcleo e carga média",
+   "status": "implemented",
+   "component": "CPUProbe"
+  },
+  {
+   "id": "cpu.per-process",
+   "title": "CPU por processo, threads e wakeups",
+   "status": "implemented",
+   "component": "CPUUsageTracker"
+  },
+  {
+   "id": "gpu.usage",
+   "title": "Uso de GPU quando mensurável",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "debloat.catalog",
+   "title": "Catálogo de serviços launchd com risco e categoria",
+   "status": "implemented",
+   "component": "services.json"
+  },
+  {
+   "id": "debloat.user-domain",
+   "title": "Desativar/reativar LaunchAgents do usuário",
+   "status": "implemented",
+   "component": "LiveSystemBackend"
+  },
+  {
+   "id": "debloat.system-domain",
+   "title": "Desativar/reativar LaunchDaemons (helper)",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "debloat.sip-awareness",
+   "title": "Bloqueio de serviços reativados pelo SIP",
+   "status": "implemented",
+   "component": "OperationPlanner"
+  },
+  {
+   "id": "debloat.other-tools",
+   "title": "Detecção de alterações de outras ferramentas",
+   "status": "implemented",
+   "component": "ConflictDetector"
+  },
+  {
+   "id": "ai.feature-selection",
+   "title": "Seleção individual de recursos de Apple Intelligence",
+   "status": "implemented",
+   "component": "ai-features.json"
+  },
+  {
+   "id": "ai.mobileconfig",
+   "title": "Gerador de mobileconfig com validação e prévia XML",
+   "status": "implemented",
+   "component": "MobileConfigBuilder"
+  },
+  {
+   "id": "ai.download-block",
+   "title": "Bloqueio de novos downloads de modelos",
+   "status": "experimental",
+   "component": "MobileConfigBuilder"
+  },
+  {
+   "id": "ai.model-removal",
+   "title": "Remoção física de modelos locais",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "ai.installed-profiles",
+   "title": "Detecção e comparação de perfis instalados",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "tweaks.preferences",
+   "title": "Ajustes de preferências reversíveis",
+   "status": "implemented",
+   "component": "tweaks.json"
+  },
+  {
+   "id": "profiles.builtin",
+   "title": "13 perfis embutidos",
+   "status": "implemented",
+   "component": "BuiltInProfiles"
+  },
+  {
+   "id": "profiles.editor",
+   "title": "Criar, duplicar, editar, importar, exportar e comparar perfis",
+   "status": "implemented",
+   "component": "ProfileValidator"
+  },
+  {
+   "id": "conflicts",
+   "title": "Detecção de conflitos, dependências e itens obsoletos",
+   "status": "implemented",
+   "component": "ConflictDetector"
+  },
+  {
+   "id": "recovery.journal",
+   "title": "Diário write-ahead, verificação e restauração",
+   "status": "implemented",
+   "component": "TransactionJournal"
+  },
+  {
+   "id": "recovery.interrupted",
+   "title": "Recuperação de transações interrompidas",
+   "status": "implemented",
+   "component": "OperationExecutor"
+  },
+  {
+   "id": "recovery.quarantine",
+   "title": "Quarentena recuperável",
+   "status": "implemented",
+   "component": "QuarantineStore"
+  },
+  {
+   "id": "recommendations",
+   "title": "Recomendações por regras e medições",
+   "status": "implemented",
+   "component": "RecommendationEngine"
+  },
+  {
+   "id": "energy.battery",
+   "title": "Bateria, ciclos, saúde e estado térmico",
+   "status": "implemented",
+   "component": "PowerProbe"
+  },
+  {
+   "id": "energy.assertions",
+   "title": "Apps impedindo repouso",
+   "status": "implemented",
+   "component": "PowerProbe"
+  },
+  {
+   "id": "storage.volumes",
+   "title": "Volumes e espaço disponível",
+   "status": "implemented",
+   "component": "StorageProbe"
+  },
+  {
+   "id": "storage.snapshots",
+   "title": "Snapshots locais (leitura)",
+   "status": "implemented",
+   "component": "StorageProbe"
+  },
+  {
+   "id": "security.status",
+   "title": "SIP, FileVault e Gatekeeper",
+   "status": "implemented",
+   "component": "SecurityProbe"
+  },
+  {
+   "id": "graphics.windowserver",
+   "title": "Motor de WindowServer e gráficos",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "spotlight",
+   "title": "Motor de Spotlight",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "cleanup",
+   "title": "Limpeza e manutenção",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "uninstaller",
+   "title": "Desinstalador profundo",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "persistence",
+   "title": "Auditoria de persistência e assinaturas",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "developer",
+   "title": "Developer Engine",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "browsers",
+   "title": "Browser Engine",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "network",
+   "title": "Network Engine",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "health",
+   "title": "System Health Engine",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "benchmarks",
+   "title": "Benchmarks",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "lab",
+   "title": "Hardcore Research Lab",
+   "status": "in-development",
+   "component": null
+  },
+  {
+   "id": "updates",
+   "title": "Atualizações pelo GitHub Releases",
+   "status": "in-development",
+   "component": null
+  }
+ ]
+}

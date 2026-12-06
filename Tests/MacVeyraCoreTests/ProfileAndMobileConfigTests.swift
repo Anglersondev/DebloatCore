@@ -1,0 +1,121 @@
+import XCTest
+@testable import MacVeyraCore
+
+final class ProfileAndMobileConfigTests: XCTestCase {
+    var catalog: Catalog!
+
+    override func setUpWithError() throws { catalog = try Catalog.loadBundled() }
+
+    func testBuiltInProfilesAreValid() throws {
+        let profiles = BuiltInProfiles.all(catalog)
+        XCTAssertEqual(Set(profiles.map(\.id)).count, profiles.count)
+        for id in ["safe", "balanced", "extreme", "extreme-developer", "ai-free", "maximum-privacy", "battery-saver",
+                   "workstation", "low-latency", "minimal-desktop", "multitasking", "custom"] {
+            XCTAssertTrue(profiles.contains { $0.id == id }, id)
+        }
+        let v = ProfileValidator(catalog: catalog)
+        for p in profiles { XCTAssertNoThrow(try v.validate(p), p.id) }
+    }
+
+    func testExtremeNeverIncludesCriticalCategories() throws {
+        let extreme = BuiltInProfiles.all(catalog).first { $0.id == "extreme" }!
+        for label in extreme.disabledServices {
+            let s = catalog.service(label: label)!
+            XCTAssertNotEqual(s.risk, .critical)
+            XCTAssertFalse(["spotlight", "backup", "power-logging"].contains(s.category), label)
+        }
+    }
+
+    func testSafeIsSubsetOfBalanced() {
+        let all = BuiltInProfiles.all(catalog)
+        let safe = Set(all.first { $0.id == "safe" }!.disabledServices)
+        let balanced = Set(all.first { $0.id == "balanced" }!.disabledServices)
+        XCTAssertTrue(safe.isSubset(of: balanced))
+    }
+
+    func testImportRejectsCommandsAndUnknownItems() {
+        let v = ProfileValidator(catalog: catalog)
+        let withScript = #"{"schemaVersion":1,"id":"x","name":{"pt-BR":"x","en":"x"},"summary":{"pt-BR":"","en":""},"builtIn":false,"revision":1,"disabledServices":[],"tweaks":[],"disabledAIFeatures":[],"protectedFeatures":[],"maximumRisk":"low","script":"rm -rf ~"}"#
+        XCTAssertThrowsError(try v.importProfile(Data(withScript.utf8)))
+        let unknown = #"{"schemaVersion":1,"id":"x","name":{"pt-BR":"x","en":"x"},"summary":{"pt-BR":"","en":""},"builtIn":true,"revision":1,"disabledServices":["com.evil.thing"],"tweaks":[],"disabledAIFeatures":[],"protectedFeatures":[],"maximumRisk":"low"}"#
+        XCTAssertThrowsError(try v.importProfile(Data(unknown.utf8)))
+    }
+
+    func testExportImportRoundTrip() throws {
+        let v = ProfileValidator(catalog: catalog)
+        let p = BuiltInProfiles.all(catalog).first { $0.id == "balanced" }!.duplicate(newID: "meu-perfil",
+            name: LocalizedText(ptBR: "Meu", en: "Mine"))
+        let back = try v.importProfile(try v.export(p))
+        XCTAssertEqual(back.disabledServices, p.disabledServices)
+        XCTAssertEqual(back.basedOn, "balanced")
+        XCTAssertFalse(back.builtIn)
+    }
+
+    func testConflictsDetected() {
+        var p = OptimizationProfile(id: "x", name: LocalizedText(ptBR: "x", en: "x"), summary: LocalizedText(ptBR: "", en: ""),
+                                    maximumRisk: .high)
+        let aiService = catalog.services.first { $0.category == "apple-intelligence" && $0.autoProfilesAllowed }!
+        p.disabledServices = [aiService.label, aiService.label]
+        p.protectedFeatures = ["writing-tools"]
+        let c = ConflictDetector(catalog: catalog).conflicts(in: p)
+        XCTAssertTrue(c.contains { $0.kind == .duplicate })
+        XCTAssertTrue(c.contains { $0.kind == .dependency && $0.subject == "writing-tools" })
+    }
+
+    func testMobileConfigIsValidAndDeterministic() throws {
+        let b = MobileConfigBuilder(catalog: catalog, macOS: MacOSVersion(26, 0))
+        let req = MobileConfigRequest(displayName: "Teste", slug: "teste",
+                                      disabledAIFeatures: ["writing-tools", "genmoji", "notification-summaries"],
+                                      tweaks: ["privacy.analytics", "dock.recents"], blockModelDownloads: true)
+        let out = try b.build(req)
+        XCTAssertEqual(MobileConfigValidator.validate(out.data).filter { $0.severity == .error }, [])
+        XCTAssertEqual(out.restrictions["allowWritingTools"], false)
+        XCTAssertEqual(out.restrictions["allowDiagnosticSubmission"], false)
+        XCTAssertEqual(out.forcedPreferences["group.com.apple.usernoted"]?["summarize_previews"], .bool(false))
+        // dock.recents é preferência direta: não entra no perfil.
+        XCTAssertNil(out.forcedPreferences["com.apple.dock"])
+        XCTAssertEqual(try b.build(req).data, out.data)
+        XCTAssertTrue(out.xml.contains("com.apple.applicationaccess"))
+    }
+
+    func testMobileConfigRejectsBadInput() {
+        let b = MobileConfigBuilder(catalog: catalog)
+        XCTAssertThrowsError(try b.build(MobileConfigRequest(slug: "a b")))
+        XCTAssertThrowsError(try b.build(MobileConfigRequest(displayName: " ")))
+        XCTAssertThrowsError(try b.build(MobileConfigRequest(disabledAIFeatures: ["nope"])))
+        XCTAssertThrowsError(try b.build(MobileConfigRequest()))
+    }
+
+    func testValidatorFlagsBrokenProfile() {
+        let broken = try! PropertyListSerialization.data(fromPropertyList: [
+            "PayloadType": "Configuration", "PayloadVersion": 1, "PayloadIdentifier": "a",
+            "PayloadUUID": "nope", "PayloadContent": [["PayloadType": "com.apple.applicationaccess",
+                                                       "PayloadVersion": 1, "PayloadIdentifier": "a.r",
+                                                       "PayloadUUID": UUID().uuidString, "allowGenmoji": 1] as [String: Any]],
+        ] as [String: Any], format: .xml, options: 0)
+        let errors = MobileConfigValidator.validate(broken).filter { $0.severity == .error }
+        XCTAssertGreaterThanOrEqual(errors.count, 2)
+        XCTAssertFalse(MobileConfigValidator.validate(Data("not a plist".utf8)).isEmpty)
+    }
+
+    func testUUIDv5Stable() {
+        XCTAssertEqual(MobileConfigBuilder.uuid("a"), MobileConfigBuilder.uuid("a"))
+        XCTAssertNotEqual(MobileConfigBuilder.uuid("a"), MobileConfigBuilder.uuid("b"))
+        XCTAssertNotNil(UUID(uuidString: MobileConfigBuilder.uuid("a")))
+    }
+
+    func testProfileCompilerRoutesChanges() {
+        let backend = InMemoryBackend(existingServices: ["system/com.apple.analyticsd"])
+        var p = OptimizationProfile(id: "x", name: LocalizedText(ptBR: "x", en: "x"), summary: LocalizedText(ptBR: "", en: ""))
+        p.disabledServices = ["com.apple.analyticsd"]
+        p.tweaks = ["dock.recents", "privacy.analytics"]
+        p.disabledAIFeatures = ["genmoji"]
+        let compiler = ProfileCompiler(catalog: catalog)
+        let ops = compiler.operations(for: p, backend: backend).map(\.operation)
+        XCTAssertTrue(ops.contains(.disableService(label: "com.apple.analyticsd", domain: .system)))
+        XCTAssertTrue(ops.contains(.setPreference(PreferenceTarget(domain: "com.apple.dock", key: "show-recents"), .bool(false))))
+        let mc = compiler.mobileConfigRequest(for: p)
+        XCTAssertEqual(mc?.tweaks, ["privacy.analytics"])
+        XCTAssertEqual(mc?.disabledAIFeatures, ["genmoji"])
+    }
+}

@@ -1,0 +1,25 @@
+import Foundation
+
+/// Texto em português brasileiro e inglês.
+public struct LocalizedText: Codable, Hashable, Sendable {
+    public var ptBR: String
+    public var en: String
+
+    public init(ptBR: String, en: String) {
+        self.ptBR = ptBR
+        self.en = en
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case ptBR = "pt-BR"
+        case en
+    }
+
+    /// Escolhe o idioma pela preferência do sistema (pt* → português, resto → inglês).
+    public func resolved(preferredLanguages: [String] = Locale.preferredLanguages) -> String {
+        if let first = preferredLanguages.first, first.lowercased().hasPrefix("pt") { return ptBR }
+        return en
+    }
+
+    public var localized: String { resolved() }
+}

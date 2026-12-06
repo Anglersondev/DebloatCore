@@ -1,0 +1,115 @@
+import Foundation
+
+/// Domínio launchd lógico. O identificador real (`system` ou `gui/<uid>`) é
+/// resolvido apenas no momento da execução.
+public enum LaunchdDomainKind: String, Codable, Hashable, Sendable, CaseIterable {
+    /// LaunchDaemons (`system`). Exige o helper privilegiado.
+    case system
+    /// LaunchAgents da sessão do usuário (`gui/<uid>`).
+    case user
+
+    public func launchctlDomain(uid: UInt32) -> String {
+        switch self {
+        case .system: return "system"
+        case .user: return "gui/\(uid)"
+        }
+    }
+}
+
+/// Onde uma preferência é gravada.
+public enum PreferenceScope: String, Codable, Hashable, Sendable {
+    /// `~/Library/Preferences/<domínio>.plist` (equivale a `defaults write`).
+    case user
+    /// `~/Library/Preferences/ByHost/` (equivale a `defaults -currentHost write`).
+    case currentHost
+    /// `/Library/Preferences/` — exige o helper privilegiado.
+    case system
+}
+
+public struct PreferenceTarget: Codable, Hashable, Sendable, CustomStringConvertible {
+    public var domain: String
+    public var key: String
+    public var scope: PreferenceScope
+
+    public init(domain: String, key: String, scope: PreferenceScope = .user) {
+        self.domain = domain
+        self.key = key
+        self.scope = scope
+    }
+
+    public var description: String {
+        let s = scope == .user ? "" : " [\(scope.rawValue)]"
+        return "\(domain) \(key)\(s)"
+    }
+}
+
+/// Lista fechada de ações que o MacVeyra sabe executar (seção 30).
+/// Catálogos, perfis importados e respostas de rede só conseguem produzir
+/// valores deste tipo; nenhum deles carrega comandos shell.
+public enum SystemOperation: Codable, Hashable, Sendable {
+    case disableService(label: String, domain: LaunchdDomainKind)
+    case enableService(label: String, domain: LaunchdDomainKind)
+    /// Grava um valor. `.absent` remove a chave (restauração de "inexistente").
+    case setPreference(PreferenceTarget, PreferenceValue)
+    /// Move um item para a quarentena recuperável do MacVeyra.
+    case quarantine(path: String)
+    /// Devolve um item da quarentena para o caminho original.
+    case restoreFromQuarantine(entryID: String, originalPath: String)
+
+    /// Se a operação precisa de privilégio administrativo (helper XPC).
+    public var requiresPrivilege: Bool {
+        switch self {
+        case .disableService(_, let d), .enableService(_, let d): return d == .system
+        case .setPreference(let t, _): return t.scope == .system
+        case .quarantine, .restoreFromQuarantine: return false
+        }
+    }
+
+    /// Chave estável usada pelo diário e pelo detector de conflitos: duas
+    /// operações com a mesma chave mexem na mesma coisa.
+    public var subjectKey: String {
+        switch self {
+        case .disableService(let l, let d), .enableService(let l, let d):
+            return "launchd:\(d.rawValue):\(l)"
+        case .setPreference(let t, _):
+            return "pref:\(t.scope.rawValue):\(t.domain):\(t.key)"
+        case .quarantine(let p):
+            return "file:\(p)"
+        case .restoreFromQuarantine(_, let p):
+            return "file:\(p)"
+        }
+    }
+
+    /// Comando equivalente, somente para exibição na prévia. Nunca é executado
+    /// como texto: o backend monta argumentos separados.
+    public var displayCommand: String {
+        switch self {
+        case .disableService(let l, let d):
+            let dom = d == .system ? "system" : "gui/$UID"
+            return "launchctl disable \(dom)/\(l) && launchctl bootout \(dom)/\(l)"
+        case .enableService(let l, let d):
+            let dom = d == .system ? "system" : "gui/$UID"
+            return "launchctl enable \(dom)/\(l)"
+        case .setPreference(let t, let v):
+            let host = t.scope == .currentHost ? " -currentHost" : ""
+            let sudo = t.scope == .system ? "sudo " : ""
+            let dom = t.scope == .system ? "/Library/Preferences/\(t.domain)" : t.domain
+            if v == .absent { return "\(sudo)defaults\(host) delete \(dom) \"\(t.key)\"" }
+            return "\(sudo)defaults\(host) write \(dom) \"\(t.key)\" \(Self.defaultsFlag(v)) \(v)"
+        case .quarantine(let p):
+            return "mover para a quarentena do MacVeyra: \(p)"
+        case .restoreFromQuarantine(_, let p):
+            return "restaurar da quarentena para \(p)"
+        }
+    }
+
+    private static func defaultsFlag(_ v: PreferenceValue) -> String {
+        switch v {
+        case .bool: return "-bool"
+        case .int: return "-int"
+        case .double: return "-float"
+        case .string: return "-string"
+        case .absent: return ""
+        }
+    }
+}

@@ -1,0 +1,274 @@
+import AppKit
+import MacVeyraCore
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct ProfilesView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var selectedID: String? = "balanced"
+    @State private var planBox: PlanBox?
+    @State private var compareWith: String = "safe"
+    @State private var message: String?
+    @State private var editing: OptimizationProfile?
+
+    var selected: OptimizationProfile? { model.profiles.first { $0.id == selectedID } }
+
+    var body: some View {
+        HSplitView {
+            List(selection: $selectedID) {
+                Section(L("Perfis do MacVeyra", "MacVeyra profiles")) {
+                    ForEach(model.profiles.filter(\.builtIn)) { p in Text(p.name.localized).tag(p.id) }
+                }
+                Section(L("Meus perfis", "My profiles")) {
+                    ForEach(model.profiles.filter { !$0.builtIn }) { p in Text(p.name.localized).tag(p.id) }
+                }
+            }
+            .frame(minWidth: 240, maxWidth: 300)
+
+            if let p = selected {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(p.name.localized).font(.title2.bold())
+                        Text(p.summary.localized).foregroundStyle(.secondary)
+                        HStack(spacing: 18) {
+                            Metric(label: L("Serviços", "Services"), value: "\(p.disabledServices.count)")
+                            Metric(label: L("Ajustes", "Settings"), value: "\(p.tweaks.count)")
+                            Metric(label: L("Recursos de IA", "AI features"), value: "\(p.disabledAIFeatures.count)")
+                            Metric(label: L("Risco máximo", "Max risk"), value: p.maximumRisk.title.localized)
+                        }
+                        let conflicts = ConflictDetector(catalog: model.catalog).conflicts(in: p, macOS: model.info.macOS)
+                        if !conflicts.isEmpty {
+                            Card(title: L("Conflitos e avisos", "Conflicts and warnings"), symbol: "exclamationmark.triangle") {
+                                ForEach(conflicts, id: \.self) { Text($0.description).font(.caption) }
+                            }
+                        }
+                        HStack {
+                            Button(L("Simular", "Simulate")) { planBox = PlanBox(plan: model.plan(for: p)) }
+                                .buttonStyle(.borderedProminent).disabled(model.isBusy)
+                            Button(L("Duplicar e editar", "Duplicate and edit")) {
+                                editing = p.duplicate(newID: "perfil-\(Int(Date().timeIntervalSince1970))",
+                                                      name: LocalizedText(ptBR: "\(p.name.ptBR) (cópia)", en: "\(p.name.en) (copy)"))
+                            }
+                            if !p.builtIn {
+                                Button(L("Editar", "Edit")) { editing = p }
+                                Button(L("Excluir", "Delete"), role: .destructive) { model.deleteUserProfile(p); selectedID = "balanced" }
+                            }
+                            Button(L("Exportar…", "Export…")) { export(p) }
+                            Button(L("Importar…", "Import…")) { importProfile() }
+                        }
+                        if let message { Text(message).font(.caption).foregroundStyle(.secondary) }
+                        Card(title: L("Comparar com", "Compare with"), symbol: "arrow.left.arrow.right") {
+                            Picker("", selection: $compareWith) {
+                                ForEach(model.profiles) { Text($0.name.localized).tag($0.id) }
+                            }
+                            if let other = model.profiles.first(where: { $0.id == compareWith }) {
+                                let c = ProfileComparison(p, other)
+                                Text(L("Só neste: \(c.servicesOnlyInA.count) serviços, \(c.tweaksOnlyInA.count) ajustes, \(c.aiOnlyInA.count) IA",
+                                       "Only here: \(c.servicesOnlyInA.count) services, \(c.tweaksOnlyInA.count) settings, \(c.aiOnlyInA.count) AI"))
+                                Text(L("Só no outro: \(c.servicesOnlyInB.count) serviços, \(c.tweaksOnlyInB.count) ajustes, \(c.aiOnlyInB.count) IA",
+                                       "Only there: \(c.servicesOnlyInB.count) services, \(c.tweaksOnlyInB.count) settings, \(c.aiOnlyInB.count) AI"))
+                            }
+                        }
+                        if let mc = ProfileCompiler(catalog: model.catalog).mobileConfigRequest(for: p) {
+                            Text(L("Este perfil também tem \(mc.disabledAIFeatures.count + mc.tweaks.count) itens que só funcionam por perfil de configuração; gere o arquivo em MobileConfig Studio.",
+                                   "This profile also has \(mc.disabledAIFeatures.count + mc.tweaks.count) items that only work through a configuration profile; build the file in MobileConfig Studio."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(20)
+                }
+            } else {
+                ContentUnavailableView(L("Escolha um perfil", "Choose a profile"), systemImage: "slider.horizontal.3")
+            }
+        }
+        .sheet(item: $planBox) { box in PlanPreview(plan: box.plan) { model.apply(box.plan) } }
+        .sheet(item: $editing) { p in
+            ProfileEditor(profile: p) { edited in
+                do { try model.save(edited); selectedID = edited.id; message = nil } catch { message = String(describing: error) }
+            }
+            .environmentObject(model)
+        }
+    }
+
+    func export(_ p: OptimizationProfile) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "\(p.id).json"
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do { try ProfileValidator(catalog: model.catalog).export(p).write(to: url, options: .atomic); message = L("Exportado.", "Exported.") }
+        catch { message = String(describing: error) }
+    }
+
+    func importProfile() {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.json]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let p = try ProfileValidator(catalog: model.catalog).importProfile(Data(contentsOf: url))
+            try model.save(p)
+            selectedID = p.id
+            message = L("Importado e validado.", "Imported and validated.")
+        } catch { message = L("Perfil recusado: \(error)", "Profile rejected: \(error)") }
+    }
+}
+
+struct ProfileEditor: View {
+    @EnvironmentObject var model: AppModel
+    @State var profile: OptimizationProfile
+    let onSave: (OptimizationProfile) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var search = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField(L("Nome", "Name"), text: Binding(get: { profile.name.localized },
+                                                     set: { profile.name = LocalizedText(ptBR: $0, en: $0) }))
+                .font(.title3)
+            Picker(L("Risco máximo", "Max risk"), selection: $profile.maximumRisk) {
+                ForEach(RiskLevel.allCases.filter { $0 != .critical }, id: \.self) { Text($0.title.localized).tag($0) }
+            }
+            TextField(L("Filtrar", "Filter"), text: $search)
+            List {
+                Section(L("Serviços a desativar", "Services to disable")) {
+                    ForEach(model.catalog.services.filter {
+                        $0.autoProfilesAllowed && $0.risk <= profile.maximumRisk
+                            && (search.isEmpty || $0.label.localizedCaseInsensitiveContains(search))
+                    }) { s in
+                        Toggle(isOn: binding(for: s.label, in: \.disabledServices)) {
+                            HStack { Text(s.shortName); RiskBadge(risk: s.risk) }
+                        }
+                    }
+                }
+                Section(L("Ajustes", "Settings")) {
+                    ForEach(model.catalog.tweaks.filter { search.isEmpty || $0.title.localized.localizedCaseInsensitiveContains(search) }) { t in
+                        Toggle(t.title.localized, isOn: binding(for: t.id, in: \.tweaks))
+                    }
+                }
+                Section("Apple Intelligence") {
+                    ForEach(model.catalog.aiFeatures) { f in
+                        Toggle(L("Desligar \(f.title.localized)", "Turn off \(f.title.localized)"), isOn: binding(for: f.id, in: \.disabledAIFeatures))
+                    }
+                }
+            }
+            .frame(minHeight: 380)
+            HStack {
+                Spacer()
+                Button(L("Cancelar", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Salvar", "Save")) {
+                    // Itens acima do novo limite de risco saem do perfil ao salvar.
+                    profile.disabledServices = profile.disabledServices.filter {
+                        (model.catalog.service(label: $0)?.risk ?? .critical) <= profile.maximumRisk
+                    }
+                    profile.revision += 1
+                    onSave(profile)
+                    dismiss()
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 620, minHeight: 600)
+    }
+
+    func binding(for id: String, in path: WritableKeyPath<OptimizationProfile, [String]>) -> Binding<Bool> {
+        Binding(get: { profile[keyPath: path].contains(id) },
+                set: { on in
+                    if on { if !profile[keyPath: path].contains(id) { profile[keyPath: path].append(id) } }
+                    else { profile[keyPath: path].removeAll { $0 == id } }
+                })
+    }
+}
+
+struct HistoryView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var selectedID: UUID?
+    @State private var confirmRestore = false
+
+    var selected: ChangeTransaction? { model.transactions.first { $0.id == selectedID } }
+
+    var body: some View {
+        HSplitView {
+            List(model.transactions, selection: $selectedID) { t in
+                VStack(alignment: .leading) {
+                    Text(t.title).lineLimit(1)
+                    Text("\(t.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(stateText(t.state))")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                .tag(t.id)
+            }
+            .frame(minWidth: 260, maxWidth: 340)
+            .overlay {
+                if model.transactions.isEmpty {
+                    ContentUnavailableView(L("Nenhuma alteração ainda", "No changes yet"), systemImage: "clock",
+                                           description: Text(L("Tudo que o MacVeyra alterar aparece aqui e pode ser desfeito.",
+                                                               "Everything MacVeyra changes shows up here and can be undone.")))
+                }
+            }
+
+            if let t = selected {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(t.title).font(.title2.bold())
+                    Text("macOS \(t.macOSVersion) · \(t.entries.count) \(L("itens", "items"))").foregroundStyle(.secondary)
+                    List(t.entries) { e in
+                        HStack(alignment: .top) {
+                            Text(e.status.rawValue).font(.caption.monospaced()).frame(width: 70, alignment: .leading)
+                            VStack(alignment: .leading) {
+                                Text(e.operation.displayCommand).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                                if let m = e.message { Text(m).font(.caption).foregroundStyle(.secondary) }
+                            }
+                        }
+                    }
+                    HStack {
+                        Button(L("Restaurar esta transação", "Restore this transaction")) { confirmRestore = true }
+                            .disabled(t.restorableEntries.isEmpty || t.kind == .restore || model.isBusy)
+                        Button(L("Exportar relatório…", "Export report…")) { exportReport() }
+                    }
+                }
+                .padding(16)
+                .confirmationDialog(L("Restaurar \(t.restorableEntries.count) itens ao estado anterior?", "Restore \(t.restorableEntries.count) items to their previous state?"),
+                                    isPresented: $confirmRestore) {
+                    Button(L("Restaurar", "Restore")) { model.restore(t) }
+                }
+            } else {
+                ContentUnavailableView(L("Escolha uma transação", "Choose a transaction"), systemImage: "clock.arrow.circlepath")
+            }
+        }
+    }
+
+    func stateText(_ s: TransactionState) -> String {
+        switch s {
+        case .open: return L("interrompida", "interrupted")
+        case .committed: return L("concluída", "completed")
+        case .failed: return L("com falhas", "with failures")
+        case .rolledBack: return L("desfeita", "rolled back")
+        }
+    }
+
+    func exportReport() {
+        guard let data = try? model.journal?.exportReport() else { return }
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "MacVeyra-historico.json"
+        panel.allowedContentTypes = [.json]
+        if panel.runModal() == .OK, let url = panel.url { try? data.write(to: url, options: .atomic) }
+    }
+}
+
+struct AboutView: View {
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "bolt.horizontal.circle.fill").font(.system(size: 64)).foregroundStyle(.tint)
+                .accessibilityHidden(true)
+            Text(AppIdentity.name).font(.largeTitle.bold())
+            Text(AppIdentity.subtitle).font(.title3)
+            Text(AppIdentity.slogan).italic().foregroundStyle(.secondary)
+            Text(L("Versão \(AppIdentity.version) (build \(AppIdentity.build))", "Version \(AppIdentity.version) (build \(AppIdentity.build))"))
+            Text(L("Desenvolvido por \(AppIdentity.developer)", "Developed by \(AppIdentity.developer)"))
+            Link(L("Repositório e versões", "Repository and releases"), destination: AppIdentity.releasesURL)
+            Text(L("Gratuito. Funciona localmente, sem telemetria e sem conexão obrigatória.",
+                   "Free. Runs locally, with no telemetry and no required connection."))
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(30)
+    }
+}

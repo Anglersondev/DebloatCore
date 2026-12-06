@@ -1,0 +1,229 @@
+import Charts
+import MacVeyraCore
+import MacVeyraSystem
+import SwiftUI
+
+struct MemoryView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let m = model.memory {
+                    Card(title: L("Composição da memória", "Memory breakdown"), symbol: "memorychip") {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140))], alignment: .leading, spacing: 12) {
+                            Metric(label: L("Física", "Physical"), value: formatBytes(m.physical))
+                            Metric(label: L("Usada", "Used"), value: formatBytes(m.used))
+                            Metric(label: L("Apps", "Apps"), value: formatBytes(m.appMemory))
+                            Metric(label: "Wired", value: formatBytes(m.wired))
+                            Metric(label: L("Comprimida", "Compressed"), value: formatBytes(m.compressed))
+                            Metric(label: L("Cache de arquivos", "Cached files"), value: formatBytes(m.fileBacked))
+                            Metric(label: L("Recuperável", "Reclaimable"), value: formatBytes(m.reclaimable))
+                            Metric(label: L("Livre", "Free"), value: formatBytes(m.free))
+                            Metric(label: "Swap", value: "\(formatBytes(m.swapUsed)) / \(formatBytes(m.swapTotal))")
+                            if let r = m.compressionRatio { Metric(label: L("Compressão", "Compression"), value: String(format: "%.1fx", r)) }
+                        }
+                        Text(L("Cache de arquivos é memória que o macOS devolve na hora quando precisa; RAM \"cheia\" de cache não é problema. O que indica falta de memória é pressão elevada, swap crescendo e muita compressão.",
+                               "Cached files are memory macOS hands back instantly when needed; RAM \"full\" of cache isn't a problem. Signs of memory shortage are elevated pressure, growing swap and heavy compression."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if model.memoryHistory.samples.count > 2 {
+                        Card(title: L("Histórico recente", "Recent history"), symbol: "chart.xyaxis.line") {
+                            Chart(model.memoryHistory.samples, id: \.date) { s in
+                                LineMark(x: .value(L("Hora", "Time"), s.date), y: .value(L("Usada (GB)", "Used (GB)"), Double(s.used) / 1_073_741_824))
+                                    .foregroundStyle(by: .value("Série", L("Usada", "Used")))
+                                LineMark(x: .value(L("Hora", "Time"), s.date), y: .value("Swap (GB)", Double(s.swapUsed) / 1_073_741_824))
+                                    .foregroundStyle(by: .value("Série", "Swap"))
+                            }
+                            .frame(height: 180)
+                            if let g = model.memoryHistory.swapGrowthPerMinute {
+                                Text(String(format: L("Variação do swap: %+.0f MB/min", "Swap change: %+.0f MB/min"), g / 1_048_576))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                } else {
+                    LoadingOrEmpty(text: L("Lendo memória…", "Reading memory…"))
+                }
+                Card(title: L("Memória por aplicativo", "Memory by app"), symbol: "square.grid.2x2") {
+                    Text(L("Footprint agrupado por app, incluindo processos auxiliares. Processos de outros usuários e protegidos podem não informar valores.",
+                           "Footprint grouped by app, including helper processes. Processes of other users and protected ones may not report values."))
+                        .font(.caption).foregroundStyle(.secondary)
+                    Table(Array(model.groups.prefix(40))) {
+                        TableColumn(L("App", "App")) { g in Text(g.name) }
+                        TableColumn(L("Memória", "Memory")) { g in Text(formatBytes(g.footprint)).monospacedDigit() }
+                            .width(100)
+                        TableColumn(L("Processos", "Processes")) { g in Text("\(g.processes.count)").monospacedDigit() }
+                            .width(80)
+                    }
+                    .frame(minHeight: 320)
+                }
+            }
+            .padding(20)
+        }
+    }
+}
+
+struct CPUView: View {
+    @EnvironmentObject var model: AppModel
+
+    struct TopRow: Identifiable {
+        var id: Int32 { process.pid }
+        let process: ProcessSample
+        let cpu: Double
+    }
+
+    var topProcesses: [TopRow] {
+        Array(model.processes.compactMap { p in model.processCPU[p.pid].map { TopRow(process: p, cpu: $0) } }
+            .sorted { $0.cpu > $1.cpu }.prefix(25))
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Núcleos", "Cores"), symbol: "cpu") {
+                    if let p = model.info.performanceCores, let e = model.info.efficiencyCores {
+                        Text(L("\(p) núcleos de desempenho e \(e) de eficiência. O macOS decide em qual núcleo cada tarefa roda; apps não escolhem núcleos diretamente.",
+                               "\(p) performance and \(e) efficiency cores. macOS decides which core runs each task; apps can't pick cores directly."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let c = model.cpu {
+                        HStack(alignment: .bottom, spacing: 3) {
+                            ForEach(Array(c.perCore.enumerated()), id: \.offset) { i, v in
+                                VStack {
+                                    RoundedRectangle(cornerRadius: 2).fill(Color.accentColor)
+                                        .frame(width: 14, height: max(2, 80 * v))
+                                    Text("\(i)").font(.system(size: 8)).foregroundStyle(.secondary)
+                                }
+                                .accessibilityLabel(L("Núcleo \(i): \(Int(v * 100))%", "Core \(i): \(Int(v * 100))%"))
+                            }
+                        }
+                        .frame(height: 100, alignment: .bottom)
+                    } else { LoadingOrEmpty(text: L("Medindo…", "Measuring…")) }
+                }
+                Card(title: L("Processos com mais CPU", "Top CPU processes"), symbol: "list.number") {
+                    if topProcesses.isEmpty {
+                        LoadingOrEmpty(text: L("Aguardando a segunda amostra…", "Waiting for the second sample…"))
+                    }
+                    ForEach(topProcesses) { row in
+                        let p = row.process
+                        HStack {
+                            Text(p.appName).lineLimit(1)
+                            Text("pid \(p.pid)").font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            if let t = p.threads { Text("\(t) threads").font(.caption).foregroundStyle(.secondary) }
+                            Text(String(format: "%.1f%%", row.cpu)).monospacedDigit().frame(width: 70, alignment: .trailing)
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
+    }
+}
+
+struct StorageView: View {
+    @EnvironmentObject var model: AppModel
+    var body: some View {
+        List(model.volumes) { v in
+            VStack(alignment: .leading, spacing: 4) {
+                Text(v.name).fontWeight(.semibold)
+                ProgressView(value: Double(v.total - v.available), total: Double(max(v.total, 1)))
+                Text(L("\(formatBytes(v.available)) livres de \(formatBytes(v.total))", "\(formatBytes(v.available)) free of \(formatBytes(v.total))"))
+                    .font(.caption).foregroundStyle(.secondary)
+                if let imp = v.availableForImportantUsage, imp > v.available {
+                    Text(L("O macOS pode liberar até \(formatBytes(imp - v.available)) a mais de caches purgáveis quando precisar.",
+                           "macOS can free up to \(formatBytes(imp - v.available)) more from purgeable caches when needed."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 4)
+        }
+        .overlay { if model.volumes.isEmpty { LoadingOrEmpty(text: L("Lendo volumes…", "Reading volumes…")) } }
+    }
+}
+
+struct EnergyView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var assertions: [String] = []
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Bateria e energia", "Battery and power"), symbol: "battery.75percent") {
+                    if let p = model.power {
+                        if p.hasBattery {
+                            HStack(spacing: 18) {
+                                if let pct = p.percentage { Metric(label: L("Carga", "Charge"), value: "\(pct)%") }
+                                if let c = p.cycleCount { Metric(label: L("Ciclos", "Cycles"), value: "\(c)") }
+                                if let h = p.healthPercent { Metric(label: L("Capacidade", "Capacity"), value: "\(h)%") }
+                            }
+                            if let cond = p.condition { Text(L("Condição: \(cond)", "Condition: \(cond)")).font(.caption) }
+                        } else {
+                            Text(L("Este Mac não tem bateria.", "This Mac has no battery."))
+                        }
+                        Text(L("Modo de Pouca Energia: \(p.lowPowerMode ? "ligado" : "desligado") · Estado térmico: \(p.thermalState)",
+                               "Low Power Mode: \(p.lowPowerMode ? "on" : "off") · Thermal state: \(p.thermalState)"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    } else { LoadingOrEmpty(text: L("Lendo…", "Reading…")) }
+                }
+                Card(title: L("Apps impedindo o repouso", "Apps preventing sleep"), symbol: "moon.zzz") {
+                    if assertions.isEmpty {
+                        Text(L("Nenhuma asserção de repouso ativa encontrada.", "No active sleep assertions found.")).foregroundStyle(.secondary)
+                    }
+                    ForEach(assertions, id: \.self) { Text($0).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
+                    Button(L("Verificar de novo", "Check again")) { load() }.buttonStyle(.link)
+                }
+                Text(L("O MacVeyra nunca altera proteções térmicas, da bateria ou de energia.",
+                       "MacVeyra never changes thermal, battery or power protections."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(20)
+        }
+        .task { load() }
+    }
+
+    func load() {
+        Task.detached {
+            let a = PowerProbe.sleepPreventingAssertions()
+            await MainActor.run { assertions = a }
+        }
+    }
+}
+
+struct PrivacyView: View {
+    @EnvironmentObject var model: AppModel
+
+    func row(_ title: String, _ state: ProtectionState?, _ explanation: String) -> some View {
+        HStack(alignment: .top) {
+            Image(systemName: state == .enabled ? "checkmark.shield.fill" : state == .disabled ? "exclamationmark.shield" : "questionmark.circle")
+                .foregroundStyle(state == .enabled ? .green : state == .disabled ? .orange : .secondary)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading) {
+                Text("\(title): \(state == .enabled ? L("ligado", "on") : state == .disabled ? L("desligado", "off") : L("desconhecido", "unknown"))")
+                    .fontWeight(.semibold)
+                Text(explanation).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Proteções do sistema", "System protections"), symbol: "lock.shield") {
+                    row(L("Proteção da Integridade do Sistema (SIP)", "System Integrity Protection (SIP)"), model.security?.sip,
+                        L("Impede alterações em arquivos e processos do sistema. O MacVeyra não pede para desligar.",
+                          "Prevents changes to system files and processes. MacVeyra never asks you to turn it off."))
+                    row("FileVault", model.security?.fileVault,
+                        L("Criptografa o disco. Recomendado ligado.", "Encrypts the disk. Recommended on."))
+                    row("Gatekeeper", model.security?.gatekeeper,
+                        L("Verifica a origem dos apps antes de abrir.", "Checks where apps come from before opening them."))
+                }
+                Text(L("O MacVeyra não desativa mecanismos de segurança, não mexe no banco de permissões (TCC) e não coleta senhas, tokens ou cookies. Telemetria própria: nenhuma.",
+                       "MacVeyra doesn't disable security mechanisms, doesn't touch the permissions database (TCC) and doesn't collect passwords, tokens or cookies. Own telemetry: none."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(20)
+        }
+    }
+}

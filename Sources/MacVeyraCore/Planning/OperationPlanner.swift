@@ -1,0 +1,164 @@
+import Foundation
+
+public enum StepDisposition: Hashable, Sendable {
+    /// Será executada.
+    case change
+    /// Já está no estado desejado: não reaplicar (idempotência).
+    case alreadyApplied
+    /// Não será executada, com motivo explicado ao usuário.
+    case blocked(BlockReason)
+}
+
+public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
+    case invalid(String)
+    case protectedService
+    case serviceMissing
+    case requiresSIPDisabled
+    case requiresPrivilege
+    case incompatible(String)
+    case conflict(String)
+
+    public var description: String {
+        switch self {
+        case .invalid(let m): return "Parâmetros inválidos: \(m)"
+        case .protectedService: return "Serviço essencial protegido pelo MacVeyra."
+        case .serviceMissing: return "Serviço não existe nesta versão do macOS."
+        case .requiresSIPDisabled: return "Com a Proteção da Integridade do Sistema ligada, o macOS reativa este serviço. O MacVeyra não desliga o SIP."
+        case .requiresPrivilege: return "Exige o componente administrativo, que ainda não está instalado."
+        case .incompatible(let m): return "Incompatível: \(m)"
+        case .conflict(let m): return "Conflito: \(m)"
+        }
+    }
+}
+
+public struct PlannedStep: Hashable, Sendable, Identifiable {
+    public var id: String { "\(operation.subjectKey)#\(disposition)" }
+    public var operation: SystemOperation
+    public var prior: PriorState
+    public var disposition: StepDisposition
+    public var risk: RiskLevel
+    public var explanation: String?
+}
+
+public struct OperationPlan: Sendable {
+    public var title: String
+    public var profileID: String?
+    public var steps: [PlannedStep]
+
+    public var executable: [PlannedStep] { steps.filter { $0.disposition == .change } }
+    public var skipped: [PlannedStep] { steps.filter { $0.disposition == .alreadyApplied } }
+    public var blocked: [PlannedStep] {
+        steps.filter { if case .blocked = $0.disposition { return true } else { return false } }
+    }
+    public var requiresPrivilege: Bool { executable.contains { $0.operation.requiresPrivilege } }
+    public var highestRisk: RiskLevel? { executable.map(\.risk).max() }
+}
+
+/// Contexto do sistema que influencia o plano.
+public struct SystemContext: Sendable {
+    public var macOS: MacOSVersion
+    public var sipEnabled: Bool?
+    /// Builds ainda não validadas desabilitam operações arriscadas (seção 28).
+    public var validatedMajorVersions: Set<Int>
+
+    public init(macOS: MacOSVersion = .current, sipEnabled: Bool?, validatedMajorVersions: Set<Int> = [15, 26, 27]) {
+        self.macOS = macOS
+        self.sipEnabled = sipEnabled
+        self.validatedMajorVersions = validatedMajorVersions
+    }
+
+    public var isValidatedRelease: Bool { validatedMajorVersions.contains(macOS.major) }
+}
+
+/// Monta o plano: Analisar → Identificar → Simular (seção 24). Nada é executado aqui.
+public struct OperationPlanner: Sendable {
+    public var validator: OperationValidator
+    public var context: SystemContext
+
+    public init(validator: OperationValidator, context: SystemContext) {
+        self.validator = validator
+        self.context = context
+    }
+
+    public func plan(title: String, profileID: String? = nil,
+                     requests: [(operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?)],
+                     backend: SystemBackend) -> OperationPlan {
+        var steps: [PlannedStep] = []
+        var seen: [String: SystemOperation] = [:]
+        for req in requests {
+            let op = req.operation
+            if let previous = seen[op.subjectKey] {
+                if previous != op {
+                    steps.append(PlannedStep(operation: op, prior: .none,
+                                             disposition: .blocked(.conflict("outra mudança no mesmo item: \(previous.displayCommand)")),
+                                             risk: req.risk, explanation: nil))
+                }
+                continue
+            }
+            seen[op.subjectKey] = op
+            steps.append(planStep(op, risk: req.risk, service: req.service, backend: backend))
+        }
+        return OperationPlan(title: title, profileID: profileID, steps: steps)
+    }
+
+    func planStep(_ op: SystemOperation, risk: RiskLevel, service: ServiceEntry?, backend: SystemBackend) -> PlannedStep {
+        func blocked(_ r: BlockReason, prior: PriorState = .none) -> PlannedStep {
+            PlannedStep(operation: op, prior: prior, disposition: .blocked(r), risk: risk, explanation: r.description)
+        }
+        do {
+            try validator.validate(op)
+        } catch ValidationError.protectedService {
+            return blocked(.protectedService)
+        } catch {
+            return blocked(.invalid(String(describing: error)))
+        }
+        if let s = service, let min = s.minimumMacOS, context.macOS.major < min {
+            return blocked(.incompatible("requer macOS \(min) ou posterior"))
+        }
+        if !context.isValidatedRelease && risk >= .high {
+            return blocked(.incompatible("macOS \(context.macOS) ainda não validado para ajustes de risco alto"))
+        }
+        switch op {
+        case .disableService(let label, let domain), .enableService(let label, let domain):
+            guard backend.serviceExists(label: label, domain: domain) else { return blocked(.serviceMissing) }
+            let disabled: Bool? = try? backend.isServiceDisabled(label: label, domain: domain)
+            let prior = PriorState.service(disabled: disabled)
+            let wantDisabled: Bool
+            if case .disableService = op { wantDisabled = true } else { wantDisabled = false }
+            if wantDisabled, service?.requiresSIPDisabled == true, context.sipEnabled != false {
+                return blocked(.requiresSIPDisabled, prior: prior)
+            }
+            if disabled == wantDisabled {
+                return PlannedStep(operation: op, prior: prior, disposition: .alreadyApplied, risk: risk, explanation: nil)
+            }
+            if op.requiresPrivilege && !backend.canPerformPrivilegedOperations {
+                return blocked(.requiresPrivilege, prior: prior)
+            }
+            return PlannedStep(operation: op, prior: prior, disposition: .change, risk: risk, explanation: nil)
+        case .setPreference(let target, let value):
+            let current: PreferenceValue
+            do { current = try backend.readPreference(target) } catch {
+                return blocked(.invalid("não foi possível ler \(target): \(error)"))
+            }
+            let prior = PriorState.preference(current)
+            if current == value {
+                return PlannedStep(operation: op, prior: prior, disposition: .alreadyApplied, risk: risk, explanation: nil)
+            }
+            if op.requiresPrivilege && !backend.canPerformPrivilegedOperations {
+                return blocked(.requiresPrivilege, prior: prior)
+            }
+            return PlannedStep(operation: op, prior: prior, disposition: .change, risk: risk, explanation: nil)
+        case .quarantine(let path):
+            let exists = backend.fileExists(atPath: path)
+            if !exists {
+                return PlannedStep(operation: op, prior: .file(existed: false), disposition: .alreadyApplied, risk: risk, explanation: nil)
+            }
+            return PlannedStep(operation: op, prior: .file(existed: true), disposition: .change, risk: risk, explanation: nil)
+        case .restoreFromQuarantine(_, let path):
+            if backend.fileExists(atPath: path) {
+                return blocked(.conflict("já existe um item em \(path)"), prior: .file(existed: true))
+            }
+            return PlannedStep(operation: op, prior: .file(existed: false), disposition: .change, risk: risk, explanation: nil)
+        }
+    }
+}

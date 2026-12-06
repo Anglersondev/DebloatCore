@@ -1,0 +1,157 @@
+import MacVeyraCore
+import MacVeyraSystem
+import SwiftUI
+
+struct DashboardView: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("\(model.info.model) · \(model.info.chip) · macOS \(model.info.macOS.description) (\(model.info.build))")
+                    .foregroundStyle(.secondary)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
+                    Card(title: L("Memória", "Memory"), symbol: "memorychip") {
+                        if let m = model.memory {
+                            let p = MemoryPressureLevelText(raw: m.pressure.rawValue)
+                            HStack {
+                                Circle().fill(p.color).frame(width: 10, height: 10).accessibilityHidden(true)
+                                Text(L("Pressão: \(p.text)", "Pressure: \(p.text)"))
+                            }
+                            HStack(spacing: 18) {
+                                Metric(label: L("Usada", "Used"), value: formatBytes(m.used))
+                                Metric(label: "Swap", value: formatBytes(m.swapUsed))
+                                Metric(label: L("Comprimida", "Compressed"), value: formatBytes(m.compressed))
+                            }
+                        } else { LoadingOrEmpty(text: L("Lendo memória…", "Reading memory…")) }
+                    }
+                    Card(title: "CPU", symbol: "cpu") {
+                        if let c = model.cpu {
+                            Metric(label: L("Uso total", "Total usage"), value: String(format: "%.0f%%", c.total * 100))
+                            Text(L("Carga média: ", "Load average: ") + c.loadAverage.map { String(format: "%.2f", $0) }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else { LoadingOrEmpty(text: L("Medindo…", "Measuring…")) }
+                    }
+                    Card(title: L("Armazenamento", "Storage"), symbol: "internaldrive") {
+                        if let root = model.volumes.first(where: \.isRoot) {
+                            Metric(label: L("Disponível", "Available"), value: formatBytes(root.availableForImportantUsage ?? root.available))
+                            Text(L("de \(formatBytes(root.total))", "of \(formatBytes(root.total))")).font(.caption).foregroundStyle(.secondary)
+                        } else { LoadingOrEmpty(text: L("Lendo volumes…", "Reading volumes…")) }
+                    }
+                    Card(title: L("Energia", "Energy"), symbol: "battery.75percent") {
+                        if let p = model.power {
+                            if p.hasBattery, let pct = p.percentage {
+                                Metric(label: L("Bateria", "Battery"), value: "\(pct)%")
+                            } else {
+                                Text(L("Sem bateria (alimentação externa)", "No battery (external power)"))
+                            }
+                            Text(L("Estado térmico: \(p.thermalState)", "Thermal state: \(p.thermalState)")).font(.caption).foregroundStyle(.secondary)
+                        } else { LoadingOrEmpty(text: L("Lendo energia…", "Reading power…")) }
+                    }
+                    Card(title: L("Serviços opcionais", "Optional services"), symbol: "square.stack.3d.down.right") {
+                        if model.serviceStates.isEmpty {
+                            LoadingOrEmpty(text: L("Verificando catálogo…", "Checking catalog…"))
+                        } else {
+                            let active = model.catalog.services.filter { model.serviceStates[$0.label] == .active }.count
+                            let disabled = model.catalog.services.filter { model.serviceStates[$0.label] == .disabled }.count
+                            HStack(spacing: 18) {
+                                Metric(label: L("Ativos", "Active"), value: "\(active)")
+                                Metric(label: L("Desativados", "Disabled"), value: "\(disabled)")
+                            }
+                            Button(L("Abrir Deep Debloat", "Open Deep Debloat")) { model.selection = .debloat }.buttonStyle(.link)
+                        }
+                    }
+                    Card(title: L("Perfil e alterações", "Profile and changes"), symbol: "slider.horizontal.3") {
+                        let name = model.profiles.first { $0.id == model.activeProfileID }?.name.localized ?? L("Nenhum aplicado", "None applied")
+                        Text(L("Perfil ativo: \(name)", "Active profile: \(name)"))
+                        if let last = model.transactions.first {
+                            Text(L("Última alteração: \(last.title)", "Last change: \(last.title)")).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Button(L("Ver histórico", "View history")) { model.selection = .history }.buttonStyle(.link)
+                    }
+                }
+                RecommendationsList()
+            }
+            .padding(20)
+        }
+    }
+}
+
+struct RecommendationsList: View {
+    @EnvironmentObject var model: AppModel
+
+    var body: some View {
+        Card(title: L("Recomendações", "Recommendations"), symbol: "lightbulb") {
+            if model.recommendations.isEmpty {
+                Text(L("Nenhuma recomendação agora: as medições atuais não indicam problemas.",
+                       "No recommendations right now: current measurements show no issues."))
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(model.recommendations) { r in
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text(r.title.localized).fontWeight(.semibold)
+                        Spacer()
+                        RiskBadge(risk: r.risk)
+                    }
+                    Text(r.detail.localized).font(.callout).foregroundStyle(.secondary)
+                    switch r.action {
+                    case .openModule(let id):
+                        if let m = Module(rawValue: id) {
+                            Button(L("Abrir \(m.title)", "Open \(m.title)")) { model.selection = m }.buttonStyle(.link)
+                        }
+                    case .suggestProfile(let id):
+                        if let p = model.profiles.first(where: { $0.id == id }) {
+                            Button(L("Ver perfil \(p.name.localized)", "See \(p.name.localized) profile")) { model.selection = .profiles }
+                                .buttonStyle(.link)
+                        }
+                    case .none:
+                        EmptyView()
+                    }
+                }
+                .padding(.vertical, 4)
+                Divider()
+            }
+        }
+    }
+}
+
+/// Fluxo Analisar → Recomendar → Simular → Autorizar → Aplicar → Verificar (seção 24).
+struct OptimizeView: View {
+    @EnvironmentObject var model: AppModel
+    @State private var selectedProfile = "balanced"
+    @State private var planBox: PlanBox?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(L("O MacVeyra mede o Mac, sugere um perfil e mostra a prévia de cada alteração antes de aplicar. Nada é aplicado em silêncio.",
+                       "MacVeyra measures your Mac, suggests a profile and previews every change before applying. Nothing is applied silently."))
+                    .foregroundStyle(.secondary)
+                RecommendationsList()
+                Card(title: L("Perfil", "Profile"), symbol: "slider.horizontal.3") {
+                    Picker(L("Perfil", "Profile"), selection: $selectedProfile) {
+                        ForEach(model.profiles.filter { $0.id != "custom" }) { p in Text(p.name.localized).tag(p.id) }
+                    }
+                    if let p = model.profiles.first(where: { $0.id == selectedProfile }) {
+                        Text(p.summary.localized).font(.callout).foregroundStyle(.secondary)
+                    }
+                    Button(L("Analisar e simular", "Analyze and simulate")) {
+                        if let p = model.profiles.first(where: { $0.id == selectedProfile }) { planBox = PlanBox(plan: model.plan(for: p)) }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(model.isBusy)
+                }
+            }
+            .padding(20)
+        }
+        .sheet(item: $planBox) { box in
+            PlanPreview(plan: box.plan) { model.apply(box.plan) }
+        }
+    }
+}
+
+struct PlanBox: Identifiable {
+    let id = UUID()
+    let plan: OperationPlan
+}

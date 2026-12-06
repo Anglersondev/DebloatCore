@@ -1,0 +1,68 @@
+import XCTest
+@testable import MacVeyraCore
+
+final class SafetyTests: XCTestCase {
+    let home = "/Users/tester"
+    lazy var policy = PathPolicy(home: home, resolveSymlinks: { $0 })
+
+    func testAcceptsCacheItem() throws {
+        XCTAssertEqual(try policy.validateForRemoval("~/Library/Caches/com.example.app"),
+                       "/Users/tester/Library/Caches/com.example.app")
+    }
+
+    func testRejectsRootsAndProtectedAreas() {
+        for p in ["/", "/System/Library", "~", "~/Library", "~/Library/Caches", "~/Documents/x",
+                  "~/Library/Application Support/MobileSync/Backup", "~/Library/Keychains/login.keychain-db",
+                  "~/Library/Application Support/MacVeyra/Journal", "/Applications"] {
+            XCTAssertThrowsError(try policy.validateForRemoval(p), p)
+        }
+    }
+
+    func testRejectsTraversalAndRelativePaths() {
+        XCTAssertThrowsError(try policy.validateForRemoval("~/Library/Caches/../../Documents/secret"))
+        XCTAssertThrowsError(try policy.validateForRemoval("Library/Caches/x"))
+        XCTAssertThrowsError(try policy.validateForRemoval("~root/Library/Caches/x"))
+        XCTAssertThrowsError(try policy.validateForRemoval("~/Library/Caches/x\n/etc"))
+    }
+
+    func testSymlinkedParentIsResolved() {
+        // ~/Library/Caches/evil aponta para ~/Documents: o filho é recusado.
+        let p = PathPolicy(home: home, resolveSymlinks: { path in
+            path == "/Users/tester/Library/Caches/evil" ? "/Users/tester/Documents" : path
+        })
+        XCTAssertThrowsError(try p.validateForRemoval("~/Library/Caches/evil/file"))
+    }
+
+    func testOperationValidator() {
+        let v = OperationValidator(pathPolicy: policy)
+        XCTAssertNoThrow(try v.validate(.disableService(label: "com.apple.analyticsd", domain: .system)))
+        XCTAssertThrowsError(try v.validate(.disableService(label: "com.apple.x; reboot", domain: .user)))
+        XCTAssertThrowsError(try v.validate(.disableService(label: "-flag", domain: .user)))
+        XCTAssertThrowsError(try v.validate(.disableService(label: "com.apple.powerd", domain: .system)))
+        XCTAssertNoThrow(try v.validate(.enableService(label: "com.apple.powerd", domain: .system)))
+        XCTAssertThrowsError(try v.validate(.setPreference(PreferenceTarget(domain: "../evil", key: "k"), .bool(true))))
+        XCTAssertThrowsError(try v.validate(.setPreference(PreferenceTarget(domain: "com.apple.dock", key: "a\nb"), .bool(true))))
+        XCTAssertThrowsError(try v.validate(.setPreference(PreferenceTarget(domain: "com.apple.dock", key: "k"), .double(.nan))))
+        XCTAssertNoThrow(try v.validate(.setPreference(PreferenceTarget(domain: ".GlobalPreferences", key: "AppleShowAllExtensions"), .bool(true))))
+    }
+
+    func testPrivilegeClassification() {
+        XCTAssertTrue(SystemOperation.disableService(label: "a", domain: .system).requiresPrivilege)
+        XCTAssertFalse(SystemOperation.disableService(label: "a", domain: .user).requiresPrivilege)
+        XCTAssertTrue(SystemOperation.setPreference(PreferenceTarget(domain: "a", key: "b", scope: .system), .bool(true)).requiresPrivilege)
+    }
+
+    func testPreferenceValueCodableRoundTrip() throws {
+        let values: [PreferenceValue] = [.absent, .bool(false), .int(2), .double(0.5), .string("SCcf")]
+        let data = try JSONEncoder().encode(values)
+        XCTAssertEqual(try JSONDecoder().decode([PreferenceValue].self, from: data), values)
+    }
+
+    func testPreferenceValueFromPlistDistinguishesBoolAndInt() {
+        XCTAssertEqual(PreferenceValue(plistObject: true), .bool(true))
+        XCTAssertEqual(PreferenceValue(plistObject: NSNumber(value: 1)), .int(1))
+        XCTAssertEqual(PreferenceValue(plistObject: 0.25), .double(0.25))
+        XCTAssertEqual(PreferenceValue(plistObject: nil), .absent)
+        XCTAssertNil(PreferenceValue(plistObject: [1, 2]))
+    }
+}

@@ -1,0 +1,385 @@
+{
+ "schemaVersion": 1,
+ "downloadBlock": {
+  "domain": "com.apple.MobileAsset",
+  "keyPrefix": "DownloadServerBaseURLOverride-",
+  "blockedURL": "https://127.0.0.1:9/macveyra-blocked/",
+  "experimental": true
+ },
+ "modelSets": [
+  {
+   "id": "foundation",
+   "assetType": "com.apple.MobileAsset.UAF.FM.GenerativeModels",
+   "title": {
+    "pt-BR": "Modelos base da Apple Intelligence",
+    "en": "Apple Intelligence foundation models"
+   }
+  },
+  {
+   "id": "visual",
+   "assetType": "com.apple.MobileAsset.UAF.FM.Visual",
+   "title": {
+    "pt-BR": "Modelos de imagem e Genmoji",
+    "en": "Image and Genmoji models"
+   }
+  },
+  {
+   "id": "spatial",
+   "assetType": "com.apple.MobileAsset.UAF.Photos.SpatialPhotosRelive",
+   "title": {
+    "pt-BR": "Modelos de Fotos espaciais",
+    "en": "Spatial Photos models"
+   }
+  },
+  {
+   "id": "cleanup",
+   "assetType": "com.apple.MobileAsset.UAF.Photos.MagicCleanup",
+   "title": {
+    "pt-BR": "Modelos do Limpar do Fotos",
+    "en": "Photos Clean Up models"
+   }
+  },
+  {
+   "id": "code",
+   "assetType": "com.apple.MobileAsset.UAF.FM.CodeLM",
+   "title": {
+    "pt-BR": "Modelos de autocompletar do Xcode",
+    "en": "Xcode code completion models"
+   }
+  }
+ ],
+ "features": [
+  {
+   "id": "siri",
+   "title": {
+    "pt-BR": "Siri",
+    "en": "Siri"
+   },
+   "summary": {
+    "pt-BR": "Assistente de voz e a nova Siri com IA.",
+    "en": "Voice assistant and the AI-powered Siri."
+   },
+   "restrictions": [
+    "allowAssistant"
+   ],
+   "forcedPreferences": [
+    {
+     "domain": "com.apple.assistant.support",
+     "key": "Assistant Enabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    },
+    {
+     "domain": "com.apple.Siri",
+     "key": "StatusMenuVisible",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    },
+    {
+     "domain": "com.apple.Siri",
+     "key": "VoiceTriggerUserEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    }
+   ],
+   "modelSets": [
+    "foundation"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "chatgpt",
+   "title": {
+    "pt-BR": "ChatGPT e extensões de IA externas",
+    "en": "ChatGPT and external AI extensions"
+   },
+   "summary": {
+    "pt-BR": "Integração com o ChatGPT e outros provedores dentro do sistema.",
+    "en": "ChatGPT and other providers integrated into the system."
+   },
+   "restrictions": [
+    "allowExternalIntelligenceIntegrations",
+    "allowExternalIntelligenceIntegrationsSignIn"
+   ],
+   "forcedPreferences": [],
+   "modelSets": [],
+   "since": "15.2"
+  },
+  {
+   "id": "writing-tools",
+   "title": {
+    "pt-BR": "Ferramentas de Escrita",
+    "en": "Writing Tools"
+   },
+   "summary": {
+    "pt-BR": "Reescrever, revisar e resumir textos em qualquer app.",
+    "en": "Rewrite, proofread and summarize text in any app."
+   },
+   "restrictions": [
+    "allowWritingTools"
+   ],
+   "forcedPreferences": [],
+   "modelSets": [
+    "foundation"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "genmoji",
+   "title": {
+    "pt-BR": "Genmoji",
+    "en": "Genmoji"
+   },
+   "summary": {
+    "pt-BR": "Criação de emojis por IA.",
+    "en": "AI-generated emoji."
+   },
+   "restrictions": [
+    "allowGenmoji"
+   ],
+   "forcedPreferences": [],
+   "modelSets": [
+    "foundation",
+    "visual"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "image-playground",
+   "title": {
+    "pt-BR": "Image Playground",
+    "en": "Image Playground"
+   },
+   "summary": {
+    "pt-BR": "Geração de imagens por IA.",
+    "en": "AI image generation."
+   },
+   "restrictions": [
+    "allowImagePlayground"
+   ],
+   "forcedPreferences": [],
+   "modelSets": [
+    "foundation",
+    "visual"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "mail",
+   "title": {
+    "pt-BR": "Resumos e respostas inteligentes do Mail",
+    "en": "Mail summaries and smart replies"
+   },
+   "summary": {
+    "pt-BR": "Resumos de e-mails e sugestões de resposta.",
+    "en": "Email summaries and reply suggestions."
+   },
+   "restrictions": [
+    "allowMailSummary",
+    "allowMailSmartReplies"
+   ],
+   "forcedPreferences": [
+    {
+     "domain": "group.com.apple.mail",
+     "key": "DisableAutomaticMessageSummarization",
+     "value": {
+      "type": "bool",
+      "value": true
+     }
+    },
+    {
+     "domain": "group.com.apple.mail",
+     "key": "PersonalizedSmartReplies",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    }
+   ],
+   "modelSets": [
+    "foundation"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "notification-summaries",
+   "title": {
+    "pt-BR": "Resumos de notificações",
+    "en": "Notification summaries"
+   },
+   "summary": {
+    "pt-BR": "Agrupa e resume notificações com IA.",
+    "en": "Groups and summarizes notifications with AI."
+   },
+   "restrictions": [],
+   "forcedPreferences": [
+    {
+     "domain": "group.com.apple.usernoted",
+     "key": "summarize_previews",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    }
+   ],
+   "modelSets": [
+    "foundation"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "messages-summaries",
+   "title": {
+    "pt-BR": "Resumos do Mensagens",
+    "en": "Messages summaries"
+   },
+   "summary": {
+    "pt-BR": "Resumo de conversas no app Mensagens.",
+    "en": "Conversation summaries in Messages."
+   },
+   "restrictions": [],
+   "forcedPreferences": [
+    {
+     "domain": "com.apple.MobileSMS",
+     "key": "messageSummarizationEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    }
+   ],
+   "modelSets": [
+    "foundation"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "safari-summaries",
+   "title": {
+    "pt-BR": "Resumos do Safari",
+    "en": "Safari summaries"
+   },
+   "summary": {
+    "pt-BR": "Resumo de páginas no leitor do Safari.",
+    "en": "Page summaries in Safari Reader."
+   },
+   "restrictions": [
+    "allowSafariSummary"
+   ],
+   "forcedPreferences": [],
+   "modelSets": [
+    "foundation"
+   ],
+   "since": "15.4"
+  },
+  {
+   "id": "notes-summaries",
+   "title": {
+    "pt-BR": "Resumos de transcrição do Notas",
+    "en": "Notes transcription summaries"
+   },
+   "summary": {
+    "pt-BR": "Resumo de áudios transcritos no Notas.",
+    "en": "Summaries of transcribed audio in Notes."
+   },
+   "restrictions": [
+    "allowNotesTranscriptionSummary"
+   ],
+   "forcedPreferences": [],
+   "modelSets": [
+    "foundation"
+   ],
+   "since": "15.3"
+  },
+  {
+   "id": "inline-predictions",
+   "title": {
+    "pt-BR": "Previsão de texto em linha",
+    "en": "Inline text predictions"
+   },
+   "summary": {
+    "pt-BR": "Sugere o restante da palavra ou frase enquanto você digita.",
+    "en": "Suggests the rest of a word or sentence as you type."
+   },
+   "restrictions": [],
+   "forcedPreferences": [
+    {
+     "domain": ".GlobalPreferences",
+     "key": "NSAutomaticInlinePredictionEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    }
+   ],
+   "modelSets": [],
+   "since": "15.1"
+  },
+  {
+   "id": "spatial-photos",
+   "title": {
+    "pt-BR": "Fotos espaciais",
+    "en": "Spatial Photos"
+   },
+   "summary": {
+    "pt-BR": "Converte fotos comuns em fotos espaciais.",
+    "en": "Turns regular photos into spatial photos."
+   },
+   "restrictions": [],
+   "forcedPreferences": [
+    {
+     "domain": "com.apple.spatialphotosrelive",
+     "key": "LocallyDisabled",
+     "value": {
+      "type": "bool",
+      "value": true
+     }
+    }
+   ],
+   "modelSets": [
+    "spatial"
+   ],
+   "since": "26.0"
+  },
+  {
+   "id": "photos-clean-up",
+   "title": {
+    "pt-BR": "Limpar do Fotos",
+    "en": "Photos Clean Up"
+   },
+   "summary": {
+    "pt-BR": "Remove objetos de fotos com IA.",
+    "en": "Removes objects from photos with AI."
+   },
+   "restrictions": [],
+   "forcedPreferences": [],
+   "modelSets": [
+    "cleanup"
+   ],
+   "since": "15.1"
+  },
+  {
+   "id": "xcode-completion",
+   "title": {
+    "pt-BR": "Autocompletar preditivo do Xcode",
+    "en": "Xcode predictive code completion"
+   },
+   "summary": {
+    "pt-BR": "Sugestões de código geradas no próprio Mac.",
+    "en": "On-device code suggestions."
+   },
+   "restrictions": [],
+   "forcedPreferences": [],
+   "modelSets": [
+    "code"
+   ],
+   "since": "15.1"
+  }
+ ]
+}

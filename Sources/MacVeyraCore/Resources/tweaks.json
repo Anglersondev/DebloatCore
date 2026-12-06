@@ -1,0 +1,1050 @@
+{
+ "schemaVersion": 1,
+ "categories": [
+  {
+   "id": "privacy",
+   "symbol": "hand.raised",
+   "title": {
+    "pt-BR": "Privacidade",
+    "en": "Privacy"
+   }
+  },
+  {
+   "id": "desktop",
+   "symbol": "menubar.dock.rectangle",
+   "title": {
+    "pt-BR": "Mesa e avisos",
+    "en": "Desktop and prompts"
+   }
+  },
+  {
+   "id": "apps",
+   "symbol": "square.grid.2x2",
+   "title": {
+    "pt-BR": "Apps da Apple",
+    "en": "Apple apps"
+   }
+  },
+  {
+   "id": "finder",
+   "symbol": "folder",
+   "title": {
+    "pt-BR": "Finder",
+    "en": "Finder"
+   }
+  },
+  {
+   "id": "dock",
+   "symbol": "dock.rectangle",
+   "title": {
+    "pt-BR": "Dock",
+    "en": "Dock"
+   }
+  },
+  {
+   "id": "graphics",
+   "symbol": "sparkles.rectangle.stack",
+   "title": {
+    "pt-BR": "Animações e gráficos",
+    "en": "Animations and graphics"
+   }
+  },
+  {
+   "id": "typing",
+   "symbol": "keyboard",
+   "title": {
+    "pt-BR": "Digitação",
+    "en": "Typing"
+   }
+  }
+ ],
+ "tweaks": [
+  {
+   "id": "privacy.analytics",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Não enviar Análises do Mac",
+    "en": "Turn off Mac Analytics"
+   },
+   "summary": {
+    "pt-BR": "Para de enviar dados de diagnóstico e uso para a Apple e desenvolvedores.",
+    "en": "Stops sending diagnostics and usage data to Apple and developers."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowDiagnosticSubmission"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "privacy.personalized-ads",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Desligar anúncios personalizados",
+    "en": "Turn off personalized ads"
+   },
+   "summary": {
+    "pt-BR": "A Apple deixa de usar sua atividade para direcionar anúncios.",
+    "en": "Apple stops using your activity to target ads."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowApplePersonalizedAdvertising"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "privacy.improve-siri",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Não compartilhar gravações da Siri e do ditado",
+    "en": "Don't share Siri and dictation recordings"
+   },
+   "summary": {
+    "pt-BR": "Impede que gravações sejam guardadas e revisadas pela Apple.",
+    "en": "Prevents recordings from being stored and reviewed by Apple."
+   },
+   "changes": [
+    {
+     "kind": "managedPreference",
+     "domain": "com.apple.assistant.support",
+     "key": "Siri Data Sharing Opt-In Status",
+     "value": {
+      "type": "int",
+      "value": 2
+     }
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "privacy.improve-search",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Não compartilhar buscas",
+    "en": "Don't share searches"
+   },
+   "summary": {
+    "pt-BR": "Buscas do Spotlight, Safari e Pesquisar deixam de ser usadas para melhorar a busca da Apple.",
+    "en": "Spotlight, Safari and Look Up searches are no longer used to improve Apple search."
+   },
+   "changes": [
+    {
+     "kind": "managedPreference",
+     "domain": "com.apple.assistant.support",
+     "key": "Search Queries Data Sharing Status",
+     "value": {
+      "type": "int",
+      "value": 2
+     }
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "privacy.spotlight-web",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Spotlight só com resultados locais",
+    "en": "Spotlight local results only"
+   },
+   "summary": {
+    "pt-BR": "As buscas ficam no Mac em vez de irem para sugestões da web.",
+    "en": "Searches stay on the Mac instead of going out for web suggestions."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowSpotlightInternetResults"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "privacy.lookup-suggestions",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Desligar sugestões do Pesquisar",
+    "en": "Turn off Look Up suggestions"
+   },
+   "summary": {
+    "pt-BR": "O texto selecionado deixa de ser enviado para resultados da web.",
+    "en": "Selected text is no longer sent out for web results."
+   },
+   "changes": [
+    {
+     "kind": "managedPreference",
+     "domain": "com.apple.lookup.shared",
+     "key": "LookupSuggestionsDisabled",
+     "value": {
+      "type": "bool",
+      "value": true
+     }
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "privacy.safari-suggestions",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Desligar sugestões de busca do Safari",
+    "en": "Turn off Safari search suggestions"
+   },
+   "summary": {
+    "pt-BR": "O que você digita na barra de endereço deixa de ir para o buscador enquanto digita.",
+    "en": "What you type in the address bar stops going to the search engine while typing."
+   },
+   "changes": [
+    {
+     "kind": "managedPreference",
+     "domain": "com.apple.Safari",
+     "key": "UniversalSearchEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     }
+    },
+    {
+     "kind": "managedPreference",
+     "domain": "com.apple.Safari",
+     "key": "SuppressSearchSuggestions",
+     "value": {
+      "type": "bool",
+      "value": true
+     }
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0",
+   "caveat": {
+    "pt-BR": "A barra de endereço deixa de sugerir buscas.",
+    "en": "The address bar stops suggesting searches."
+   }
+  },
+  {
+   "id": "privacy.game-center",
+   "category": "privacy",
+   "title": {
+    "pt-BR": "Desligar Game Center",
+    "en": "Turn off Game Center"
+   },
+   "summary": {
+    "pt-BR": "Remove login, convites e notificações do Game Center.",
+    "en": "Removes Game Center sign-in, invites and notifications."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowGameCenter"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0",
+   "caveat": {
+    "pt-BR": "Jogos que salvam progresso pelo Game Center perdem isso.",
+    "en": "Games that save progress through Game Center lose it."
+   }
+  },
+  {
+   "id": "desktop.click-to-show",
+   "category": "desktop",
+   "title": {
+    "pt-BR": "Clique no papel de parede não esconde janelas",
+    "en": "Wallpaper click doesn't hide windows"
+   },
+   "summary": {
+    "pt-BR": "Evita que todas as janelas sumam ao clicar no papel de parede sem querer.",
+    "en": "Stops all windows sliding away when you click the wallpaper by accident."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.WindowManager",
+     "key": "EnableStandardClickToShowDesktop",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "desktop.widgets",
+   "category": "desktop",
+   "title": {
+    "pt-BR": "Esconder widgets da mesa",
+    "en": "Hide desktop widgets"
+   },
+   "summary": {
+    "pt-BR": "Esconde widgets na mesa e no Stage Manager, reduzindo trabalho gráfico.",
+    "en": "Hides widgets on the desktop and in Stage Manager, reducing graphics work."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.WindowManager",
+     "key": "StandardHideWidgets",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    },
+    {
+     "kind": "preference",
+     "domain": "com.apple.WindowManager",
+     "key": "StageManagerHideWidgets",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "desktop.iphone-mirroring",
+   "category": "desktop",
+   "title": {
+    "pt-BR": "Desligar Espelhamento do iPhone",
+    "en": "Turn off iPhone Mirroring"
+   },
+   "summary": {
+    "pt-BR": "Desliga o app e os avisos do Espelhamento do iPhone.",
+    "en": "Turns off the iPhone Mirroring app and its prompts."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowiPhoneMirroring"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "15.0"
+  },
+  {
+   "id": "apps.music-service",
+   "category": "apps",
+   "title": {
+    "pt-BR": "Music sem Apple Music",
+    "en": "Music without Apple Music"
+   },
+   "summary": {
+    "pt-BR": "O app Music vira um player da sua biblioteca, sem loja e avisos de assinatura.",
+    "en": "Music becomes a player for your own library, without the store and subscription prompts."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowMusicService"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0",
+   "caveat": {
+    "pt-BR": "Assinantes perdem o streaming.",
+    "en": "Subscribers lose streaming."
+   }
+  },
+  {
+   "id": "apps.book-store",
+   "category": "apps",
+   "title": {
+    "pt-BR": "Desligar a loja do Books",
+    "en": "Turn off the Book Store"
+   },
+   "summary": {
+    "pt-BR": "Remove a loja do app Books e mantém seus livros.",
+    "en": "Removes the store from Books and keeps your books."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowBookstore"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "15.0"
+  },
+  {
+   "id": "finder.extensions",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Mostrar extensões de arquivos",
+    "en": "Show file extensions"
+   },
+   "summary": {
+    "pt-BR": "Mostra o nome completo de cada arquivo.",
+    "en": "Shows each file's full name."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "AppleShowAllExtensions",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Finder"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.hidden-files",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Mostrar arquivos ocultos",
+    "en": "Show hidden files"
+   },
+   "summary": {
+    "pt-BR": "Mostra arquivos que o macOS esconde, como .gitignore.",
+    "en": "Shows files macOS hides, such as .gitignore."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.finder",
+     "key": "AppleShowAllFiles",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Finder"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.path-bar",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Mostrar barra de caminho",
+    "en": "Show path bar"
+   },
+   "summary": {
+    "pt-BR": "Mostra onde está a pasta atual.",
+    "en": "Shows where the current folder is."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.finder",
+     "key": "ShowPathbar",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Finder"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.status-bar",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Mostrar barra de status",
+    "en": "Show status bar"
+   },
+   "summary": {
+    "pt-BR": "Mostra itens e espaço livre no rodapé das janelas.",
+    "en": "Shows item count and free space at the bottom of windows."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.finder",
+     "key": "ShowStatusBar",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Finder"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.folders-first",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Pastas antes dos arquivos",
+    "en": "Folders before files"
+   },
+   "summary": {
+    "pt-BR": "Mantém pastas no topo ao ordenar por nome.",
+    "en": "Keeps folders on top when sorting by name."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.finder",
+     "key": "_FXSortFoldersFirst",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Finder"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.search-current",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Buscar na pasta atual",
+    "en": "Search the current folder"
+   },
+   "summary": {
+    "pt-BR": "A busca do Finder começa na pasta aberta em vez do Mac inteiro.",
+    "en": "Finder search starts in the open folder instead of the whole Mac."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.finder",
+     "key": "FXDefaultSearchScope",
+     "value": {
+      "type": "string",
+      "value": "SCcf"
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Finder"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.no-ds-store-network",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Sem .DS_Store em rede",
+    "en": "No .DS_Store on network drives"
+   },
+   "summary": {
+    "pt-BR": "Evita arquivos .DS_Store em pastas compartilhadas.",
+    "en": "Avoids .DS_Store files on shared folders."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.desktopservices",
+     "key": "DSDontWriteNetworkStores",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.no-ds-store-usb",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Sem .DS_Store em discos externos",
+    "en": "No .DS_Store on external drives"
+   },
+   "summary": {
+    "pt-BR": "Evita arquivos .DS_Store em pendrives e discos USB.",
+    "en": "Avoids .DS_Store files on USB drives."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.desktopservices",
+     "key": "DSDontWriteUSBStores",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "finder.save-local",
+   "category": "finder",
+   "title": {
+    "pt-BR": "Salvar novos documentos no Mac",
+    "en": "Save new documents to the Mac"
+   },
+   "summary": {
+    "pt-BR": "Diálogos de salvar começam no Mac em vez do iCloud Drive.",
+    "en": "Save dialogs start on the Mac instead of iCloud Drive."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSDocumentSaveNewDocumentsToCloud",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "dock.recents",
+   "category": "dock",
+   "title": {
+    "pt-BR": "Esconder apps recentes no Dock",
+    "en": "Hide recent apps in the Dock"
+   },
+   "summary": {
+    "pt-BR": "O Dock deixa de adicionar apps abertos recentemente.",
+    "en": "The Dock stops adding recently opened apps."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.dock",
+     "key": "show-recents",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Dock"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "dock.autohide-delay",
+   "category": "dock",
+   "title": {
+    "pt-BR": "Dock sem atraso ao aparecer",
+    "en": "No Dock auto-hide delay"
+   },
+   "summary": {
+    "pt-BR": "O Dock oculto aparece na hora.",
+    "en": "The hidden Dock appears instantly."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.dock",
+     "key": "autohide-delay",
+     "value": {
+      "type": "double",
+      "value": 0
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Dock"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "dock.launch-bounce",
+   "category": "dock",
+   "title": {
+    "pt-BR": "Ícones do Dock sem pular",
+    "en": "No bouncing Dock icons"
+   },
+   "summary": {
+    "pt-BR": "Remove a animação de pulo ao abrir apps.",
+    "en": "Removes the bounce animation when opening apps."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.dock",
+     "key": "launchanim",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Dock"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "dock.minimize-to-app",
+   "category": "dock",
+   "title": {
+    "pt-BR": "Minimizar dentro do ícone do app",
+    "en": "Minimize into the app icon"
+   },
+   "summary": {
+    "pt-BR": "Janelas minimizadas ficam no ícone do app em vez de ocupar o Dock.",
+    "en": "Minimized windows stay in the app icon instead of filling the Dock."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.dock",
+     "key": "minimize-to-application",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Dock"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "dock.minimize-scale",
+   "category": "dock",
+   "title": {
+    "pt-BR": "Efeito de minimizar mais leve",
+    "en": "Lighter minimize effect"
+   },
+   "summary": {
+    "pt-BR": "Troca o efeito gênio pelo efeito de escala, mais barato para a GPU.",
+    "en": "Swaps the genie effect for the scale effect, cheaper for the GPU."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.dock",
+     "key": "mineffect",
+     "value": {
+      "type": "string",
+      "value": "scale"
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Dock"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "dock.expose-animation",
+   "category": "dock",
+   "title": {
+    "pt-BR": "Mission Control mais rápido",
+    "en": "Faster Mission Control"
+   },
+   "summary": {
+    "pt-BR": "Encurta a animação do Mission Control.",
+    "en": "Shortens the Mission Control animation."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.dock",
+     "key": "expose-animation-duration",
+     "value": {
+      "type": "double",
+      "value": 0.1
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "Dock"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "graphics.window-animations",
+   "category": "graphics",
+   "title": {
+    "pt-BR": "Sem animação ao abrir janelas",
+    "en": "No window opening animation"
+   },
+   "summary": {
+    "pt-BR": "Novas janelas abrem na hora, sem zoom.",
+    "en": "New windows open instantly, without zooming."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSAutomaticWindowAnimationsEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "graphics.resize-time",
+   "category": "graphics",
+   "title": {
+    "pt-BR": "Redimensionamento instantâneo",
+    "en": "Instant window resize"
+   },
+   "summary": {
+    "pt-BR": "Reduz a animação ao redimensionar janelas e folhas.",
+    "en": "Shortens the animation when resizing windows and sheets."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSWindowResizeTime",
+     "value": {
+      "type": "double",
+      "value": 0.001
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "graphics.tile-margins",
+   "category": "graphics",
+   "title": {
+    "pt-BR": "Sem margens entre janelas lado a lado",
+    "en": "No margins between tiled windows"
+   },
+   "summary": {
+    "pt-BR": "Remove o espaço em volta de janelas organizadas lado a lado.",
+    "en": "Removes the gap around tiled windows."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.WindowManager",
+     "key": "EnableTiledWindowMargins",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "15.0"
+  },
+  {
+   "id": "graphics.screenshot-shadow",
+   "category": "graphics",
+   "title": {
+    "pt-BR": "Capturas de janela sem sombra",
+    "en": "Window screenshots without shadow"
+   },
+   "summary": {
+    "pt-BR": "Captura janelas sem a sombra grande.",
+    "en": "Captures windows without the large shadow."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": "com.apple.screencapture",
+     "key": "disable-shadow",
+     "value": {
+      "type": "bool",
+      "value": true
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [
+    "SystemUIServer"
+   ],
+   "since": "14.0"
+  },
+  {
+   "id": "typing.autocorrect",
+   "category": "typing",
+   "title": {
+    "pt-BR": "Desligar correção automática",
+    "en": "Turn off autocorrect"
+   },
+   "summary": {
+    "pt-BR": "O macOS para de corrigir palavras enquanto você digita.",
+    "en": "macOS stops correcting words as you type."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSAutomaticSpellingCorrectionEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "typing.smart-punctuation",
+   "category": "typing",
+   "title": {
+    "pt-BR": "Desligar aspas e travessões inteligentes",
+    "en": "Turn off smart quotes and dashes"
+   },
+   "summary": {
+    "pt-BR": "Mantém aspas retas e hífens como digitados, como código e terminal precisam.",
+    "en": "Keeps straight quotes and hyphens as typed, as code and terminals need."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSAutomaticQuoteSubstitutionEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    },
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSAutomaticDashSubstitutionEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "typing.double-space-period",
+   "category": "typing",
+   "title": {
+    "pt-BR": "Sem ponto com espaço duplo",
+    "en": "No period on double space"
+   },
+   "summary": {
+    "pt-BR": "Dois espaços deixam de virar ponto.",
+    "en": "Two spaces no longer become a period."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSAutomaticPeriodSubstitutionEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "typing.auto-capitalize",
+   "category": "typing",
+   "title": {
+    "pt-BR": "Sem maiúsculas automáticas",
+    "en": "No automatic capitals"
+   },
+   "summary": {
+    "pt-BR": "Para de pôr maiúscula no início das frases.",
+    "en": "Stops capitalizing the start of sentences."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "NSAutomaticCapitalizationEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0"
+  },
+  {
+   "id": "typing.key-repeat",
+   "category": "typing",
+   "title": {
+    "pt-BR": "Repetir tecla em vez de mostrar acentos",
+    "en": "Repeat keys instead of accent menu"
+   },
+   "summary": {
+    "pt-BR": "Segurar uma tecla repete o caractere.",
+    "en": "Holding a key repeats the character."
+   },
+   "changes": [
+    {
+     "kind": "preference",
+     "domain": ".GlobalPreferences",
+     "key": "ApplePressAndHoldEnabled",
+     "value": {
+      "type": "bool",
+      "value": false
+     },
+     "scope": "user"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "14.0",
+   "caveat": {
+    "pt-BR": "Acentos passam a ser digitados com Option ou pelo Visualizador de Caracteres.",
+    "en": "Type accents with Option or the Character Viewer."
+   }
+  }
+ ]
+}

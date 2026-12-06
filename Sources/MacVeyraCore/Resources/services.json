@@ -1,0 +1,2769 @@
+{
+ "schemaVersion": 1,
+ "catalogVersion": "2026.12.06",
+ "services": [
+  {
+   "id": "svc.com.apple.campo",
+   "label": "com.apple.campo",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.generativeexperiencesd",
+   "label": "com.apple.generativeexperiencesd",
+   "category": "apple-intelligence",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.GenerativeFunctions.agentstored",
+   "label": "com.apple.GenerativeFunctions.agentstored",
+   "category": "apple-intelligence",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.siriappintentsd",
+   "label": "com.apple.siriappintentsd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.assistant_service",
+   "label": "com.apple.assistant_service",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.assistantd",
+   "label": "com.apple.assistantd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.Siri.agent",
+   "label": "com.apple.Siri.agent",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SiriTTSTrainingAgent",
+   "label": "com.apple.SiriTTSTrainingAgent",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sirittsd",
+   "label": "com.apple.sirittsd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.siriinferenced",
+   "label": "com.apple.siriinferenced",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.siriknowledged",
+   "label": "com.apple.siriknowledged",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.assistant_cdmd",
+   "label": "com.apple.assistant_cdmd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.parsecd",
+   "label": "com.apple.parsecd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.parsec-fbf",
+   "label": "com.apple.parsec-fbf",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.intelligencecontextd",
+   "label": "com.apple.intelligencecontextd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.intelligenceplatformd",
+   "label": "com.apple.intelligenceplatformd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.knowledge-agent",
+   "label": "com.apple.knowledge-agent",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.mlruntimed",
+   "label": "com.apple.mlruntimed",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.privatecloudcomputed",
+   "label": "com.apple.privatecloudcomputed",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.modelcatalogd",
+   "label": "com.apple.modelcatalogd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ModelCatalogAgent",
+   "label": "com.apple.ModelCatalogAgent",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.modelmanagerd",
+   "label": "com.apple.modelmanagerd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.naturallanguaged",
+   "label": "com.apple.naturallanguaged",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.textunderstandingd",
+   "label": "com.apple.textunderstandingd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.triald",
+   "label": "com.apple.triald",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.triald.system",
+   "label": "com.apple.triald.system",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.visualintelligenced",
+   "label": "com.apple.visualintelligenced",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.contextstored",
+   "label": "com.apple.contextstored",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.analyticsd",
+   "label": "com.apple.analyticsd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.tipsd",
+   "label": "com.apple.tipsd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.cloudtelemetryd",
+   "label": "com.apple.cloudtelemetryd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.libsqlite3.dbtelemetryd",
+   "label": "com.apple.libsqlite3.dbtelemetryd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sharereportingd",
+   "label": "com.apple.sharereportingd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sharingd",
+   "label": "com.apple.sharingd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.rapportd",
+   "label": "com.apple.rapportd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ReportCrash",
+   "label": "com.apple.ReportCrash",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.spindump",
+   "label": "com.apple.spindump",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ap.adprivacyd",
+   "label": "com.apple.ap.adprivacyd",
+   "category": "advertising",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ap.promotedcontentd",
+   "label": "com.apple.ap.promotedcontentd",
+   "category": "advertising",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.coreduetd",
+   "label": "com.apple.coreduetd",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.duetexpertd",
+   "label": "com.apple.duetexpertd",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.suggestd",
+   "label": "com.apple.suggestd",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.biomesyncd",
+   "label": "com.apple.biomesyncd",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.navd",
+   "label": "com.apple.navd",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ospredictiond",
+   "label": "com.apple.ospredictiond",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.milod",
+   "label": "com.apple.milod",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.gamed",
+   "label": "com.apple.gamed",
+   "category": "games",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AirPlayXPCHelper",
+   "label": "com.apple.AirPlayXPCHelper",
+   "category": "games",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.photoanalysisd",
+   "label": "com.apple.photoanalysisd",
+   "category": "media-analysis",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.mediaanalysisd",
+   "label": "com.apple.mediaanalysisd",
+   "category": "media-analysis",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.weatherd",
+   "label": "com.apple.weatherd",
+   "category": "entertainment",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.newsd",
+   "label": "com.apple.newsd",
+   "category": "entertainment",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.familycircled",
+   "label": "com.apple.familycircled",
+   "category": "apple-account",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.followupd",
+   "label": "com.apple.followupd",
+   "category": "apple-account",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.helpd",
+   "label": "com.apple.helpd",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ndoagent",
+   "label": "com.apple.ndoagent",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.imagent",
+   "label": "com.apple.imagent",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.telephonyutilities.callservicesd",
+   "label": "com.apple.telephonyutilities.callservicesd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.imautomatichistorydeletionagent",
+   "label": "com.apple.imautomatichistorydeletionagent",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.imcore.imtransferagent",
+   "label": "com.apple.imcore.imtransferagent",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.nearbyd",
+   "label": "com.apple.nearbyd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.callhistoryd",
+   "label": "com.apple.callhistoryd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.CallHistoryPluginHelper",
+   "label": "com.apple.CallHistoryPluginHelper",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.CallHistorySyncHelper",
+   "label": "com.apple.CallHistorySyncHelper",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.businessservicesd",
+   "label": "com.apple.businessservicesd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.homed",
+   "label": "com.apple.homed",
+   "category": "home",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.homeeventsd",
+   "label": "com.apple.homeeventsd",
+   "category": "home",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.threadradiod",
+   "label": "com.apple.threadradiod",
+   "category": "home",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ThreadCommissionerService",
+   "label": "com.apple.ThreadCommissionerService",
+   "category": "home",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.contactsd",
+   "label": "com.apple.contactsd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.calaccessd",
+   "label": "com.apple.calaccessd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.remindd",
+   "label": "com.apple.remindd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.dataaccess.dataaccessd",
+   "label": "com.apple.dataaccess.dataaccessd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.email.maild",
+   "label": "com.apple.email.maild",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.speech.speechsynthesisd.arm64",
+   "label": "com.apple.speech.speechsynthesisd.arm64",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.speech.speechsynthesisd.x86_64",
+   "label": "com.apple.speech.speechsynthesisd.x86_64",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.speech.speechdatainstallerd",
+   "label": "com.apple.speech.speechdatainstallerd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.speechmaintenanced",
+   "label": "com.apple.speechmaintenanced",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.quicklook.ThumbnailsAgent",
+   "label": "com.apple.quicklook.ThumbnailsAgent",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SoftwareUpdateNotificationManager",
+   "label": "com.apple.SoftwareUpdateNotificationManager",
+   "category": "app-store",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.amsengagementd",
+   "label": "com.apple.amsengagementd",
+   "category": "app-store",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.studentd",
+   "label": "com.apple.studentd",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.linkd",
+   "label": "com.apple.linkd",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.liveactivitiesd",
+   "label": "com.apple.liveactivitiesd",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.remotespatialpreviewd",
+   "label": "com.apple.remotespatialpreviewd",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.cloudd",
+   "label": "com.apple.cloudd",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.cloudphotod",
+   "label": "com.apple.cloudphotod",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.icloudwebd",
+   "label": "com.apple.icloudwebd",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.routined",
+   "label": "com.apple.routined",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.homeenergyd",
+   "label": "com.apple.homeenergyd",
+   "category": "suggestions",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.backupd",
+   "label": "com.apple.backupd",
+   "category": "backup",
+   "risk": "critical",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.TMHelperAgent",
+   "label": "com.apple.TMHelperAgent",
+   "category": "backup",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.backupd-helper",
+   "label": "com.apple.backupd-helper",
+   "category": "backup",
+   "risk": "critical",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.donotdisturbd",
+   "label": "com.apple.donotdisturbd",
+   "category": "family-screen-time",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ScreenTimeAgent",
+   "label": "com.apple.ScreenTimeAgent",
+   "category": "family-screen-time",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ScreenTimeSettingsAgent",
+   "label": "com.apple.ScreenTimeSettingsAgent",
+   "category": "family-screen-time",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ManagedSettingsAgent",
+   "label": "com.apple.ManagedSettingsAgent",
+   "category": "family-screen-time",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.UsageTrackingAgent",
+   "label": "com.apple.UsageTrackingAgent",
+   "category": "family-screen-time",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.StatusKitAgent",
+   "label": "com.apple.StatusKitAgent",
+   "category": "family-screen-time",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.CommCenter",
+   "label": "com.apple.CommCenter",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.contacts.postersyncd",
+   "label": "com.apple.contacts.postersyncd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.mlhostd",
+   "label": "com.apple.mlhostd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.powerchime",
+   "label": "com.apple.powerchime",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.talagent",
+   "label": "com.apple.talagent",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.shazamd",
+   "label": "com.apple.shazamd",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.Safari.SafeBrowsing.Service",
+   "label": "com.apple.Safari.SafeBrowsing.Service",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SafariBookmarksSyncAgent",
+   "label": "com.apple.SafariBookmarksSyncAgent",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SafariLaunchAgent",
+   "label": "com.apple.SafariLaunchAgent",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.siriactionsd",
+   "label": "com.apple.siriactionsd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ContextStoreAgent",
+   "label": "com.apple.ContextStoreAgent",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.corespeechd",
+   "label": "com.apple.corespeechd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.corespeechd_system",
+   "label": "com.apple.corespeechd_system",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.speech.synthesisserver",
+   "label": "com.apple.speech.synthesisserver",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.spotlightknowledged",
+   "label": "com.apple.spotlightknowledged",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.spotlightknowledged.importer",
+   "label": "com.apple.spotlightknowledged.importer",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.spotlightknowledged.updater",
+   "label": "com.apple.spotlightknowledged.updater",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.callintelligenced",
+   "label": "com.apple.callintelligenced",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.intelligenceflowd",
+   "label": "com.apple.intelligenceflowd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.intelligencetasksd",
+   "label": "com.apple.intelligencetasksd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.synapse.contentlinkingd",
+   "label": "com.apple.synapse.contentlinkingd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.LinkedNotesUIService",
+   "label": "com.apple.LinkedNotesUIService",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.hybridsearchd",
+   "label": "com.apple.hybridsearchd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.imageplaygroundd",
+   "label": "com.apple.imageplaygroundd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.textcontextd",
+   "label": "com.apple.textcontextd",
+   "category": "apple-intelligence",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.metadata.mds",
+   "label": "com.apple.metadata.mds",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.metadata.mds.index",
+   "label": "com.apple.metadata.mds.index",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.metadata.mds.scan",
+   "label": "com.apple.metadata.mds.scan",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.msrpc.mdssvc",
+   "label": "com.apple.msrpc.mdssvc",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.corespotlightd",
+   "label": "com.apple.corespotlightd",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.corespotlightservice",
+   "label": "com.apple.corespotlightservice",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.managedcorespotlightd",
+   "label": "com.apple.managedcorespotlightd",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.metadata.mdbulkimport",
+   "label": "com.apple.metadata.mdbulkimport",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.metadata.mdflagwriter",
+   "label": "com.apple.metadata.mdflagwriter",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.metadata.mdwrite",
+   "label": "com.apple.metadata.mdwrite",
+   "category": "spotlight",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": 27,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.itunescloudd",
+   "label": "com.apple.itunescloudd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.musicd",
+   "label": "com.apple.musicd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.amp.mediasharingd",
+   "label": "com.apple.amp.mediasharingd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.mediastream.mstreamd",
+   "label": "com.apple.mediastream.mstreamd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.mediacontinuityd",
+   "label": "com.apple.mediacontinuityd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.mediaremoted",
+   "label": "com.apple.mediaremoted",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.mediaremoteagent",
+   "label": "com.apple.mediaremoteagent",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.shazameventsd",
+   "label": "com.apple.shazameventsd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appleaccountd",
+   "label": "com.apple.appleaccountd",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.passd",
+   "label": "com.apple.passd",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AppSSODaemon",
+   "label": "com.apple.AppSSODaemon",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.financed",
+   "label": "com.apple.financed",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.adid",
+   "label": "com.apple.adid",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.identityservicesd",
+   "label": "com.apple.identityservicesd",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AppSSOAgent",
+   "label": "com.apple.AppSSOAgent",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.cdpd",
+   "label": "com.apple.cdpd",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appstored",
+   "label": "com.apple.appstored",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appstorecomponentsd",
+   "label": "com.apple.appstorecomponentsd",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.commerce",
+   "label": "com.apple.commerce",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.storeaccountd",
+   "label": "com.apple.storeaccountd",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.storeassetd",
+   "label": "com.apple.storeassetd",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.storedownloadd",
+   "label": "com.apple.storedownloadd",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.storekitagent",
+   "label": "com.apple.storekitagent",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.storelegacy",
+   "label": "com.apple.storelegacy",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.storereceiptinstaller",
+   "label": "com.apple.storereceiptinstaller",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.storeuid",
+   "label": "com.apple.storeuid",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appplaceholdersyncd",
+   "label": "com.apple.appplaceholdersyncd",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appstoreagent",
+   "label": "com.apple.appstoreagent",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.amsaccountsd",
+   "label": "com.apple.amsaccountsd",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.amsondevicestoraged",
+   "label": "com.apple.amsondevicestoraged",
+   "category": "app-store",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.iCloudNotificationAgent",
+   "label": "com.apple.iCloudNotificationAgent",
+   "category": "icloud",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.iCloudUserNotificationsd",
+   "label": "com.apple.iCloudUserNotificationsd",
+   "category": "icloud",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.icloudmailagent",
+   "label": "com.apple.icloudmailagent",
+   "category": "icloud",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.FollowUpUI",
+   "label": "com.apple.FollowUpUI",
+   "category": "icloud",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.bookassetd",
+   "label": "com.apple.bookassetd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.bookdatastored",
+   "label": "com.apple.bookdatastored",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.geoanalyticsd",
+   "label": "com.apple.geoanalyticsd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SubmitDiagInfo",
+   "label": "com.apple.SubmitDiagInfo",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.BiomeAgent",
+   "label": "com.apple.BiomeAgent",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.biomed",
+   "label": "com.apple.biomed",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.contacts.donation-agent",
+   "label": "com.apple.contacts.donation-agent",
+   "category": "media-analysis",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.photolibraryd",
+   "label": "com.apple.photolibraryd",
+   "category": "media-analysis",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.filesystems.fskitd",
+   "label": "com.apple.filesystems.fskitd",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.fskit.fskit_agent",
+   "label": "com.apple.fskit.fskit_agent",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.fskit.fskit_helper",
+   "label": "com.apple.fskit.fskit_helper",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.chronod",
+   "label": "com.apple.chronod",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AddressBook.AssistantService",
+   "label": "com.apple.AddressBook.AssistantService",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AddressBook.SourceSync",
+   "label": "com.apple.AddressBook.SourceSync",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AddressBook.abd",
+   "label": "com.apple.AddressBook.abd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.peopled",
+   "label": "com.apple.peopled",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.intelligentroutingd",
+   "label": "com.apple.intelligentroutingd",
+   "category": "suggestions",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sensingpredictd",
+   "label": "com.apple.sensingpredictd",
+   "category": "suggestions",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.Maps.mapssyncd",
+   "label": "com.apple.Maps.mapssyncd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.Maps.mapspushd",
+   "label": "com.apple.Maps.mapspushd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.maps.destinationd",
+   "label": "com.apple.maps.destinationd",
+   "category": "apple-apps",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appleseed.fbahelperd",
+   "label": "com.apple.appleseed.fbahelperd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appleseed.seedusaged",
+   "label": "com.apple.appleseed.seedusaged",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.appleseed.seedusaged.postinstall",
+   "label": "com.apple.appleseed.seedusaged.postinstall",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.betaenrollmentagent",
+   "label": "com.apple.betaenrollmentagent",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.betaenrollmentd",
+   "label": "com.apple.betaenrollmentd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.feedbackd",
+   "label": "com.apple.feedbackd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.GameController.gamecontrolleragentd",
+   "label": "com.apple.GameController.gamecontrolleragentd",
+   "category": "games",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.GameController.gamecontrollerd",
+   "label": "com.apple.GameController.gamecontrollerd",
+   "category": "games",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.GamePolicyAgent",
+   "label": "com.apple.GamePolicyAgent",
+   "category": "games",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.gamepolicyd",
+   "label": "com.apple.gamepolicyd",
+   "category": "games",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.gamesaved",
+   "label": "com.apple.gamesaved",
+   "category": "games",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sidecar-display-agent",
+   "label": "com.apple.sidecar-display-agent",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sidecar-relay",
+   "label": "com.apple.sidecar-relay",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.cmio.ContinuityCaptureAgent",
+   "label": "com.apple.cmio.ContinuityCaptureAgent",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.companiond",
+   "label": "com.apple.companiond",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.avatarsd",
+   "label": "com.apple.avatarsd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.stickersd",
+   "label": "com.apple.stickersd",
+   "category": "continuity",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.Safari.History",
+   "label": "com.apple.Safari.History",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.Safari.PasswordBreachAgent",
+   "label": "com.apple.Safari.PasswordBreachAgent",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SafariHistoryServiceAgent",
+   "label": "com.apple.SafariHistoryServiceAgent",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SafariNotificationAgent",
+   "label": "com.apple.SafariNotificationAgent",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.guidedbrowsingd",
+   "label": "com.apple.guidedbrowsingd",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.familycontrols",
+   "label": "com.apple.familycontrols",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.familycontrols.useragent",
+   "label": "com.apple.familycontrols.useragent",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.FamilyControlsAgent",
+   "label": "com.apple.FamilyControlsAgent",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.familynotificationd",
+   "label": "com.apple.familynotificationd",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.parentalcontrols.check",
+   "label": "com.apple.parentalcontrols.check",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.askpermissiond",
+   "label": "com.apple.askpermissiond",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.assessmentagent",
+   "label": "com.apple.assessmentagent",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.progressd",
+   "label": "com.apple.progressd",
+   "category": "family-screen-time",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.proactived",
+   "label": "com.apple.proactived",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.proactiveeventtrackerd",
+   "label": "com.apple.proactiveeventtrackerd",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.knowledgeconstructiond",
+   "label": "com.apple.knowledgeconstructiond",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.reversetemplated",
+   "label": "com.apple.reversetemplated",
+   "category": "siri-voice",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AirPlayUIAgent",
+   "label": "com.apple.AirPlayUIAgent",
+   "category": "interface",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sportsd",
+   "label": "com.apple.sportsd",
+   "category": "entertainment",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.fairplayd",
+   "label": "com.apple.fairplayd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.fairplaydeviceidentityd",
+   "label": "com.apple.fairplaydeviceidentityd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.diagnosticd",
+   "label": "com.apple.diagnosticd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.diagnosticextensionsd",
+   "label": "com.apple.diagnosticextensionsd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.diagnostics_agent",
+   "label": "com.apple.diagnostics_agent",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.diagnosticservicesd",
+   "label": "com.apple.diagnosticservicesd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.diagnosticspushd",
+   "label": "com.apple.diagnosticspushd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.metrickitd",
+   "label": "com.apple.metrickitd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.osanalytics.osanalyticshelper",
+   "label": "com.apple.osanalytics.osanalyticshelper",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.spindump_agent",
+   "label": "com.apple.spindump_agent",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.metadata.mds.spindump",
+   "label": "com.apple.metadata.mds.spindump",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.diagnosticextensions.osx.spotlight.helper",
+   "label": "com.apple.diagnosticextensions.osx.spotlight.helper",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.audioanalyticsd",
+   "label": "com.apple.audioanalyticsd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.inputanalyticsd",
+   "label": "com.apple.inputanalyticsd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.ecosystemanalyticsd",
+   "label": "com.apple.ecosystemanalyticsd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.analyticsagent",
+   "label": "com.apple.analyticsagent",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.CrashReporterSupportHelper",
+   "label": "com.apple.CrashReporterSupportHelper",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.DiagnosticsReporter",
+   "label": "com.apple.DiagnosticsReporter",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.InstallerDiagnostics.installerdiagd",
+   "label": "com.apple.InstallerDiagnostics.installerdiagd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.InstallerDiagnostics.installerdiagwatcher",
+   "label": "com.apple.InstallerDiagnostics.installerdiagwatcher",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.loginwindow.LWWeeklyMessageTracer",
+   "label": "com.apple.loginwindow.LWWeeklyMessageTracer",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.symptomsd-diag",
+   "label": "com.apple.symptomsd-diag",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.symptomsd.distributed-agent",
+   "label": "com.apple.symptomsd.distributed-agent",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.rtcreportingd",
+   "label": "com.apple.rtcreportingd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.securityuploadd",
+   "label": "com.apple.securityuploadd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.usbctelemetryd",
+   "label": "com.apple.usbctelemetryd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.systemstats.analysis",
+   "label": "com.apple.systemstats.analysis",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.systemstats.daily",
+   "label": "com.apple.systemstats.daily",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.systemstats.microstackshot_periodic",
+   "label": "com.apple.systemstats.microstackshot_periodic",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.signpost.signpost_reporter",
+   "label": "com.apple.signpost.signpost_reporter",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.enhancedloggingd",
+   "label": "com.apple.enhancedloggingd",
+   "category": "telemetry",
+   "risk": "low",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.softwareupdate_firstrun_tasks",
+   "label": "com.apple.softwareupdate_firstrun_tasks",
+   "category": "app-store",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AOSPushRelay",
+   "label": "com.apple.AOSPushRelay",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.nfcd",
+   "label": "com.apple.nfcd",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.facetimemessagestored",
+   "label": "com.apple.facetimemessagestored",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.calendar.CalendarAgentBookmarkMigrationService",
+   "label": "com.apple.calendar.CalendarAgentBookmarkMigrationService",
+   "category": "misc",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.akd",
+   "label": "com.apple.akd",
+   "category": "apple-account",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.translationd",
+   "label": "com.apple.translationd",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.notes.exchangenotesd",
+   "label": "com.apple.notes.exchangenotesd",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.VoiceOver",
+   "label": "com.apple.VoiceOver",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.accessibility.LiveTranscriptionAgent",
+   "label": "com.apple.accessibility.LiveTranscriptionAgent",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.accessibility.axassetsd",
+   "label": "com.apple.accessibility.axassetsd",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.DictationIM",
+   "label": "com.apple.DictationIM",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.voicebankingd",
+   "label": "com.apple.voicebankingd",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.voicememod",
+   "label": "com.apple.voicememod",
+   "category": "language-accessibility",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.cloudsettingssyncagent",
+   "label": "com.apple.cloudsettingssyncagent",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.languageassetd",
+   "label": "com.apple.languageassetd",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.erasecontentsettingshelperd",
+   "label": "com.apple.erasecontentsettingshelperd",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.watchlistd",
+   "label": "com.apple.watchlistd",
+   "category": "entertainment",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.sociallayerd",
+   "label": "com.apple.sociallayerd",
+   "category": "entertainment",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.wifianalyticsd",
+   "label": "com.apple.wifianalyticsd",
+   "category": "entertainment",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.bridgeOSUpdateProxy",
+   "label": "com.apple.bridgeOSUpdateProxy",
+   "category": "legacy-hardware",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.bosreporter",
+   "label": "com.apple.bosreporter",
+   "category": "legacy-hardware",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.boswatcher",
+   "label": "com.apple.boswatcher",
+   "category": "legacy-hardware",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.perfpowermetricd",
+   "label": "com.apple.perfpowermetricd",
+   "category": "power-logging",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.powerlogHelperd",
+   "label": "com.apple.powerlogHelperd",
+   "category": "power-logging",
+   "risk": "critical",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": false
+  },
+  {
+   "id": "svc.com.apple.printtool.agent",
+   "label": "com.apple.printtool.agent",
+   "category": "printing",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.printtool.daemon",
+   "label": "com.apple.printtool.daemon",
+   "category": "printing",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.printuitool.agent",
+   "label": "com.apple.printuitool.agent",
+   "category": "printing",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.previewsd",
+   "label": "com.apple.previewsd",
+   "category": "developer",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.dt.AutomationModeUI",
+   "label": "com.apple.dt.AutomationModeUI",
+   "category": "developer",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.dt.automationmode-writer",
+   "label": "com.apple.dt.automationmode-writer",
+   "category": "developer",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AMPArtworkAgent",
+   "label": "com.apple.AMPArtworkAgent",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AMPDeviceDiscoveryAgent",
+   "label": "com.apple.AMPDeviceDiscoveryAgent",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AMPDevicesAgent",
+   "label": "com.apple.AMPDevicesAgent",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AMPLibraryAgent",
+   "label": "com.apple.AMPLibraryAgent",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.AMPSystemPlayerAgent",
+   "label": "com.apple.AMPSystemPlayerAgent",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.videosubscriptionsd",
+   "label": "com.apple.videosubscriptionsd",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.tvremoted",
+   "label": "com.apple.tvremoted",
+   "category": "entertainment",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.nowplayingtouchui",
+   "label": "com.apple.nowplayingtouchui",
+   "category": "legacy-hardware",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.touchbarserver",
+   "label": "com.apple.touchbarserver",
+   "category": "legacy-hardware",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.controlstrip",
+   "label": "com.apple.controlstrip",
+   "category": "legacy-hardware",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.SpacesTouchBarAgent.app",
+   "label": "com.apple.SpacesTouchBarAgent.app",
+   "category": "legacy-hardware",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.accessibility.dfrhud",
+   "label": "com.apple.accessibility.dfrhud",
+   "category": "legacy-hardware",
+   "risk": "medium",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.webinspectord",
+   "label": "com.apple.webinspectord",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.webkit.webpushd",
+   "label": "com.apple.webkit.webpushd",
+   "category": "safari-webkit",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.bird",
+   "label": "com.apple.bird",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.security.keychain-circle-notification",
+   "label": "com.apple.security.keychain-circle-notification",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": false,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.syncdefaultsd",
+   "label": "com.apple.syncdefaultsd",
+   "category": "icloud",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.managedappdistributionagent",
+   "label": "com.apple.managedappdistributionagent",
+   "category": "device-management",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.managedappdistributiond",
+   "label": "com.apple.managedappdistributiond",
+   "category": "device-management",
+   "risk": "medium",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  },
+  {
+   "id": "svc.com.apple.replicatord",
+   "label": "com.apple.replicatord",
+   "category": "continuity",
+   "risk": "high",
+   "requiresSIPDisabled": true,
+   "minimumMacOS": null,
+   "autoProfilesAllowed": true
+  }
+ ]
+}
