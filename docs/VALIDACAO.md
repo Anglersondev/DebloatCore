@@ -16,7 +16,7 @@ Apple M4 Pro, 24 GB, macOS 27.3 (26C5056a), Apple Swift 6.4.2, SDK 27.2 das Comm
 | Interface do pacote | O Dashboard abriu em inglês. Em Settings, a interface mudou para Português (Brasil) e voltou ao inglês. Em Deep Debloat, duas caixas foram marcadas e uma foi desmarcada, com contagem de 2 e depois 1. Os dois itens de Publicidade apareceram bloqueados pelo SIP na prévia, com 0 alterações elegíveis. |
 | Scripts de distribuição | `scripts/build_app.sh`, `scripts/make_dmg.sh`, `codesign --verify --deep --strict`, `hdiutil verify` e `shasum -a 256 -c` passaram. O DMG foi montado em leitura e o bundle interno conferiu com o app entregue, incluindo assinatura e carregamento do catálogo. A assinatura é ad hoc. |
 
-No ensaio, o app usou uma pasta temporária para o diário. As operações de alteração foram exercitadas em memória ou em arquivos temporários. O teste da interface parou na prévia. A aplicação por serviço e a restauração real continuam restritas a validação futura em um ambiente isolado.
+No ensaio, o app usou uma pasta temporária para o diário. As operações de alteração foram exercitadas em memória ou em arquivos temporários. O teste da interface parou na prévia. O botão Aplicar fica visível e só é habilitado quando o plano contém ao menos uma alteração elegível. A aplicação por serviço e a restauração real continuam restritas a validação futura em um ambiente isolado.
 
 A rodada anterior no Linux x86_64 passou 55 XCTest em uma cópia limitada a `MacVeyraCore`, com Swift 6.4.3 e Swift Crypto no lugar de CryptoKit. O pacote integral parou em CryptoKit naquela plataforma. O manifesto do aplicativo mantém as dependências originais.
 
