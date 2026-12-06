@@ -3,11 +3,11 @@
   "minimumMacOS": "14.0",
   "targetMacOS": ["15", "26", "27"],
   "architectures": ["arm64"],
-  "validatedMajorVersions": [15, 26, 27],
-  "policy": "Em versões do macOS não validadas, operações de risco alto ficam bloqueadas por padrão (SystemContext.validatedMajorVersions).",
+  "validatedMajorVersions": [],
+  "policy": "O planejador bloqueia operações de risco alto em versões sem validação. As versões-alvo ainda precisam de testes nativos por build.",
   "notes": [
-    "Serviços marcados requiresSIPDisabled são reativados pelo launchd com o SIP ligado e ficam bloqueados.",
-    "Recursos de IA têm versão mínima própria (campo since em ai-features.json).",
-    "Restrições de perfil podem exigir MDM ou supervisão; efeito em instalação manual depende de validação real."
+    "Serviços sensíveis ao SIP são bloqueados quando a proteção está ativa ou seu estado é desconhecido.",
+    "A aplicação de overrides launchd exige estado prévio observável e um caminho de restauração.",
+    "A validação do mobileconfig no núcleo é estrutural. Canal de instalação, supervisão e efeito da restrição precisam de teste nativo."
   ]
 }

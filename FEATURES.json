@@ -15,26 +15,30 @@
   {
    "id": "memory.breakdown",
    "title": "Memória: composição (apps, wired, comprimida, cache, swap)",
-   "status": "implemented",
-   "component": "MemoryProbe"
+   "status": "pending-validation",
+   "component": "MemoryProbe",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "memory.pressure-events",
    "title": "Memória: eventos de pressão sem polling",
-   "status": "implemented",
-   "component": "MemoryPressureMonitor"
+   "status": "pending-validation",
+   "component": "MemoryPressureMonitor",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "memory.history",
    "title": "Memória: histórico limitado e crescimento do swap",
-   "status": "implemented",
-   "component": "MemoryHistory"
+   "status": "pending-validation",
+   "component": "MemoryHistory",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "memory.per-app",
    "title": "Memória por app com processos auxiliares",
-   "status": "implemented",
-   "component": "ProcessAnalysis"
+   "status": "pending-validation",
+   "component": "ProcessAnalysis",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "memory.leak-detection",
@@ -51,20 +55,23 @@
   {
    "id": "process.tree",
    "title": "Árvore de processos, órfãos e duplicados",
-   "status": "implemented",
-   "component": "ProcessAnalysis"
+   "status": "pending-validation",
+   "component": "ProcessAnalysis",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "cpu.per-core",
    "title": "CPU por núcleo e carga média",
-   "status": "implemented",
-   "component": "CPUProbe"
+   "status": "pending-validation",
+   "component": "CPUProbe",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "cpu.per-process",
    "title": "CPU por processo, threads e wakeups",
-   "status": "implemented",
-   "component": "CPUUsageTracker"
+   "status": "pending-validation",
+   "component": "CPUUsageTracker",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "gpu.usage",
@@ -81,8 +88,9 @@
   {
    "id": "debloat.user-domain",
    "title": "Desativar/reativar LaunchAgents do usuário",
-   "status": "implemented",
-   "component": "LiveSystemBackend"
+   "status": "pending-validation",
+   "component": "LiveSystemBackend",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "debloat.system-domain",
@@ -93,14 +101,16 @@
   {
    "id": "debloat.sip-awareness",
    "title": "Bloqueio de serviços reativados pelo SIP",
-   "status": "implemented",
-   "component": "OperationPlanner"
+   "status": "pending-validation",
+   "component": "OperationPlanner",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "debloat.other-tools",
    "title": "Detecção de alterações de outras ferramentas",
-   "status": "implemented",
-   "component": "ConflictDetector"
+   "status": "in-development",
+   "component": "ConflictDetector",
+   "notes": "Há detecção de estado externo no núcleo. Validação e apresentação contínua de reativações pendentes."
   },
   {
    "id": "ai.feature-selection",
@@ -135,8 +145,9 @@
   {
    "id": "tweaks.preferences",
    "title": "Ajustes de preferências reversíveis",
-   "status": "implemented",
-   "component": "tweaks.json"
+   "status": "pending-validation",
+   "component": "tweaks.json",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "profiles.builtin",
@@ -147,8 +158,9 @@
   {
    "id": "profiles.editor",
    "title": "Criar, duplicar, editar, importar, exportar e comparar perfis",
-   "status": "implemented",
-   "component": "ProfileValidator"
+   "status": "pending-validation",
+   "component": "ProfileValidator",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "conflicts",
@@ -171,8 +183,9 @@
   {
    "id": "recovery.quarantine",
    "title": "Quarentena recuperável",
-   "status": "implemented",
-   "component": "QuarantineStore"
+   "status": "pending-validation",
+   "component": "QuarantineStore",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "recommendations",
@@ -183,50 +196,58 @@
   {
    "id": "energy.battery",
    "title": "Bateria, ciclos, saúde e estado térmico",
-   "status": "implemented",
-   "component": "PowerProbe"
+   "status": "pending-validation",
+   "component": "PowerProbe",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "energy.assertions",
    "title": "Apps impedindo repouso",
-   "status": "implemented",
-   "component": "PowerProbe"
+   "status": "pending-validation",
+   "component": "PowerProbe",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "storage.volumes",
    "title": "Volumes e espaço disponível",
-   "status": "implemented",
-   "component": "StorageProbe"
+   "status": "pending-validation",
+   "component": "StorageProbe",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "storage.snapshots",
    "title": "Snapshots locais (leitura)",
-   "status": "implemented",
-   "component": "StorageProbe"
+   "status": "pending-validation",
+   "component": "StorageProbe",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "security.status",
    "title": "SIP, FileVault e Gatekeeper",
-   "status": "implemented",
-   "component": "SecurityProbe"
+   "status": "pending-validation",
+   "component": "SecurityProbe",
+   "notes": "Possui implementação. Validação em ambiente nativo pendente."
   },
   {
    "id": "graphics.windowserver",
    "title": "Motor de WindowServer e gráficos",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "GraphicsProbe, GraphicsView",
+   "notes": "Footprint, CPU e residente quando acessíveis e modos de monitor. Validação no macOS pendente."
   },
   {
    "id": "spotlight",
    "title": "Motor de Spotlight",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "SpotlightProbe, SpotlightIndex, SpotlightView",
+   "notes": "Estado por volume e processos identificados. Exclusões e reconstrução pendentes."
   },
   {
    "id": "cleanup",
    "title": "Limpeza e manutenção",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "CleanupPreviewScanner, CleanupPreviewView",
+   "notes": "Prévia em subpasta de cache. Ações seletivas e cálculo de ganho real pendentes."
   },
   {
    "id": "uninstaller",
@@ -237,38 +258,44 @@
   {
    "id": "persistence",
    "title": "Auditoria de persistência e assinaturas",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "LaunchdManifest, PersistenceProbe, CodeSignatureProbe",
+   "notes": "Inventário de plists e assinatura sob demanda. Extensões, login e histórico pendentes."
   },
   {
    "id": "developer",
    "title": "Developer Engine",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "WorkloadClassifier, WorkloadView",
+   "notes": "Identificação por bundle e executável, CPU, footprint e PID pai. Sessões e portas pendentes."
   },
   {
    "id": "browsers",
    "title": "Browser Engine",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "WorkloadClassifier, WorkloadView",
+   "notes": "Inventário por processo e bundle. Extensões e tendências pendentes."
   },
   {
    "id": "network",
    "title": "Network Engine",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "NetworkProbe, NetworkView",
+   "notes": "Interfaces, configuração global DNS e proxy. Medições de conectividade pendentes."
   },
   {
    "id": "health",
    "title": "System Health Engine",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "HealthProbe, IncidentSummary, SystemHealthView",
+   "notes": "Metadados de relatórios e exportação agregada. Diagnóstico de causas pendente."
   },
   {
    "id": "benchmarks",
    "title": "Benchmarks",
-   "status": "in-development",
-   "component": null
+   "status": "pending-validation",
+   "component": "ObservationRun, BenchmarkView",
+   "notes": "Observações temporizadas. Cargas sintéticas, histórico persistente e medições nativas pendentes."
   },
   {
    "id": "lab",
@@ -281,6 +308,13 @@
    "title": "Atualizações pelo GitHub Releases",
    "status": "in-development",
    "component": null
+  },
+  {
+   "id": "compatibility.natively-validated",
+   "title": "Compatibilidade avaliada em macOS arm64",
+   "status": "pending-validation",
+   "component": "COMPATIBILITY.json",
+   "notes": "As versões 15, 26 e 27 são alvos. O registro não contém versões validadas."
   }
  ]
 }

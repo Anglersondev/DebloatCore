@@ -1,10 +1,11 @@
 # Roadmap
 
-1. Compilação validada e testes passando no Mac.
-2. Helper privilegiado (SMAppService + XPC) para LaunchDaemons e preferências do sistema.
-3. Spotlight, saúde do sistema, rede, WindowServer e gráficos.
-4. Limpeza, desinstalador profundo e auditoria de persistência.
-5. Developer Engine e Browser Engine.
-6. Benchmarks e medição do consumo do próprio app.
-7. Atualizações pelo GitHub Releases com verificação de integridade.
-8. Projeto Xcode, assinatura Developer ID e notarização (quando houver conta).
+1. Compilar e testar em macOS arm64, corrigir os diagnósticos do SDK e verificar o bundle de recursos.
+2. Validar os diagnósticos locais e medir o consumo do app em repouso e em multitarefa controlada.
+3. Validar recuperação local antes de implementar o helper com SMAppService, XPC, autorização e identidade do cliente.
+4. Ampliar inventário de persistência, limpeza, desinstalador, Developer Engine e Browser Engine.
+5. Completar compatibilidade de perfis, gestão da Apple Intelligence e benchmarks.
+6. Preparar verificação de integridade e assinatura das atualizações pelo GitHub Releases.
+7. Validar build de distribuição, assinatura Developer ID e notarização quando disponíveis.
+
+A cobertura por requisito está em [docs/STATUS.md](docs/STATUS.md).
