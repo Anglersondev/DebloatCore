@@ -2,6 +2,7 @@
 
 ## 0.1.0 — in development
 
+- Added per-service checkboxes to Deep Debloat and a clear review for batches with no eligible changes.
 - Made English the default app language. Set Brazilian Portuguese in the sidebar's Settings.
 - Fixed native SwiftUI compilation with Command Line Tools and cache previews for macOS paths under `/var`.
 

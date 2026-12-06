@@ -4,8 +4,9 @@
   "targetMacOS": ["15", "26", "27"],
   "architectures": ["arm64"],
   "validatedMajorVersions": [],
-  "policy": "O planejador bloqueia operações de risco alto em versões sem validação. As versões-alvo ainda precisam de testes nativos por build.",
+  "policy": "O planejador bloqueia operações de risco alto em versões sem validação. A validação de ajustes nas versões-alvo exige testes por build e operação.",
   "notes": [
+    "Build, leituras selecionadas, simulação e empacotamento local verificados em macOS 27.3 (26C5056a) arm64. Esta rodada não habilita operações de risco alto.",
     "Serviços sensíveis ao SIP são bloqueados quando a proteção está ativa ou seu estado é desconhecido.",
     "A aplicação de overrides launchd exige estado prévio observável e um caminho de restauração.",
     "A validação do mobileconfig no núcleo é estrutural. Canal de instalação, supervisão e efeito da restrição precisam de teste nativo."

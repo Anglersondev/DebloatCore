@@ -1,11 +1,11 @@
 # Roadmap
 
-1. Compilar e testar em macOS arm64, corrigir os diagnósticos do SDK e verificar o bundle de recursos.
-2. Validar os diagnósticos locais e medir o consumo do app em repouso e em multitarefa controlada.
-3. Validar recuperação local antes de implementar o helper com SMAppService, XPC, autorização e identidade do cliente.
-4. Ampliar inventário de persistência, limpeza, desinstalador, Developer Engine e Browser Engine.
-5. Completar compatibilidade de perfis, gestão da Apple Intelligence e benchmarks.
-6. Preparar verificação de integridade e assinatura das atualizações pelo GitHub Releases.
-7. Validar build de distribuição, assinatura Developer ID e notarização quando disponíveis.
+1. Run XCTest with full Xcode and expand read-only verification across macOS builds.
+2. Measure idle app consumption and the controlled M4 Pro multitasking workload.
+3. Validate recovery in an isolated environment before implementing the signed SMAppService and XPC helper.
+4. Extend persistence, cleanup, application removal, developer and browser inventories.
+5. Validate Apple Intelligence deployment, expand profile compatibility and add reproducible benchmarks.
+6. Verify release signatures and package integrity before adding an update client.
+7. Sign distribution artifacts with Developer ID and notarize them when credentials are available.
 
-A cobertura por requisito está em [docs/STATUS.md](docs/STATUS.md).
+[Coverage by requirement](docs/STATUS.md)

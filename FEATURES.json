@@ -13,6 +13,13 @@
  ],
  "features": [
   {
+   "id": "interface.language",
+   "title": "App language",
+   "status": "implemented",
+   "component": "InterfaceLanguage, LanguageSettingsView",
+   "notes": "English is the default. Brazilian Portuguese is available in Settings."
+  },
+  {
    "id": "memory.breakdown",
    "title": "Memória: composição (apps, wired, comprimida, cache, swap)",
    "status": "pending-validation",
@@ -83,7 +90,8 @@
    "id": "debloat.catalog",
    "title": "Catálogo de serviços launchd com risco e categoria",
    "status": "implemented",
-   "component": "services.json"
+   "component": "services.json",
+   "notes": "Caixa de seleção por serviço, revisão em lote e indicação de bloqueios na prévia."
   },
   {
    "id": "debloat.user-domain",
@@ -314,7 +322,7 @@
    "title": "Compatibilidade avaliada em macOS arm64",
    "status": "pending-validation",
    "component": "COMPATIBILITY.json",
-   "notes": "As versões 15, 26 e 27 são alvos. O registro não contém versões validadas."
+   "notes": "Build e simulações executados em macOS 27.3 (26C5056a) arm64. A validação de aplicação, restauração e efeito continua pendente por versão e build."
   }
  ]
 }
