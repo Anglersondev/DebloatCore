@@ -1,10 +1,15 @@
 # Arquitetura
 
 ```
-MacVeyraApp (SwiftUI)  ─┐
-macveyra (CLI)         ─┼─► MacVeyraSystem (sondas + backend real) ─► MacVeyraCore
+DebloatCoreApp (SwiftUI)  ─┐
+debloatcore (CLI)      ─┼─► MacVeyraSystem (sondas + backend real) ─► MacVeyraCore
                         └──────────────────────────────────────────►  (sem UI, testável)
 ```
+
+Os produtos SwiftPM legados `MacVeyraApp` e `macveyra` apontam para os mesmos alvos.
+O bundle identifier e a pasta `~/Library/Application Support/MacVeyra` mantêm a identidade
+persistente do app, do diário, da quarentena e dos perfis locais. Os identificadores
+e UUIDs determinísticos de mobileconfig continuam no namespace original.
 
 ## MacVeyraCore
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compila o MacVeyra (arm64, Release) e monta dist/MacVeyra.app.
+# Compila o DebloatCore (arm64, Release) e monta dist/DebloatCore.app.
 # Uso: scripts/build_app.sh [--debug]
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -15,33 +15,35 @@ VERSION=$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' Sources/MacVeyraCore
 BUILD=$(sed -n 's/.*static let build = "\(.*\)".*/\1/p' Sources/MacVeyraCore/Identity/AppIdentity.swift)
 BUNDLE_ID=$(sed -n 's/.*static let bundleIdentifier = "\(.*\)".*/\1/p' Sources/MacVeyraCore/Identity/AppIdentity.swift)
 
-swift build -c "$CONFIG" --arch arm64 --product MacVeyraApp
+swift build -c "$CONFIG" --arch arm64 --product DebloatCoreApp
+swift build -c "$CONFIG" --arch arm64 --product debloatcore
 swift build -c "$CONFIG" --arch arm64 --product macveyra
 BIN=$(swift build -c "$CONFIG" --arch arm64 --show-bin-path)
 
-APP=dist/MacVeyra.app
+APP=dist/DebloatCore.app
 mkdir -p dist
 STAGE=$(mktemp -d dist/.build.XXXXXX)
 trap 'rm -rf "$STAGE"' EXIT
-STAGED_APP="$STAGE/MacVeyra.app"
+STAGED_APP="$STAGE/DebloatCore.app"
 mkdir -p "$STAGED_APP/Contents/"{MacOS,Helpers,Resources}
-cp "$BIN/MacVeyraApp" "$STAGED_APP/Contents/MacOS/MacVeyra"
+cp "$BIN/DebloatCoreApp" "$STAGED_APP/Contents/MacOS/DebloatCoreApp"
+cp "$BIN/debloatcore" "$STAGED_APP/Contents/Helpers/debloatcore"
 cp "$BIN/macveyra" "$STAGED_APP/Contents/Helpers/macveyra"
-cp -R "$BIN/MacVeyra_MacVeyraCore.bundle" "$STAGED_APP/Contents/Resources/"
+cp -R "$BIN/DebloatCore_MacVeyraCore.bundle" "$STAGED_APP/Contents/Resources/"
 
 cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>MacVeyra</string>
-  <key>CFBundleDisplayName</key><string>MacVeyra</string>
+  <key>CFBundleName</key><string>DebloatCore</string>
+  <key>CFBundleDisplayName</key><string>DebloatCore</string>
   <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
-  <key>CFBundleExecutable</key><string>MacVeyra</string>
+  <key>CFBundleExecutable</key><string>DebloatCoreApp</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>${VERSION}</string>
   <key>CFBundleVersion</key><string>${BUILD}</string>
-  <key>CFBundleDevelopmentRegion</key><string>pt-BR</string>
+  <key>CFBundleDevelopmentRegion</key><string>en</string>
   <key>CFBundleLocalizations</key><array><string>pt-BR</string><string>en</string></array>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
@@ -52,11 +54,13 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 PLIST
 
 # Assinatura ad hoc (sem Developer ID). Para distribuir sem aviso do Gatekeeper
-# é preciso Developer ID + notarização; veja docs/DISTRIBUICAO.md.
+# consulte docs/VALIDACAO.md sobre Developer ID e notarização.
 plutil -lint "$STAGED_APP/Contents/Info.plist"
+codesign --force --sign - "$STAGED_APP/Contents/Helpers/debloatcore"
 codesign --force --sign - "$STAGED_APP/Contents/Helpers/macveyra"
 codesign --force --sign - "$STAGED_APP"
 codesign --verify --deep --strict "$STAGED_APP"
+"$STAGED_APP/Contents/Helpers/debloatcore" profiles > /dev/null
 "$STAGED_APP/Contents/Helpers/macveyra" profiles > /dev/null
 rm -rf "$APP"
 mv "$STAGED_APP" "$APP"

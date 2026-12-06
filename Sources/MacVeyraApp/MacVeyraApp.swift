@@ -30,7 +30,7 @@ struct MacVeyraApp: App {
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button(L("Sobre o MacVeyra", "About MacVeyra")) { (try? launch.get())?.selection = .about }
+                Button(L("Sobre o \(AppIdentity.name)", "About \(AppIdentity.name)")) { (try? launch.get())?.selection = .about }
             }
             CommandGroup(after: .toolbar) {
                 Button(L("Atualizar dados", "Refresh data")) { (try? launch.get())?.refreshAll() }

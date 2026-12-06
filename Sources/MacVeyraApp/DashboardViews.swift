@@ -132,8 +132,8 @@ struct OptimizeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(L("O MacVeyra mede o Mac, sugere um perfil e mostra a prévia de cada alteração antes de aplicar. Nada é aplicado em silêncio.",
-                       "MacVeyra measures your Mac, suggests a profile and previews every change before applying. Nothing is applied silently."))
+                Text(L("O DebloatCore mede o Mac, sugere um perfil e mostra a prévia de cada alteração antes de aplicar. Nada é aplicado em silêncio.",
+                       "DebloatCore measures your Mac, suggests a profile and previews every change before applying. Nothing is applied silently."))
                     .foregroundStyle(.secondary)
                 RecommendationsList()
                 Card(title: L("Perfil", "Profile"), symbol: "slider.horizontal.3") {

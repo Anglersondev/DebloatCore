@@ -46,7 +46,7 @@ public struct Catalog: Sendable {
     // MARK: Carregamento
 
     /// Nome do pacote de recursos gerado pelo SwiftPM para este alvo.
-    public static let resourceBundleName = "MacVeyra_MacVeyraCore.bundle"
+    public static let resourceBundleName = "DebloatCore_MacVeyraCore.bundle"
 
     public static func loadBundled() throws -> Catalog {
         // Dentro do .app o pacote fica em Contents/Resources; o acessor

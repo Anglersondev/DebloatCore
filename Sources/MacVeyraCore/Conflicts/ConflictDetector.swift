@@ -89,14 +89,14 @@ public struct ConflictDetector: Sendable {
     }
 
     /// Serviços já desativados por outra ferramenta (estado observado sem
-    /// registro no diário do MacVeyra).
+    /// registro no diário do DebloatCore).
     public func changedByOtherTools(observedDisabled: Set<String>, journal: [ChangeTransaction]) -> [Conflict] {
         let ours = Set(journal.flatMap(\.entries).compactMap { e -> String? in
             if case .disableService(let l, _) = e.operation, e.status == .verified { return l }
             return nil
         })
         return observedDisabled.subtracting(ours).filter { catalog.service(label: $0) != nil }.sorted().map {
-            Conflict(kind: .otherTool, subject: $0, message: "desativado fora do MacVeyra (outra ferramenta ou manualmente)")
+            Conflict(kind: .otherTool, subject: $0, message: "desativado fora do DebloatCore (outra ferramenta ou manualmente)")
         }
     }
 }

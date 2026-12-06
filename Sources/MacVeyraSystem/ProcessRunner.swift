@@ -21,7 +21,7 @@ public enum ProcessRunner {
         guard timeout.isFinite, timeout > 0 else { throw BackendError.timedOut(executable) }
 
         let fileManager = FileManager.default
-        let directory = fileManager.temporaryDirectory.appendingPathComponent("MacVeyra-\(UUID())", isDirectory: true)
+        let directory = fileManager.temporaryDirectory.appendingPathComponent("DebloatCore-\(UUID())", isDirectory: true)
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
         defer { try? fileManager.removeItem(at: directory) }
 

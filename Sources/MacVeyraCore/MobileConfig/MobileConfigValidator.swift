@@ -40,7 +40,7 @@ public enum MobileConfigValidator {
         }
         for (i, p) in content.enumerated() {
             let type = p["PayloadType"] as? String ?? ""
-            if !knownPayloadTypes.contains(type) { warn("Payload \(i): tipo \(type) não é gerado pelo MacVeyra.") }
+            if !knownPayloadTypes.contains(type) { warn("Payload \(i): tipo \(type) não é gerado pelo DebloatCore.") }
             if p["PayloadVersion"] as? Int != 1 { err("Payload \(i): PayloadVersion deve ser 1.") }
             if let id = p["PayloadIdentifier"] as? String, !id.isEmpty {
                 if !ids.insert(id).inserted { err("Payload \(i): identificador repetido \(id).") }

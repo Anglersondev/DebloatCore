@@ -45,7 +45,7 @@ public struct PathPolicy: Sendable {
             "\(h)/Library/Application Support/com.apple.TCC", "\(h)/Library/Application Support/AddressBook",
             "\(h)/Library/Application Support/CallHistoryDB", "\(h)/Documents", "\(h)/Desktop",
             "\(h)/Pictures", "\(h)/Movies", "\(h)/Music", "\(h)/.ssh", "\(h)/.gnupg",
-            "\(h)/Library/Application Support/MacVeyra",
+            "\(h)/Library/Application Support/\(AppIdentity.supportDirectoryName)",
         ]
         self.resolveSymlinks = resolveSymlinks
     }

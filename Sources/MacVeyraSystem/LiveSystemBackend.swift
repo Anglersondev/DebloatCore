@@ -93,7 +93,7 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
     }
 
     public func perform(_ operation: SystemOperation, quarantineEntryID: String?) throws -> OperationResult {
-        guard geteuid() != 0 else { throw BackendError.unsupported("execute o MacVeyra com sua conta de usuário") }
+        guard geteuid() != 0 else { throw BackendError.unsupported("execute o DebloatCore com sua conta de usuário") }
         let op = try OperationValidator(pathPolicy: quarantine.pathPolicy).validatedOperation(operation)
         if op.requiresPrivilege { throw BackendError.helperUnavailable }
         defer { invalidateCaches() }
@@ -132,7 +132,7 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
     }
 }
 
-/// Quarentena recuperável: move itens para a pasta do MacVeyra em vez de apagar.
+/// Quarentena recuperável: move itens para a pasta do DebloatCore em vez de apagar.
 public final class QuarantineStore: @unchecked Sendable {
     public struct Entry: Codable, Sendable, Identifiable {
         public var id: String

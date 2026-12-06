@@ -11,7 +11,7 @@ public enum BackendError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .privilegeRequired: return "A operação exige autorização de administrador."
-        case .helperUnavailable: return "O componente administrativo do MacVeyra não está instalado."
+        case .helperUnavailable: return "O componente administrativo do DebloatCore não está instalado."
         case .commandFailed(let m): return "Falha ao executar: \(m)"
         case .timedOut(let m): return "Tempo esgotado: \(m)"
         case .notFound(let m): return "Não encontrado: \(m)"

@@ -43,7 +43,7 @@ public struct PreferenceTarget: Codable, Hashable, Sendable, CustomStringConvert
     }
 }
 
-/// Lista fechada de ações que o MacVeyra sabe executar (seção 30).
+/// Lista fechada de ações que o DebloatCore sabe executar (seção 30).
 /// Catálogos, perfis importados e respostas de rede só conseguem produzir
 /// valores deste tipo; nenhum deles carrega comandos shell.
 public enum SystemOperation: Codable, Hashable, Sendable {
@@ -51,7 +51,7 @@ public enum SystemOperation: Codable, Hashable, Sendable {
     case enableService(label: String, domain: LaunchdDomainKind)
     /// Grava um valor. `.absent` remove a chave (restauração de "inexistente").
     case setPreference(PreferenceTarget, PreferenceValue)
-    /// Move um item para a quarentena recuperável do MacVeyra.
+    /// Move um item para a quarentena recuperável do DebloatCore.
     case quarantine(path: String)
     /// Devolve um item da quarentena para o caminho original.
     case restoreFromQuarantine(entryID: String, originalPath: String)
@@ -97,7 +97,7 @@ public enum SystemOperation: Codable, Hashable, Sendable {
             if v == .absent { return "\(sudo)defaults\(host) delete \(dom) \"\(t.key)\"" }
             return "\(sudo)defaults\(host) write \(dom) \"\(t.key)\" \(Self.defaultsFlag(v)) \(v)"
         case .quarantine(let p):
-            return "mover para a quarentena do MacVeyra: \(p)"
+            return "mover para a quarentena do DebloatCore: \(p)"
         case .restoreFromQuarantine(_, let p):
             return "restaurar da quarentena para \(p)"
         }

@@ -89,12 +89,12 @@ struct DebloatView: View {
     }
 }
 
-/// Apple Intelligence Remover + MobileConfig Studio (seção 10).
+/// Apple Intelligence profile controls + MobileConfig Studio (seção 10).
 struct AIView: View {
     @EnvironmentObject var model: AppModel
     @State private var disabled = Set<String>()
     @State private var tweaks = Set<String>()
-    @State private var name = "MacVeyra"
+    @State private var name = AppIdentity.name
     @State private var slug = "ai-off"
     @State private var blockDownloads = false
     @State private var output: MobileConfigOutput?
@@ -112,8 +112,8 @@ struct AIView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(L("Escolha o que desligar. O MacVeyra gera um perfil de configuração (.mobileconfig) localmente; nada é enviado para fora do Mac. Remover o perfil desfaz tudo.",
-                       "Choose what to turn off. MacVeyra builds a configuration profile (.mobileconfig) locally; nothing leaves your Mac. Removing the profile undoes everything."))
+                Text(L("Selecione os recursos que deseja restringir. O DebloatCore gera um perfil (.mobileconfig) localmente. Ao remover o perfil, o macOS deixa de gerenciar as restrições que vieram dele.",
+                       "Select the features you want to restrict. DebloatCore builds the .mobileconfig profile locally. Removing the profile lifts the restrictions it delivered."))
                     .foregroundStyle(.secondary)
                 Card(title: "Apple Intelligence", symbol: "sparkles") {
                     HStack {
@@ -134,10 +134,10 @@ struct AIView: View {
                         }
                         .disabled(!available)
                     }
-                    Toggle(L("Bloquear novos downloads dos modelos removíveis (experimental)", "Block new downloads of removable models (experimental)"),
+                    Toggle(L("Tentar bloquear novos downloads de modelos (experimental)", "Attempt to block new model downloads (experimental)"),
                            isOn: $blockDownloads)
-                    Text(L("Usa uma preferência não documentada pela Apple. A exclusão física dos modelos é outra operação, não é reversível pelo perfil e ainda não está disponível nesta versão.",
-                           "Uses a preference Apple doesn't document. Physically deleting models is a separate operation, isn't reversible through the profile and isn't available in this version yet."))
+                    Text(L("Usa uma preferência não documentada pela Apple. O efeito sobre downloads ainda precisa de validação por versão e build do macOS.",
+                           "Uses an undocumented Apple preference. Its effect on downloads still needs validation by macOS version and build."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Card(title: L("Privacidade e restrições do perfil", "Privacy and profile restrictions"), symbol: "hand.raised") {
@@ -180,8 +180,8 @@ struct AIView: View {
                         ForEach(ProfileDeployment.allCases, id: \.self) { d in
                             Text("• \(d.title.localized)").font(.caption)
                         }
-                        Text(L("Algumas restrições da Apple só têm efeito em Macs supervisionados ou gerenciados por MDM. O MacVeyra não promete efeito em instalação manual sem validação real.",
-                               "Some Apple restrictions only apply on supervised or MDM-managed Macs. MacVeyra doesn't promise effect on manual install without real validation."))
+                        Text(L("Algumas restrições da Apple só têm efeito em Macs supervisionados ou gerenciados por MDM. O DebloatCore não promete efeito em instalação manual sem validação real.",
+                               "Some Apple restrictions only apply on supervised or MDM-managed Macs. DebloatCore doesn't promise effect on manual install without real validation."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }

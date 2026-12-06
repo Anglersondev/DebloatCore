@@ -37,7 +37,7 @@ public struct MobileConfigRequest: Codable, Hashable, Sendable {
     public var blockModelDownloads: Bool
     public var removalDisallowed: Bool
 
-    public init(displayName: String = "MacVeyra", slug: String = "default", organization: String = AppIdentity.name,
+    public init(displayName: String = AppIdentity.name, slug: String = "default", organization: String = AppIdentity.name,
                 disabledAIFeatures: Set<String> = [], tweaks: Set<String> = [], blockModelDownloads: Bool = false,
                 removalDisallowed: Bool = false) {
         self.displayName = displayName

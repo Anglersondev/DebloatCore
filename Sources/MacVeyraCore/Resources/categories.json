@@ -201,8 +201,8 @@
     "en": "Backup (Time Machine)"
    },
    "summary": {
-    "pt-BR": "Serviços do Time Machine. O MacVeyra nunca desliga backup em perfis automáticos.",
-    "en": "Time Machine services. MacVeyra never turns backup off in automatic profiles."
+    "pt-BR": "Serviços do Time Machine. O DebloatCore nunca desliga backup em perfis automáticos.",
+    "en": "Time Machine services. DebloatCore never turns backup off in automatic profiles."
    }
   },
   {

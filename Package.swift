@@ -1,16 +1,19 @@
 // swift-tools-version:5.10
-// MacVeyra — macOS Optimizer & Debloat
+// DebloatCore — macOS Debloat & Apple Intelligence Controls
 import PackageDescription
 
 let package = Package(
-    name: "MacVeyra",
+    name: "DebloatCore",
     defaultLocalization: "pt-BR",
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "MacVeyraCore", targets: ["MacVeyraCore"]),
         .library(name: "MacVeyraSystem", targets: ["MacVeyraSystem"]),
+        // App and CLI filenames must also differ on case-insensitive volumes.
+        .executable(name: "debloatcore", targets: ["macveyra-cli"]),
+        .executable(name: "DebloatCoreApp", targets: ["MacVeyraApp"]),
+        // Keep the SwiftPM entry points used by existing installations and scripts.
         .executable(name: "macveyra", targets: ["macveyra-cli"]),
-        // O nome do binário precisa ser distinto de macveyra em volumes que ignoram caixa.
         .executable(name: "MacVeyraApp", targets: ["MacVeyraApp"]),
     ],
     targets: [

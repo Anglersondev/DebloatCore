@@ -1,55 +1,37 @@
-# MacVeyra
+# DebloatCore
 
-**macOS Optimizer & Debloat** — *Less overhead. More performance.*
+**Take control of your Mac.**
 
-[Português](#português) · [English](#english)
+DebloatCore is a free, native macOS debloat tool for Apple silicon. Review macOS background services and create configuration profiles to disable selected Apple Intelligence features on your Mac.
+
+## What you can do
+
+- **Diagnose resource use.** Inspect memory pressure, swap, file cache, CPU, storage and power. See what developers' tools, browsers and other processes use. Recommendations cite local measurements.
+- **Preview changes.** Browse 307 launchd labels in 26 categories, check the observed state and simulate changes before authorizing them. The catalog includes entries that still need validation for specific macOS builds.
+- **Build a configuration profile.** Select Apple Intelligence features and privacy restrictions, then generate, inspect, validate and export a local `.mobileconfig`. The effect depends on the macOS version, device and deployment channel. Some restrictions require MDM or supervision. [How to Disable Apple Intelligence Features on Mac](docs/APPLE_INTELLIGENCE.md)
+- **Manage optimization profiles.** Use or duplicate any of 13 built-in profiles, including Safe, Balanced, AI Free and a heavy multitasking profile for Codex, Claude, Canva and browsers. Import and export typed JSON profiles.
+- **Review and restore changes.** The transaction journal records prior state before any change and verifies the result. The Recovery Center detects interrupted transactions and exposes recovery options.
+
+DebloatCore runs locally with no telemetry. It preserves SIP, FileVault and Gatekeeper. System-level changes require an administrative helper, which is still in development. See the [42-section status matrix](docs/STATUS.md), [compatibility record](COMPATIBILITY.json) and [validation guide](docs/VALIDACAO.md).
+
+## Build on Apple silicon
+
+Requires macOS 14 or later and Xcode 15.3 or a compatible Swift 5.10+ toolchain.
+
+```bash
+swift build
+swift test
+swift run DebloatCoreApp
+swift run debloatcore memory
+swift run debloatcore plan balanced
+scripts/build_app.sh
+scripts/make_dmg.sh
+```
+
+The scripts create an ad hoc signed `DebloatCore.app`, a `DebloatCore-<version>.dmg` disk image and `SHA256SUMS.txt` in `dist/`. Developer ID and notarization are required for a signed, notarized public distribution.
+
+Existing scripts can keep using `swift run macveyra` and `swift run MacVeyraApp`. The existing bundle identifier, local data directory and profile identifiers stay in use.
 
 ## Português
 
-O MacVeyra é um utilitário nativo e gratuito para macOS (Swift e SwiftUI, prioridade Apple Silicon) que mede o Mac, explica o que está consumindo recursos e aplica otimizações com prévia, registro e restauração.
-
-### Recursos presentes no código
-
-- **Dashboard e diagnóstico**: pressão de memória, memória usada, swap, compressão, CPU por núcleo, armazenamento, energia e recomendações baseadas em medições locais (sem pontuações fictícias).
-- **Memória**: composição (apps, wired, comprimida, cache de arquivos, recuperável, swap), histórico recente, crescimento do swap e memória agrupada por aplicativo com processos auxiliares. Usa eventos de pressão do sistema, sem polling agressivo.
-- **CPU**: uso por núcleo (desempenho e eficiência) e processos com mais CPU.
-- **Deep Debloat**: catálogo de 307 serviços launchd em 26 categorias, com risco, overrides observados, busca, filtros, seleção em lote e simulação.
-- **Apple Intelligence e MobileConfig Studio**: seleção individual de 14 recursos de IA e de restrições de privacidade, geração local de `.mobileconfig` com identificadores estáveis, validação, prévia XML e instruções de instalação.
-- **Perfis**: Seguro, Equilibrado, Extremo, Extremo para desenvolvedores, Sem IA, Privacidade máxima, Economia de bateria, Estação de trabalho, Baixa latência, Mesa mínima, Multitarefa, Multitarefa extrema (Codex, Claude, Canva e navegador) e Personalizado. Duplicar, editar, importar, exportar e comparar. Perfis importados são validados e nunca contêm comandos.
-- **Histórico e restauração**: cada alteração passa por diário com gravação antecipada, verificação posterior e restauração individual ou em lote, preservando a diferença entre valor inexistente, falso e personalizado. Transações interrompidas são detectadas ao abrir o app.
-- **Privacidade e segurança**: estado do SIP, FileVault e Gatekeeper (somente leitura).
-- **CLI `macveyra`**: `info`, `memory`, `top`, `security`, `recommend`, `catalog`, `profiles`, `plan`, `apply`, `history`, `restore`, `recover`, `mobileconfig`.
-
-- **Diagnósticos de leitura** — indexação, WindowServer e monitores, rede local, relatórios de saúde, persistência launchd e inventário de processos de desenvolvimento e navegadores.
-- **Simulação de limpeza e observações de desempenho** — tamanhos lógicos em subpastas de cache e medições locais de pressão, swap e consumo do MacVeyra.
-
-A execução das funções do sistema ainda precisa de validação no Mac. Consulte [status por requisito](docs/STATUS.md) e [roteiro de validação](docs/VALIDACAO.md).
-
-### Segurança
-
-- Operações tipadas e lista fechada de ações: catálogos e perfis não executam shell.
-- Serviços de segurança, energia, térmicos, atualização e login são protegidos e nunca entram em perfis.
-- Itens que o macOS reativa com o SIP ligado ficam bloqueados; o MacVeyra nunca pede para desligar o SIP.
-- Operações do sistema (LaunchDaemons) exigem o componente administrativo, ainda não incluído: nesta versão o app só altera o que pertence ao seu usuário.
-- Sem telemetria e sem conexão de rede obrigatória.
-
-### Compilar
-
-Requisitos: macOS 14 ou posterior em Apple Silicon, Xcode 15.3+ ou Swift 5.10+.
-
-```bash
-swift build            # compila tudo
-swift test             # testes do núcleo
-swift run MacVeyraApp     # abre o app
-swift run macveyra memory
-scripts/build_app.sh   # gera dist/MacVeyra.app (assinatura ad hoc)
-scripts/make_dmg.sh    # gera o .dmg e o SHA256SUMS.txt
-```
-
-O script usa assinatura ad hoc para teste local. A distribuição pelo GitHub Releases depende de assinatura e notarização adequadas.
-
-## English
-
-MacVeyra is a free, native macOS utility (Swift and SwiftUI, Apple silicon first) that measures your Mac, explains what is using resources and applies optimizations with preview, journaling and restore. See the Portuguese section above for the feature list; the app UI is available in Brazilian Portuguese and English.
-
-Build with `swift build`, test with `swift test`, run with `swift run MacVeyraApp`, and package with `scripts/build_app.sh` and `scripts/make_dmg.sh`.
+O DebloatCore mede o uso de recursos do Mac, explica as recomendações e mostra a prévia de ajustes. O MobileConfig Studio gera perfis localmente para restringir recursos selecionados da Apple Intelligence. O efeito depende da versão do macOS, do dispositivo e do canal de implantação. A interface continua disponível em português brasileiro e inglês. [Validação e instalação](docs/VALIDACAO.md)

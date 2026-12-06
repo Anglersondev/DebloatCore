@@ -16,15 +16,15 @@ Dentro da branch de revisão, use Xcode 15.3+ ou a toolchain Swift apontada por 
 swift build
 swift test
 for subcommand in info memory top security recommend profiles; do
-  swift run macveyra "$subcommand"
+  swift run debloatcore "$subcommand"
 done
-swift run macveyra plan balanced
-swift run MacVeyraApp
+swift run debloatcore plan balanced
+swift run DebloatCoreApp
 ```
 
 Na interface, abra o Dashboard, troque de módulo, minimize e restaure a janela. Confira os diagnósticos em leitura e exporte um mobileconfig para inspeção. Na prévia, verifique os estados já aplicado, bloqueado e desconhecido. Mantenha a verificação em simulação e o perfil fora do sistema.
 
-Para a observação de desempenho, deixe o MacVeyra na seção **Benchmarks** em uma janela ativa e inicie uma coleta. Faça uma coleta contínua com a máquina em repouso e outra com a mesma carga antes e depois de uma mudança em ambiente isolado. Registre versão, build, carga de trabalho e intervalo. O resultado é uma observação local de footprint, CPU, memória, swap e pressão. Os percentuais informados pelo proprietário são referência histórica, ainda sem benchmark controlado.
+Para a observação de desempenho, deixe o DebloatCore na seção **Benchmarks** em uma janela ativa e inicie uma coleta. Faça uma coleta contínua com a máquina em repouso e outra com a mesma carga antes e depois de uma mudança em ambiente isolado. Registre versão, build, carga de trabalho e intervalo. O resultado é uma observação local de footprint, CPU, memória, swap e pressão. Os percentuais informados pelo proprietário são referência histórica, ainda sem benchmark controlado.
 
 ## Pacote local
 
@@ -32,10 +32,10 @@ Se build e testes passarem no Mac, gere e verifique os artefatos.
 
 ```bash
 scripts/build_app.sh
-codesign --verify --deep --strict dist/MacVeyra.app
+codesign --verify --deep --strict dist/DebloatCore.app
 scripts/make_dmg.sh
 (cd dist && shasum -a 256 -c SHA256SUMS.txt)
-open dist/MacVeyra.app
+open dist/DebloatCore.app
 ```
 
-O script monta `dist/MacVeyra.app` com assinatura ad hoc para validação local. Para distribuir pelo GitHub Releases, use Developer ID e notarização quando disponíveis. A execução desta sequência no Mac permanece pendente.
+O script monta `dist/DebloatCore.app` com assinatura ad hoc para validação local. Para distribuir pelo GitHub Releases, use Developer ID e notarização quando disponíveis. A execução desta sequência no Mac permanece pendente.

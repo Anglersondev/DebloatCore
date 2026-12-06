@@ -78,6 +78,29 @@ final class ProfileAndMobileConfigTests: XCTestCase {
         XCTAssertTrue(out.xml.contains("com.apple.applicationaccess"))
     }
 
+    func testRebrandKeepsInstalledProfileIdentifiers() throws {
+        let builder = MobileConfigBuilder(catalog: catalog, macOS: MacOSVersion(26, 0))
+        let output = try builder.build(MobileConfigRequest(slug: "ai-off", disabledAIFeatures: ["writing-tools"]))
+        let profile = try XCTUnwrap(PropertyListSerialization.propertyList(from: output.data, format: nil) as? [String: Any])
+        let payloads = try XCTUnwrap(profile["PayloadContent"] as? [[String: Any]])
+        let restrictions = try XCTUnwrap(payloads.first)
+
+        XCTAssertEqual(profile["PayloadDisplayName"] as? String, "DebloatCore")
+        XCTAssertEqual(profile["PayloadOrganization"] as? String, "DebloatCore")
+        XCTAssertEqual(output.identifier, "com.anglersondev.macveyra.profile.ai-off")
+        XCTAssertEqual(profile["PayloadUUID"] as? String, "74B9A1A0-6199-5DCD-BD32-B849CD72C0CB")
+        XCTAssertEqual(restrictions["PayloadIdentifier"] as? String, "com.anglersondev.macveyra.profile.ai-off.restrictions")
+        XCTAssertEqual(restrictions["PayloadUUID"] as? String, "0C3C3800-67E2-5A46-9E33-BBC4A96E5D35")
+    }
+
+    func testRebrandKeepsLocalDataAndReleaseEndpoints() {
+        XCTAssertEqual(AppIdentity.supportDirectory().lastPathComponent, "MacVeyra")
+        XCTAssertEqual(AppIdentity.bundleIdentifier, "com.anglersondev.macveyra")
+        XCTAssertEqual(AppIdentity.helperBundleIdentifier, "com.anglersondev.macveyra.helper")
+        XCTAssertEqual(AppIdentity.repositoryURL.absoluteString, "https://github.com/Anglersondev/MacVeyra")
+        XCTAssertEqual(AppIdentity.releasesURL.absoluteString, "https://github.com/Anglersondev/MacVeyra/releases")
+    }
+
     func testMobileConfigRejectsBadInput() {
         let b = MobileConfigBuilder(catalog: catalog)
         XCTAssertThrowsError(try b.build(MobileConfigRequest(slug: "a b")))

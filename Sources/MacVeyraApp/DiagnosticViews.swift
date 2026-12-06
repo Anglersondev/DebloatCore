@@ -240,7 +240,7 @@ struct SystemHealthView: View {
     @MainActor
     private func export(_ summary: IncidentSummary) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "MacVeyra-saude.json"
+        panel.nameFieldStringValue = "DebloatCore-saude.json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             let encoder = JSONEncoder()

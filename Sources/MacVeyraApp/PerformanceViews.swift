@@ -228,8 +228,8 @@ struct EnergyView: View {
                     }
                     Button(L("Verificar asserções", "Check assertions")) { Task { await load() } }.buttonStyle(.link)
                 }
-                Text(L("O MacVeyra nunca altera proteções térmicas, da bateria ou de energia.",
-                       "MacVeyra never changes thermal, battery or power protections."))
+                Text(L("O DebloatCore nunca altera proteções térmicas, da bateria ou de energia.",
+                       "DebloatCore never changes thermal, battery or power protections."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(20)
@@ -267,15 +267,15 @@ struct PrivacyView: View {
             VStack(alignment: .leading, spacing: 14) {
                 Card(title: L("Proteções do sistema", "System protections"), symbol: "lock.shield") {
                     row(L("Proteção da Integridade do Sistema (SIP)", "System Integrity Protection (SIP)"), model.security?.sip,
-                        L("Impede alterações em arquivos e processos do sistema. O MacVeyra não pede para desligar.",
-                          "Prevents changes to system files and processes. MacVeyra never asks you to turn it off."))
+                        L("Impede alterações em arquivos e processos do sistema. O DebloatCore não pede para desligar.",
+                          "Prevents changes to system files and processes. DebloatCore never asks you to turn it off."))
                     row("FileVault", model.security?.fileVault,
                         L("Criptografa o disco. Recomendado ligado.", "Encrypts the disk. Recommended on."))
                     row("Gatekeeper", model.security?.gatekeeper,
                         L("Verifica a origem dos apps antes de abrir.", "Checks where apps come from before opening them."))
                 }
-                Text(L("O MacVeyra não desativa mecanismos de segurança, não mexe no banco de permissões (TCC) e não coleta senhas, tokens ou cookies. Telemetria própria: nenhuma.",
-                       "MacVeyra doesn't disable security mechanisms, doesn't touch the permissions database (TCC) and doesn't collect passwords, tokens or cookies. Own telemetry: none."))
+                Text(L("O DebloatCore não desativa mecanismos de segurança, não mexe no banco de permissões (TCC) e não coleta senhas, tokens ou cookies. Telemetria própria: nenhuma.",
+                       "DebloatCore doesn't disable security mechanisms, doesn't touch the permissions database (TCC) and doesn't collect passwords, tokens or cookies. Own telemetry: none."))
                     .font(.caption).foregroundStyle(.secondary)
             }
             .padding(20)

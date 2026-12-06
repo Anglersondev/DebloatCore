@@ -13,8 +13,8 @@ struct BenchmarkView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card(title: L("Observação de desempenho", "Performance observation"), symbol: "speedometer") {
-                    Text(L("Mantém a carga de trabalho atual e mede 60 segundos com a janela ativa. Inclui o consumo observado do MacVeyra durante a coleta.",
-                           "Measures 60 seconds of your current workload with the window active. Includes observed MacVeyra resource use during collection."))
+                    Text(L("Mantém a carga de trabalho atual e mede 60 segundos com a janela ativa. Inclui o consumo observado do DebloatCore durante a coleta.",
+                           "Measures 60 seconds of your current workload with the window active. Includes observed DebloatCore resource use during collection."))
                         .font(.caption).foregroundStyle(.secondary)
                     HStack {
                         Button(L("Iniciar observação", "Start observation")) { start() }.disabled(collecting)
@@ -60,9 +60,9 @@ struct BenchmarkView: View {
                    value: summary.peakMemory.map { formatBytes($0) } ?? unknown)
             Metric(label: L("Variação de swap", "Swap change"),
                    value: summary.swapChangeBytes.map { String(format: "%+.1f MiB", $0 / 1_048_576) } ?? unknown)
-            Metric(label: L("MacVeyra, pico de footprint", "MacVeyra peak footprint"),
+            Metric(label: L("DebloatCore, pico de footprint", "DebloatCore peak footprint"),
                    value: summary.peakAppFootprint.map { formatBytes($0) } ?? unknown)
-            Metric(label: L("MacVeyra, média de CPU por núcleo lógico", "MacVeyra mean CPU, relative to one core"),
+            Metric(label: L("DebloatCore, média de CPU por núcleo lógico", "DebloatCore mean CPU, relative to one core"),
                    value: summary.meanAppCPU.map { String(format: "%.2f%%", $0) } ?? unknown)
             Text(L("Amostras com pressão elevada: \(summary.pressureWarnings)", "Samples with elevated pressure: \(summary.pressureWarnings)"))
                 .font(.caption).foregroundStyle(.secondary)
@@ -79,7 +79,7 @@ struct BenchmarkView: View {
     @MainActor
     private func export(_ run: ObservationRun) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "MacVeyra-observacao.json"
+        panel.nameFieldStringValue = "DebloatCore-observacao.json"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try run.report().write(to: url, options: .atomic)

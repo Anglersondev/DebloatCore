@@ -17,7 +17,7 @@ struct ProfilesView: View {
     var body: some View {
         HSplitView {
             List(selection: $selectedID) {
-                Section(L("Perfis do MacVeyra", "MacVeyra profiles")) {
+                Section(L("Perfis do DebloatCore", "DebloatCore profiles")) {
                     ForEach(model.profiles.filter(\.builtIn)) { p in Text(p.name.localized).tag(p.id) }
                 }
                 Section(L("Meus perfis", "My profiles")) {
@@ -210,8 +210,8 @@ struct HistoryView: View {
             .overlay {
                 if model.transactions.isEmpty {
                     ContentUnavailableView(L("Nenhuma alteração ainda", "No changes yet"), systemImage: "clock",
-                                           description: Text(L("Tudo que o MacVeyra alterar aparece aqui e pode ser desfeito.",
-                                                               "Everything MacVeyra changes shows up here and can be undone.")))
+                                           description: Text(L("Tudo que o DebloatCore alterar aparece aqui e pode ser desfeito.",
+                                                               "Everything DebloatCore changes shows up here and can be undone.")))
                 }
             }
 
@@ -263,7 +263,7 @@ struct HistoryView: View {
     func exportReport() {
         guard let data = try? model.journal?.exportReport() else { return }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "MacVeyra-historico.json"
+        panel.nameFieldStringValue = "DebloatCore-historico.json"
         panel.allowedContentTypes = [.json]
         if panel.runModal() == .OK, let url = panel.url { try? data.write(to: url, options: .atomic) }
     }

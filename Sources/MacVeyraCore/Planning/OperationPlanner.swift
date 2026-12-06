@@ -22,10 +22,10 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .invalid(let m): return "Parâmetros inválidos: \(m)"
-        case .protectedService: return "Serviço essencial protegido pelo MacVeyra."
+        case .protectedService: return "Serviço essencial protegido pelo DebloatCore."
         case .serviceMissing: return "Serviço não existe nesta versão do macOS."
         case .stateUnavailable: return "O estado atual não pôde ser confirmado com segurança."
-        case .requiresSIPDisabled: return "Com a Proteção da Integridade do Sistema ligada, o macOS reativa este serviço. O MacVeyra não desliga o SIP."
+        case .requiresSIPDisabled: return "Com a Proteção da Integridade do Sistema ligada, o macOS reativa este serviço. O DebloatCore não desliga o SIP."
         case .requiresPrivilege: return "Exige o componente administrativo, que ainda não está instalado."
         case .incompatible(let m): return "Incompatível: \(m)"
         case .conflict(let m): return "Conflito: \(m)"

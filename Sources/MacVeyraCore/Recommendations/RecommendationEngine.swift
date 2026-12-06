@@ -144,8 +144,8 @@ public enum RecommendationEngine {
             out.append(Recommendation(
                 id: "security.sip",
                 title: LocalizedText(ptBR: "Proteção da Integridade do Sistema desligada", en: "System Integrity Protection off"),
-                detail: LocalizedText(ptBR: "O MacVeyra não exige SIP desligado. Reative-o pelo Recovery se não tiver um motivo específico.",
-                                      en: "MacVeyra doesn't need SIP off. Re-enable it from Recovery unless you have a specific reason."),
+                detail: LocalizedText(ptBR: "O DebloatCore não exige SIP desligado. Reative-o pelo Recovery se não tiver um motivo específico.",
+                                      en: "DebloatCore doesn't need SIP off. Re-enable it from Recovery unless you have a specific reason."),
                 impact: .medium, evidence: .measured, risk: .low, action: .openModule("privacy")))
         }
         if d.thermalState == "serious" || d.thermalState == "critical" {

@@ -1,4 +1,4 @@
-# Estado real do MacVeyra
+# Estado real do DebloatCore
 
 Revisão de 6 de dezembro de 2026, a partir de `3315d05` no PR #1. O código de revisão segue em rascunho. A checagem disponível foi Linux x86_64. O núcleo passou 55 testes em uma cópia de laboratório com Swift 6.4.3. Somente nessa cópia, a importação de `CryptoKit` foi substituída por `Crypto` e foram usados apenas o alvo do núcleo e seus testes. O pacote integral parou em `CryptoKit` no Linux. As sondas, a interface, a distribuição e as métricas do produto requerem execução em um Mac Apple Silicon. [Validação](VALIDACAO.md)
 

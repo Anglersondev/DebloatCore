@@ -2,10 +2,11 @@ import Foundation
 import MacVeyraCore
 import MacVeyraSystem
 
-// macveyra — interface de linha de comando do MacVeyra.
+// Interface de linha de comando do DebloatCore.
 // Leituras e simulações são livres; aplicar exige --apply explícito.
 
 let args = Array(CommandLine.arguments.dropFirst())
+let commandName = URL(fileURLWithPath: CommandLine.arguments[0]).lastPathComponent
 
 func gb(_ b: UInt64?) -> String { b.map { String(format: "%.2f GiB", Double($0) / 1_073_741_824) } ?? "indisponível" }
 func fail(_ m: String) -> Never { FileHandle.standardError.write(Data("erro: \(m)\n".utf8)); exit(1) }
@@ -15,19 +16,19 @@ func usage() {
     \(AppIdentity.name) \(AppIdentity.version) — \(AppIdentity.subtitle)
 
     Uso:
-      macveyra info                       Mac, chip, memória e macOS
-      macveyra memory                     memória detalhada e pressão
-      macveyra top [n]                    apps que mais usam memória
-      macveyra security                   SIP, FileVault e Gatekeeper
-      macveyra recommend                  recomendações a partir de medições
-      macveyra catalog [categoria]        serviços do catálogo e estado atual
-      macveyra profiles                   perfis disponíveis
-      macveyra plan <perfil>              simula um perfil (nada é alterado)
-      macveyra apply <perfil> --apply     aplica a parte do usuário de um perfil
-      macveyra history                    transações registradas
-      macveyra restore <id-transação>     desfaz uma transação
-      macveyra recover <id> --recover     recupera uma transação interrompida
-      macveyra mobileconfig <perfil> <arquivo.mobileconfig>
+      \(commandName) info                       Mac, chip, memória e macOS
+      \(commandName) memory                     memória detalhada e pressão
+      \(commandName) top [n]                    apps que mais usam memória
+      \(commandName) security                   SIP, FileVault e Gatekeeper
+      \(commandName) recommend                  recomendações a partir de medições
+      \(commandName) catalog [categoria]        serviços do catálogo e estado atual
+      \(commandName) profiles                   perfis disponíveis
+      \(commandName) plan <perfil>              simula um perfil (nada é alterado)
+      \(commandName) apply <perfil> --apply     aplica a parte do usuário de um perfil
+      \(commandName) history                    transações registradas
+      \(commandName) restore <id-transação>     desfaz uma transação
+      \(commandName) recover <id> --recover     recupera uma transação interrompida
+      \(commandName) mobileconfig <perfil> <arquivo.mobileconfig>
     """)
 }
 
@@ -120,7 +121,7 @@ case "plan", "apply":
     let plan = ProfileCompiler(catalog: catalog).plan(for: p, with: planner, backend: backend)
     printPlan(plan)
     if let mc = ProfileCompiler(catalog: catalog).mobileConfigRequest(for: p) {
-        print("  Perfil de configuração: \(mc.disabledAIFeatures.count) recursos de IA e \(mc.tweaks.count) ajustes (exporte com `macveyra mobileconfig \(p.id) arquivo.mobileconfig`)")
+        print("  Perfil de configuração: \(mc.disabledAIFeatures.count) recursos de IA e \(mc.tweaks.count) ajustes (exporte com `\(commandName) mobileconfig \(p.id) arquivo.mobileconfig`)")
     }
     if cmd == "apply" {
         guard args.contains("--apply") else { print("Simulação apenas. Repita com --apply para executar."); exit(0) }
@@ -150,7 +151,7 @@ case "restore":
     } catch { fail("\(error)") }
 case "recover":
     guard args.count == 3, let id = UUID(uuidString: args[1]), args[2] == "--recover" else {
-        fail("uso: macveyra recover <id-transação> --recover")
+        fail("uso: \(commandName) recover <id-transação> --recover")
     }
     let (backend, planner) = backendAndPlanner()
     do {
@@ -160,7 +161,7 @@ case "recover":
         if result.transaction.state == .recoveryNeeded || result.transaction.state == .failed { exit(1) }
     } catch { fail("\(error)") }
 case "mobileconfig":
-    guard args.count > 2 else { fail("uso: macveyra mobileconfig <perfil> <arquivo>") }
+    guard args.count > 2 else { fail("uso: \(commandName) mobileconfig <perfil> <arquivo>") }
     let p = profile(args[1])
     guard let req = ProfileCompiler(catalog: catalog).mobileConfigRequest(for: p) else { fail("este perfil não tem itens de perfil de configuração") }
     do {

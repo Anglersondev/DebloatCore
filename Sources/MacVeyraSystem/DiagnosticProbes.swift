@@ -96,7 +96,7 @@ public struct LocalNetworkStatus: Sendable {
 /// Inventário local. Nenhuma conexão é aberta para medir latência ou alcance.
 public enum NetworkProbe {
     public static func read() -> LocalNetworkStatus {
-        let store = SCDynamicStoreCreate(nil, "MacVeyra.NetworkProbe" as CFString, nil, nil)
+        let store = SCDynamicStoreCreate(nil, "DebloatCore.NetworkProbe" as CFString, nil, nil)
         func state(_ entity: String) -> [String: Any]? {
             guard let store else { return nil }
             return SCDynamicStoreCopyValue(store, ("State:/Network/Global/" + entity) as CFString) as? [String: Any]

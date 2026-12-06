@@ -1,11 +1,13 @@
 import Foundation
 
-/// Identidade centralizada do aplicativo. Trocar nome, bundle ou repositório
-/// acontece somente aqui (seção 3 da especificação).
+/// Identidade pública e identificadores persistentes do aplicativo.
 public enum AppIdentity {
-    public static let name = "MacVeyra"
-    public static let subtitle = "macOS Optimizer & Debloat"
-    public static let slogan = "Less overhead. More performance."
+    public static let name = "DebloatCore"
+    public static let subtitle = "macOS Debloat & Apple Intelligence Controls"
+    public static let slogan = "Take control of your Mac."
+
+    // Keep these values stable so existing installations retain their state.
+    static let supportDirectoryName = "MacVeyra"
     public static let bundleIdentifier = "com.anglersondev.macveyra"
     public static let helperBundleIdentifier = "com.anglersondev.macveyra.helper"
     public static let developer = "Anglerson (Anglersondev)"
@@ -21,6 +23,6 @@ public enum AppIdentity {
     public static func supportDirectory(fileManager: FileManager = .default) -> URL {
         let base = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
             ?? fileManager.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support")
-        return base.appendingPathComponent(name, isDirectory: true)
+        return base.appendingPathComponent(supportDirectoryName, isDirectory: true)
     }
 }
