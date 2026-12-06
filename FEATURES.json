@@ -262,14 +262,14 @@
    "title": "Limpeza e manutenção",
    "status": "pending-validation",
    "component": "CleanupPreviewScanner, CleanupPreviewView",
-   "notes": "Prévia em subpasta de cache. Ações seletivas e cálculo de ganho real pendentes."
+   "notes": "Prévia cancelável em subpasta do cache, com limites de tempo, profundidade e resultados."
   },
   {
    "id": "uninstaller",
    "title": "Desinstalador profundo",
    "status": "pending-validation",
    "component": "UninstallerView",
-   "notes": "Inventário e prévia de arquivos por bundle ID, somente leitura. A remoção assistida não está disponível."
+   "notes": "Quarentena e restauração de apps de terceiros elegíveis, com preservação de preferências e dados associados."
   },
   {
    "id": "persistence",

@@ -6,6 +6,25 @@ final class RecoveryTests: XCTestCase {
     var journal: TransactionJournal!
     let validator = OperationValidator(pathPolicy: PathPolicy(home: "/Users/tester", resolveSymlinks: { $0 }))
 
+    func testApplicationQuarantineCanBeRestoredFromHistory() throws {
+        let path = "/Users/tester/Applications/Example.app"
+        let identity = ApplicationIdentity(bundleIdentifier: "org.example.App", device: 1, inode: 3,
+                                           changeTimeSeconds: 40, changeTimeNanoseconds: 0)
+        let backend = InMemoryBackend(files: [path])
+        let operation = SystemOperation.quarantineApplication(path: path, identity: identity)
+        let plan = planner(backend).plan(title: "Example", requests: [(operation, .medium, nil)], backend: backend)
+        XCTAssertEqual(plan.executable.map(\.operation), [operation])
+
+        let executor = OperationExecutor(backend: backend, journal: journal, validator: validator)
+        let report = try executor.apply(plan)
+        XCTAssertEqual(report.verified, 1)
+        XCTAssertFalse(backend.fileExists(atPath: path))
+        XCTAssertEqual(try journal.load(report.transaction.id).restorableEntries.count, 1)
+        let restored = try executor.restore(transactionID: report.transaction.id)
+        XCTAssertEqual(restored.verified, 1)
+        XCTAssertTrue(backend.fileExists(atPath: path))
+    }
+
     override func setUpWithError() throws {
         dir = FileManager.default.temporaryDirectory.appendingPathComponent("mv-tests-\(UUID().uuidString)")
         journal = try TransactionJournal(directory: dir)

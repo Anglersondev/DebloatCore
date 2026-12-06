@@ -2,6 +2,12 @@
 
 ## 0.1.0 — in development
 
+### Local build 2
+
+- Replaced the cleanup folder dialog with an in-app cache picker and a cancellable, bounded scan.
+- Added reversible quarantine for eligible third-party apps. Associated data stays in place.
+- Made service availability and blocking reasons visible in Deep Debloat before selection.
+
 - Added local profile backups, version restoration and a System defaults shortcut to transaction recovery.
 - Separated Smart diagnosis from Optimize now and kept profile generation within Apple Intelligence.
 - Added Lab, release checks, an application-removal preview, more app preferences and a custom macOS icon.

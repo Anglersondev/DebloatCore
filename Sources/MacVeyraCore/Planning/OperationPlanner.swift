@@ -16,6 +16,7 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
     case stateUnavailable
     case requiresSIPDisabled
     case requiresPrivilege
+    case unvalidatedRelease(MacOSVersion)
     case incompatible(String)
     case conflict(String)
 
@@ -31,6 +32,9 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
             return LocalizedText(ptBR: "Este serviço fica bloqueado quando o SIP está ativo ou seu estado não pode ser confirmado.",
                                  en: "This service is blocked when SIP is enabled or its status cannot be confirmed.").localized
         case .requiresPrivilege: return LocalizedText(ptBR: "Exige o componente administrativo, que ainda não está instalado.", en: "This change requires the administrative helper.").localized
+        case .unvalidatedRelease(let version):
+            return LocalizedText(ptBR: "Este ajuste de risco alto ainda precisa ser validado no macOS \(version).",
+                                 en: "This high-risk change still needs validation on macOS \(version).").localized
         case .incompatible(let m): return LocalizedText(ptBR: "Incompatível: \(m)", en: "Incompatible: \(m)").localized
         case .conflict(let m): return LocalizedText(ptBR: "Conflito: \(m)", en: "Conflict: \(m)").localized
         }
@@ -123,7 +127,7 @@ public struct OperationPlanner: Sendable {
         }
         if case .disableService = op, risk == .critical { return blocked(.protectedService) }
         if !context.isValidatedRelease && risk >= .high {
-            return blocked(.incompatible(LocalizedText(ptBR: "macOS \(context.macOS) ainda não validado para ajustes de risco alto", en: "high-risk changes still need validation on macOS \(context.macOS)").localized))
+            return blocked(.unvalidatedRelease(context.macOS))
         }
         switch op {
         case .disableService(let label, let domain), .enableService(let label, let domain):
@@ -156,7 +160,7 @@ public struct OperationPlanner: Sendable {
                 return blocked(.requiresPrivilege, prior: prior)
             }
             return PlannedStep(operation: op, prior: prior, disposition: .change, risk: risk, explanation: nil)
-        case .quarantine(let path):
+        case .quarantine(let path), .quarantineApplication(let path, _):
             let exists = backend.fileExists(atPath: path)
             if !exists {
                 return PlannedStep(operation: op, prior: .file(existed: false), disposition: .alreadyApplied, risk: risk, explanation: nil)

@@ -4,159 +4,188 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct DebloatView: View {
+    private enum Filter: Hashable {
+        case available, blocked, all
+    }
+
     @EnvironmentObject var model: AppModel
-    @ViewState private var category: String? = "all"
+    @ViewState private var category = "all"
+    @ViewState private var filter = Filter.available
     @ViewState private var search = ""
     @ViewState private var selected = Set<String>()
-    @ViewState private var onlyActive = false
+    @ViewState private var inspectedID: String?
     @ViewState private var planBox: PlanBox?
     @ViewState private var planning = false
 
-    var filtered: [ServiceEntry] {
-        model.catalog.services.filter { s in
-            (category == nil || category == "all" || s.category == category)
-                && (search.isEmpty || s.label.localizedCaseInsensitiveContains(search))
-                && (!onlyActive || model.serviceStates[s.label] == .active)
+    private var matching: [ServiceEntry] {
+        model.catalog.services.filter { service in
+            (category == "all" || service.category == category)
+                && (search.isEmpty || service.label.localizedCaseInsensitiveContains(search))
         }
     }
 
-    var visibleSelectionIDs: [String] {
-        filtered.filter { $0.risk != .critical }.map(\.id)
+    private func isAvailable(_ service: ServiceEntry) -> Bool {
+        model.serviceAvailability[service.label] == .available
     }
 
-    private var selectedServices: [ServiceEntry] {
-        model.catalog.services.filter { selected.contains($0.id) }
+    private func isBlocked(_ service: ServiceEntry) -> Bool {
+        if case .blocked = model.serviceAvailability[service.label] { return true }
+        return false
     }
 
-    private var sipWarning: (title: String, detail: String)? {
-        if model.sipEnabled == false {
-            return (
-                L("Proteção do macOS desativada", "macOS protection is off"),
-                L("O SIP está desativado neste Mac. Isso reduz a proteção de componentes do sistema. A prévia ainda verifica permissões e restauração.",
-                  "SIP is off on this Mac. This weakens protection for system components. The preview still checks permissions and whether changes can be restored.")
-            )
+    private var sipStatus: String {
+        switch model.sipEnabled {
+        case true?: return L("SIP ativo", "SIP on")
+        case false?: return L("SIP desativado", "SIP off")
+        case nil: return L("SIP não confirmado", "SIP unconfirmed")
         }
-        guard selectedServices.contains(where: \.requiresSIPDisabled) else { return nil }
-        if model.sipEnabled == true {
-            return (
-                L("Serviços bloqueados pelo SIP", "Services blocked by SIP"),
-                L("O SIP está ativo. Os serviços marcados com cadeado ficam bloqueados na prévia. A Proteção da Integridade do Sistema é administrada pelo macOS.",
-                  "SIP is enabled. Services marked with a lock stay blocked in the preview. macOS manages System Integrity Protection.")
-            )
-        }
-        return (
-            L("Estado do SIP não confirmado", "SIP status is unconfirmed"),
-            L("Os serviços marcados com cadeado ficam bloqueados enquanto a proteção não puder ser verificada.",
-              "Services marked with a lock stay blocked while the protection status cannot be verified.")
-        )
     }
 
-    func stateText(_ s: AppModel.ServiceState?) -> String {
-        switch s {
-        case .active: return L("Habilitado", "Enabled")
-        case .disabled: return L("Desativado", "Disabled")
-        case .mixed: return L("Misto", "Mixed")
-        case .absent: return L("Não existe neste macOS", "Not on this macOS")
-        case .unknown: return L("Não confirmado", "Unconfirmed")
-        case nil: return "…"
+    private func statusText(_ availability: AppModel.ServiceAvailability?) -> String {
+        switch availability {
+        case .available: return L("Pode aplicar", "Can apply")
+        case .alreadyDisabled: return L("Já desativado", "Already disabled")
+        case .blocked(let reason):
+            switch reason {
+            case .requiresSIPDisabled: return L("Bloqueado pelo SIP", "Blocked by SIP")
+            case .unvalidatedRelease: return L("Validação pendente", "Validation pending")
+            case .requiresPrivilege: return L("Exige privilégios", "Requires privileges")
+            case .protectedService: return L("Serviço protegido", "Protected service")
+            case .stateUnavailable: return L("Estado não confirmado", "Unconfirmed state")
+            case .serviceMissing: return L("Ausente", "Not present")
+            default: return L("Bloqueado", "Blocked")
+            }
+        case nil: return L("Verificando…", "Checking…")
         }
     }
 
     var body: some View {
-        HSplitView {
-            List(selection: $category) {
-                Text(L("Todas as categorias", "All categories")).tag("all")
-                ForEach(model.catalog.serviceCategories) { c in
-                    Label(c.title.localized, systemImage: c.symbol).tag(c.id)
-                }
-            }
-            .frame(minWidth: 220, maxWidth: 280)
+        let inScope = matching
+        let available = inScope.filter(isAvailable)
+        let blocked = inScope.filter(isBlocked)
+        let services = filter == .available ? available : filter == .blocked ? blocked : inScope
+        let selectedServices = model.catalog.services.filter { selected.contains($0.id) && isAvailable($0) }
 
-            VStack(alignment: .leading, spacing: 8) {
-                if let c = category.flatMap(model.catalog.serviceCategory(id:)) {
-                    Text(c.summary.localized).font(.callout).foregroundStyle(.secondary)
-                } else {
-                    Text(L("\(model.catalog.services.count) serviços do catálogo.", "\(model.catalog.services.count) catalog services."))
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-                if let sipWarning {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label(sipWarning.title, systemImage: "exclamationmark.triangle.fill").font(.headline)
-                        Text(sipWarning.detail).font(.callout)
-                        Link(L("Sobre o SIP na Apple", "About SIP at Apple"),
-                             destination: URL(string: "https://support.apple.com/102149")!)
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label(sipStatus, systemImage: model.sipEnabled == false ? "lock.open" : "lock.shield")
+                    .foregroundStyle(model.sipEnabled == false ? Color.orange : Color.secondary)
+                    .font(.callout.weight(.semibold))
+                Link(L("Sobre o SIP", "About SIP"), destination: URL(string: "https://support.apple.com/102149")!)
+                    .font(.callout)
+                Spacer()
+                Picker(L("Categoria", "Category"), selection: $category) {
+                    Text(L("Todas as categorias", "All categories")).tag("all")
+                    ForEach(model.catalog.serviceCategories) { entry in
+                        Text(entry.title.localized).tag(entry.id)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(10)
-                    .background(.orange.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
-                } else {
-                    Label(L("O cadeado indica bloqueio enquanto o SIP estiver ativo.",
-                            "A lock indicates a block while SIP is enabled."), systemImage: "lock.fill")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
                 }
-                Text(L("A prévia verifica permissões e se o estado anterior pode ser restaurado, inclusive para serviços sem cadeado.",
-                       "The preview checks permissions and whether the previous state can be restored, including for services without a lock."))
-                    .font(.callout).foregroundStyle(.secondary)
-                HStack {
-                    Toggle(L("Somente habilitados", "Enabled only"), isOn: $onlyActive)
-                    Spacer()
-                }
-                HStack {
-                    Button(L("Selecionar visíveis", "Select visible")) {
-                        selected.formUnion(visibleSelectionIDs)
-                    }
-                    .disabled(visibleSelectionIDs.isEmpty || planning)
-                    Button(L("Limpar seleção", "Clear selection")) { selected.removeAll() }
-                        .disabled(selected.isEmpty || planning)
-                    Spacer()
-                    Button(L("Revisar e aplicar (\(selected.count))", "Review and apply (\(selected.count))")) {
-                        let labels = selectedServices.map(\.label)
-                        planning = true
-                        Task {
-                            let title = L("Desativar serviços selecionados", "Disable selected services")
-                            planBox = PlanBox(plan: await model.plan(disablingServices: labels, title: title))
-                            planning = false
+                .frame(maxWidth: 275)
+            }
+            if model.sipEnabled == false {
+                Label(L("O SIP está desativado. Isso reduz a proteção de componentes do macOS.",
+                        "SIP is off. This weakens protection for macOS components."), systemImage: "exclamationmark.triangle.fill")
+                    .font(.callout).foregroundStyle(.orange)
+            }
+            Picker(L("Disponibilidade", "Availability"), selection: $filter) {
+                Text(L("Pode aplicar (\(available.count))", "Can apply (\(available.count))")).tag(Filter.available)
+                Text(L("Bloqueados (\(blocked.count))", "Blocked (\(blocked.count))")).tag(Filter.blocked)
+                Text(L("Todos (\(inScope.count))", "All (\(inScope.count))")).tag(Filter.all)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            Table(services, selection: $inspectedID) {
+                TableColumn(L("Marcar", "Select")) { service in
+                    let label = L("Marcar \(service.label)", "Select \(service.label)")
+                    Toggle(label, isOn: Binding(
+                        get: { selected.contains(service.id) && isAvailable(service) },
+                        set: { checked in
+                            if checked { selected.insert(service.id) } else { selected.remove(service.id) }
                         }
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .help(L("Abre a prévia para você conferir antes de aplicar.",
-                            "Opens the preview for you to review before applying."))
-                    .disabled(selected.isEmpty || model.isBusy || planning)
-                }
-                Table(filtered) {
-                    TableColumn(L("Marcar", "Select")) { service in
-                        let label = L("Marcar \(service.label)", "Select \(service.label)")
-                        Toggle(label, isOn: Binding(
-                            get: { selected.contains(service.id) },
-                            set: { checked in
-                                if checked { selected.insert(service.id) } else { selected.remove(service.id) }
-                            }
-                        ))
-                        .labelsHidden()
-                        .toggleStyle(.checkbox)
-                        .accessibilityLabel(label)
-                        .disabled(service.risk == .critical || planning)
-                    }.width(44)
-                    TableColumn(L("Serviço", "Service")) { s in
-                        Text(s.shortName).help(s.label)
-                    }
-                    TableColumn(L("Categoria", "Category")) { s in
-                        Text(model.catalog.serviceCategory(id: s.category)?.title.localized ?? s.category).foregroundStyle(.secondary)
-                    }
-                    TableColumn(L("Risco", "Risk")) { s in RiskBadge(risk: s.risk) }.width(80)
-                    TableColumn("SIP") { s in
-                        if s.requiresSIPDisabled {
-                            let hint = L("Bloqueado com o SIP ativo", "Blocked while SIP is enabled")
-                            Image(systemName: "lock.fill").help(hint).accessibilityLabel(hint)
+                    ))
+                    .labelsHidden()
+                    .toggleStyle(.checkbox)
+                    .accessibilityLabel(label)
+                    .disabled(!isAvailable(service) || planning)
+                }.width(42)
+                TableColumn(L("Serviço", "Service")) { service in
+                    HStack(spacing: 6) {
+                        if service.requiresSIPDisabled && model.sipEnabled != false {
+                            Image(systemName: "lock.fill")
+                                .foregroundStyle(.secondary)
+                                .accessibilityLabel(L("Exige SIP desativado", "Requires SIP off"))
                         }
-                    }.width(36)
-                    TableColumn(L("Estado", "State")) { s in Text(stateText(model.serviceStates[s.label])) }.width(150)
+                        Text(service.shortName)
+                    }
+                    .help(service.label)
+                }
+                TableColumn(L("Risco", "Risk")) { service in RiskBadge(risk: service.risk) }.width(72)
+                TableColumn(L("Situação", "Status")) { service in
+                    let availability = model.serviceAvailability[service.label]
+                    let status = statusText(availability)
+                    if case .blocked(let reason) = availability {
+                        Label(status, systemImage: "exclamationmark.circle")
+                            .foregroundStyle(.secondary)
+                            .help(reason.description)
+                    } else {
+                        Text(status)
+                    }
+                }.width(min: 144, ideal: 184, max: 220)
+            }
+            .overlay {
+                if model.serviceAvailability.isEmpty {
+                    ProgressView(L("Verificando serviços…", "Checking services…"))
+                } else if services.isEmpty && filter == .available && !blocked.isEmpty {
+                    ContentUnavailableView {
+                        Label(L("Nenhum serviço disponível aqui", "No services available here"), systemImage: "checklist")
+                    } description: {
+                        Text(L("Veja o motivo dos bloqueios ou revise um perfil em Otimizar agora.",
+                               "See why services are blocked or review a profile in Optimize now."))
+                    } actions: {
+                        Button(L("Ver bloqueados", "Show blocked")) { filter = .blocked }
+                        Button(L("Otimizar agora", "Optimize now")) { model.selection = .optimize }
+                    }
+                } else if services.isEmpty {
+                    ContentUnavailableView(L("Nenhum serviço neste filtro", "No services match this filter"),
+                                           systemImage: "magnifyingglass")
                 }
             }
-            .padding(12)
+
+            if let inspected = services.first(where: { $0.id == inspectedID }) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(inspected.label).font(.caption.monospaced()).textSelection(.enabled)
+                    if case .blocked(let reason) = model.serviceAvailability[inspected.label] {
+                        Text(reason.description).font(.callout)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(10)
+                .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
+            }
+            HStack {
+                Button(L("Marcar disponíveis", "Select available")) { selected.formUnion(available.map(\.id)) }
+                    .disabled(available.isEmpty || filter == .blocked || planning)
+                Button(L("Limpar", "Clear")) { selected.removeAll() }
+                    .disabled(selectedServices.isEmpty || planning)
+                Spacer()
+                Button(L("Revisar seleção (\(selectedServices.count))", "Review selection (\(selectedServices.count))")) {
+                    let labels = selectedServices.map(\.label)
+                    planning = true
+                    Task {
+                        let title = L("Desativar serviços selecionados", "Disable selected services")
+                        planBox = PlanBox(plan: await model.plan(disablingServices: labels, title: title))
+                        planning = false
+                    }
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(selectedServices.isEmpty || model.isBusy || planning)
+            }
         }
+        .padding(14)
         .searchable(text: $search, prompt: L("Buscar serviço", "Search service"))
+        .onChange(of: model.serviceAvailability) { _, current in
+            selected.formIntersection(model.catalog.services.filter { current[$0.label] == .available }.map(\.id))
+        }
         .sheet(item: $planBox) { box in PlanPreview(plan: box.plan) { model.apply(box.plan) } }
     }
 }

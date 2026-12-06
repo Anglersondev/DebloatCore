@@ -72,6 +72,13 @@ public struct OperationValidator: Sendable {
             }
         case .quarantine(let path):
             return .quarantine(path: try pathPolicy.validateForRemoval(path))
+        case .quarantineApplication(let path, let identity):
+            let bundleID = identity.bundleIdentifier.lowercased()
+            guard Self.isValidLabel(bundleID), bundleID != "com.apple", !bundleID.hasPrefix("com.apple."),
+                  bundleID != AppIdentity.bundleIdentifier.lowercased() else {
+                throw ValidationError.invalidValue("app protegido: \(identity.bundleIdentifier)")
+            }
+            return .quarantineApplication(path: try pathPolicy.validateForApplicationRemoval(path), identity: identity)
         case .restoreFromQuarantine(let id, let path):
             guard let uuid = UUID(uuidString: id) else { throw ValidationError.invalidValue("id de quarentena") }
             return .restoreFromQuarantine(entryID: uuid.uuidString, originalPath: try pathPolicy.validateForRestore(path))

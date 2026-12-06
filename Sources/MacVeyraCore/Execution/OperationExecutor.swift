@@ -77,7 +77,7 @@ public final class OperationExecutor: Sendable {
             return entry.status == .skipped
         }
 
-        if case .quarantine = entry.operation { entry.quarantineEntryID = entry.id.uuidString }
+        if entry.operation.quarantineSourcePath != nil { entry.quarantineEntryID = entry.id.uuidString }
         entry.attempted = true
         let index = tx.entries.count
         tx.entries.append(entry)
@@ -100,7 +100,7 @@ public final class OperationExecutor: Sendable {
     /// Só preferências e serviços podem ter sido aplicados de forma equivalente por outra ferramenta.
     private func alreadyDesired(_ op: SystemOperation) throws -> Bool {
         switch op {
-        case .quarantine, .restoreFromQuarantine: return false
+        case .quarantine, .quarantineApplication, .restoreFromQuarantine: return false
         default: return try verify(op)
         }
     }
@@ -113,7 +113,7 @@ public final class OperationExecutor: Sendable {
             return try backend.isServiceDisabled(label: l, domain: d) == false
         case .setPreference(let t, let v):
             return try backend.readPreference(t) == v
-        case .quarantine(let path):
+        case .quarantine(let path), .quarantineApplication(let path, _):
             guard let quarantineID else { return false }
             return !backend.fileExists(atPath: path) && backend.hasQuarantinedItem(id: quarantineID, originalPath: path)
         case .restoreFromQuarantine(let id, let path):
@@ -126,7 +126,7 @@ public final class OperationExecutor: Sendable {
         let operation = try validator.validatedOperation(entry.operation)
         if try currentPrior(for: operation) == entry.prior {
             // Se o item ainda está na quarentena, um caminho ocupado não comprova restauração.
-            if case .quarantine(let path) = operation, let id = entry.quarantineEntryID,
+            if let path = operation.quarantineSourcePath, let id = entry.quarantineEntryID,
                backend.hasQuarantinedItem(id: id, originalPath: path) {
                 throw BackendError.commandFailed("o destino da restauração está ocupado")
             }
@@ -245,7 +245,7 @@ public final class OperationExecutor: Sendable {
             return .service(disabled: disabled)
         case .setPreference(let t, _):
             return .preference(try backend.readPreference(t))
-        case .quarantine(let p), .restoreFromQuarantine(_, let p):
+        case .quarantine(let p), .quarantineApplication(let p, _), .restoreFromQuarantine(_, let p):
             return .file(existed: backend.fileExists(atPath: p))
         }
     }

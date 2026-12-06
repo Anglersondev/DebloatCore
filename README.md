@@ -10,6 +10,7 @@ DebloatCore is a free, native macOS debloat tool for Apple silicon. Review macOS
 - **Preview changes.** Browse 307 launchd labels in 26 categories, check individual services, then select **Review and apply** to check eligibility. A lock indicates a SIP requirement. Services without a lock still need an observable state and a safe way to restore it. The catalog includes entries that still need validation for specific macOS builds.
 - **Build a configuration profile.** Select Apple Intelligence features and privacy restrictions, then generate, inspect, validate and export a local `.mobileconfig`. The effect depends on the macOS version, device and deployment channel. Some restrictions require MDM or supervision. [How to Disable Apple Intelligence Features on Mac](docs/APPLE_INTELLIGENCE.md)
 - **Manage optimization profiles.** Use or duplicate any of 13 built-in profiles, including Safe, Balanced, AI Free and a heavy multitasking profile for Codex, Claude, Canva and browsers. Import and export typed JSON profiles, save local backups and restore earlier versions.
+- **Uninstall with recovery.** Move eligible third-party apps to private quarantine and restore them from History. Associated settings and files stay in place.
 - **Return to previous settings.** The **System defaults** option opens History and restore to undo changes recorded by DebloatCore.
 - **Review and restore changes.** The transaction journal records prior state before any change and verifies the result. The Recovery Center detects interrupted transactions and exposes recovery options.
 

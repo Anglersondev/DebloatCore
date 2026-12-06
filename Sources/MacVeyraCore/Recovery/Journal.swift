@@ -58,7 +58,8 @@ public struct JournalEntry: Codable, Hashable, Sendable, Identifiable {
             return disabled == true ? .disableService(label: l, domain: d) : nil
         case (.setPreference(let t, _), .preference(let old)):
             return .setPreference(t, old)
-        case (.quarantine(let path), .file(existed: true)):
+        case (.quarantine(let path), .file(existed: true)),
+             (.quarantineApplication(let path, _), .file(existed: true)):
             guard let q = quarantineEntryID else { return nil }
             return .restoreFromQuarantine(entryID: q, originalPath: path)
         default:

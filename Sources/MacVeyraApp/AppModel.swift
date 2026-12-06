@@ -20,6 +20,7 @@ final class AppModel: ObservableObject {
     @Published var volumes: [VolumeInfo] = []
     @Published var info: SystemInfo = SystemInfoProbe.read()
     @Published var serviceStates: [String: ServiceState] = [:]
+    @Published private(set) var serviceAvailability: [String: ServiceAvailability] = [:]
     @Published var transactions: [ChangeTransaction] = []
     @Published var recommendations: [Recommendation] = []
     @Published var profiles: [OptimizationProfile] = []
@@ -31,6 +32,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var observationSample: ObservationSample?
 
     enum ServiceState: Equatable, Sendable { case active, disabled, mixed, absent, unknown }
+    enum ServiceAvailability: Equatable, Sendable {
+        case available
+        case alreadyDisabled
+        case blocked(BlockReason)
+    }
 
     let catalog: Catalog
     let backend = LiveSystemBackend()
@@ -133,11 +139,16 @@ final class AppModel: ObservableObject {
         serviceRefreshInFlight = true
         let backend = backend
         let services = catalog.services
+        let currentPlanner = planner()
         work.async { [weak self] in
             backend.invalidateCaches()
             var states: [String: ServiceState] = [:]
+            var requests: [(operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?)] = []
             for s in services {
                 let domains = backend.serviceDomains(label: s.label)
+                for domain in domains.isEmpty ? [.user] : domains {
+                    requests.append((.disableService(label: s.label, domain: domain), s.risk, s))
+                }
                 if domains.isEmpty { states[s.label] = .absent; continue }
                 let values: [Bool?] = domains.map { d -> Bool? in try? backend.isServiceDisabled(label: s.label, domain: d) }
                 if values.contains(where: { $0 == nil }) { states[s.label] = .unknown }
@@ -145,9 +156,30 @@ final class AppModel: ObservableObject {
                 else if values.allSatisfy({ $0 == false }) { states[s.label] = .active }
                 else { states[s.label] = .mixed }
             }
+            var planner = currentPlanner
+            if planner.context.sipEnabled == nil {
+                let sip = SecurityProbe.sip()
+                if sip != .unknown { planner.context.sipEnabled = sip == .enabled }
+            }
+            let preview = planner.plan(title: "", requests: requests, backend: backend)
+            var availability: [String: ServiceAvailability] = [:]
+            for step in preview.steps {
+                guard case .disableService(let label, _) = step.operation else { continue }
+                switch step.disposition {
+                case .change:
+                    availability[label] = .available
+                case .alreadyApplied:
+                    if availability[label] == nil { availability[label] = .alreadyDisabled }
+                case .blocked(let reason):
+                    if availability[label] == nil || availability[label] == .alreadyDisabled {
+                        availability[label] = .blocked(reason)
+                    }
+                }
+            }
             Task { @MainActor in
                 self?.serviceRefreshInFlight = false
                 self?.serviceStates = states
+                self?.serviceAvailability = availability
                 self?.updateRecommendations()
             }
         }
@@ -207,6 +239,24 @@ final class AppModel: ObservableObject {
         return await plan(for: p)
     }
 
+    func planUninstall(path: String, identity: ApplicationIdentity, title: String) async -> OperationPlan {
+        let operation = SystemOperation.quarantineApplication(path: path, identity: identity)
+        let planner = planner()
+        let backend = backend
+        return await withCheckedContinuation { continuation in
+            work.async {
+                var blocked: [SystemOperation: BlockReason] = [:]
+                do {
+                    try backend.quarantine.checkApplicationRemoval(at: path, identity: identity)
+                } catch {
+                    blocked[operation] = .invalid(String(describing: error))
+                }
+                continuation.resume(returning: planner.plan(title: title, requests: [(operation, .medium, nil)],
+                                                             blockedOperations: blocked, backend: backend))
+            }
+        }
+    }
+
     func apply(_ plan: OperationPlan) {
         guard !isBusy, !plan.executable.isEmpty else { return }
         guard let journal else { lastError = L("Não foi possível abrir o diário de transações.", "Could not open the transaction journal."); return }
@@ -219,9 +269,11 @@ final class AppModel: ObservableObject {
                 self.isBusy = false
                 switch result {
                 case .success(let r):
-                    if !r.failed.isEmpty || r.transaction.state == .recoveryNeeded {
-                        self.lastError = L("Estado da transação: \(r.transaction.state.rawValue). Consulte o Histórico.",
-                                           "Transaction status: \(r.transaction.state.rawValue). See History.")
+                    if let failure = r.failed.first?.message {
+                        self.lastError = failure
+                    } else if r.transaction.state == .recoveryNeeded {
+                        self.lastError = L("Esta mudança precisa de recuperação. Consulte o Histórico.",
+                                           "This change needs recovery. See History.")
                     }
                     if r.transaction.state == .committed, plan.blocked.isEmpty, let id = plan.profileID, id != "selection" {
                         self.activeProfileID = id

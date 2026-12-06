@@ -35,6 +35,7 @@ public struct PathPolicy: Sendable {
             "\(h)/.npm/_cacache",
             "\(h)/.cache",
             "/Applications",
+            "\(h)/Applications",
         ]
         self.protectedPaths = protectedPaths ?? [
             "/", "/System", "/usr", "/bin", "/sbin", "/private", "/Library", "/Applications",
@@ -55,6 +56,10 @@ public struct PathPolicy: Sendable {
         let resolved = try normalize(raw)
         guard isInsideAllowedRoot(resolved) else {
             throw ValidationError.pathRejected(raw, reason: "fora das pastas autorizadas")
+        }
+        if Self.isAncestor("\(home)/Applications", of: resolved),
+           !isInstalledApplicationPath(resolved) {
+            throw ValidationError.pathRejected(raw, reason: "apenas apps no nível principal de Aplicativos")
         }
         let comparable = Self.protectionKey(resolved)
         if protectedPaths.contains(where: { Self.protectionKey($0) == comparable }) {
@@ -78,6 +83,21 @@ public struct PathPolicy: Sendable {
     /// O destino da restauração segue os mesmos limites do caminho original.
     public func validateForRestore(_ raw: String) throws -> String {
         try validateForRemoval(raw)
+    }
+
+    func validateForApplicationRemoval(_ raw: String) throws -> String {
+        let path = try validateForRemoval(raw)
+        guard isInstalledApplicationPath(path) else {
+            throw ValidationError.pathRejected(raw, reason: "apenas apps no nível principal de Aplicativos")
+        }
+        return path
+    }
+
+    private func isInstalledApplicationPath(_ path: String) -> Bool {
+        let item = path as NSString
+        let parent = item.deletingLastPathComponent
+        return item.pathExtension.lowercased() == "app"
+            && (parent == "/Applications" || parent == "\(home)/Applications")
     }
 
     func normalize(_ raw: String) throws -> String {

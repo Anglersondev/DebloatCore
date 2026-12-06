@@ -43,6 +43,23 @@ public struct PreferenceTarget: Codable, Hashable, Sendable, CustomStringConvert
     }
 }
 
+public struct ApplicationIdentity: Codable, Hashable, Sendable {
+    public let bundleIdentifier: String
+    public let device: Int32
+    public let inode: UInt64
+    public let changeTimeSeconds: Int64
+    public let changeTimeNanoseconds: Int64
+
+    public init(bundleIdentifier: String, device: Int32, inode: UInt64,
+                changeTimeSeconds: Int64, changeTimeNanoseconds: Int64) {
+        self.bundleIdentifier = bundleIdentifier
+        self.device = device
+        self.inode = inode
+        self.changeTimeSeconds = changeTimeSeconds
+        self.changeTimeNanoseconds = changeTimeNanoseconds
+    }
+}
+
 /// Lista fechada de ações que o DebloatCore sabe executar (seção 30).
 /// Catálogos, perfis importados e respostas de rede só conseguem produzir
 /// valores deste tipo; nenhum deles carrega comandos shell.
@@ -53,6 +70,8 @@ public enum SystemOperation: Codable, Hashable, Sendable {
     case setPreference(PreferenceTarget, PreferenceValue)
     /// Move um item para a quarentena recuperável do DebloatCore.
     case quarantine(path: String)
+    /// Desinstalação reversível de um bundle identificado na prévia.
+    case quarantineApplication(path: String, identity: ApplicationIdentity)
     /// Devolve um item da quarentena para o caminho original.
     case restoreFromQuarantine(entryID: String, originalPath: String)
 
@@ -61,7 +80,14 @@ public enum SystemOperation: Codable, Hashable, Sendable {
         switch self {
         case .disableService(_, let d), .enableService(_, let d): return d == .system
         case .setPreference(let t, _): return t.scope == .system
-        case .quarantine, .restoreFromQuarantine: return false
+        case .quarantine, .quarantineApplication, .restoreFromQuarantine: return false
+        }
+    }
+
+    var quarantineSourcePath: String? {
+        switch self {
+        case .quarantine(let path), .quarantineApplication(let path, _): return path
+        default: return nil
         }
     }
 
@@ -73,7 +99,7 @@ public enum SystemOperation: Codable, Hashable, Sendable {
             return "launchd:\(d.rawValue):\(l)"
         case .setPreference(let t, _):
             return "pref:\(t.scope.rawValue):\(t.domain):\(t.key)"
-        case .quarantine(let p):
+        case .quarantine(let p), .quarantineApplication(let p, _):
             return "file:\(p)"
         case .restoreFromQuarantine(_, let p):
             return "file:\(p)"
@@ -98,6 +124,8 @@ public enum SystemOperation: Codable, Hashable, Sendable {
             return "\(sudo)defaults\(host) write \(dom) \"\(t.key)\" \(Self.defaultsFlag(v)) \(v)"
         case .quarantine(let p):
             return "mover para a quarentena do DebloatCore: \(p)"
+        case .quarantineApplication(let path, _):
+            return LocalizedText(ptBR: "Mover para quarentena: \(path)", en: "Move to quarantine: \(path)").localized
         case .restoreFromQuarantine(_, let p):
             return "restaurar da quarentena para \(p)"
         }

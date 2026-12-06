@@ -65,6 +65,22 @@ final class SafetyTests: XCTestCase {
         XCTAssertTrue(SystemOperation.setPreference(PreferenceTarget(domain: "a", key: "b", scope: .system), .bool(true)).requiresPrivilege)
     }
 
+    func testApplicationRemovalIsLimitedToThirdPartyBundlesInApplications() throws {
+        let validator = OperationValidator(pathPolicy: policy)
+        let thirdParty = ApplicationIdentity(bundleIdentifier: "org.example.App", device: 1, inode: 3,
+                                             changeTimeSeconds: 40, changeTimeNanoseconds: 0)
+        XCTAssertNoThrow(try validator.validate(.quarantineApplication(path: "~/Applications/Example.app", identity: thirdParty)))
+        for path in ["/System/Applications/Mail.app", "~/Documents/Example.app", "~/Applications/notes.txt",
+                     "~/Applications/Example.app/Contents/Helper.app"] {
+            XCTAssertThrowsError(try validator.validate(.quarantineApplication(path: path, identity: thirdParty)))
+        }
+        for bundleID in ["com.apple.mail", AppIdentity.bundleIdentifier] {
+            let protected = ApplicationIdentity(bundleIdentifier: bundleID, device: 1, inode: 3,
+                                                changeTimeSeconds: 40, changeTimeNanoseconds: 0)
+            XCTAssertThrowsError(try validator.validate(.quarantineApplication(path: "/Applications/Example.app", identity: protected)))
+        }
+    }
+
     func testPreferenceValueCodableRoundTrip() throws {
         let values: [PreferenceValue] = [.absent, .bool(false), .int(2), .double(0.5), .string("SCcf")]
         let data = try JSONEncoder().encode(values)

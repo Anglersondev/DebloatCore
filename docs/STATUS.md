@@ -1,6 +1,6 @@
 # Estado real do DebloatCore
 
-Revisão de 6 de dezembro de 2026, na branch do PR #2. O pacote completo compilou e executou em Apple M4 Pro com 24 GB, macOS 27.3 (26C5056a), Apple Swift 6.4.2 e SDK 27.2. As Command Line Tools não incluem XCTest. Um executor isolado executou os 60 corpos de teste com asserções locais, incluindo recuperação com backend em memória e a correção de caminhos da prévia de cache. O aplicativo e a imagem de disco foram gerados e verificados com assinatura ad hoc. [Validação](VALIDACAO.md)
+Revisão de 6 de dezembro de 2026, na branch do PR #2. O pacote completo compilou e executou em Apple M4 Pro com 24 GB, macOS 27.3 (26C5056a), Apple Swift 6.4.2 e SDK 27.2. As Command Line Tools não incluem XCTest. Um executor isolado executou os 63 corpos de teste com asserções locais, incluindo recuperação com backend em memória e a correção de caminhos da prévia de cache. O aplicativo e a imagem de disco foram gerados e verificados com assinatura ad hoc. [Validação](VALIDACAO.md)
 
 ## Cobertura das 42 seções
 
@@ -14,15 +14,15 @@ Revisão de 6 de dezembro de 2026, na branch do PR #2. O pacote completo compilo
 | 6 | Pesquisa macOS | Parcial | Mach, libproc, IOKit, CoreGraphics, SystemConfiguration e Security foram compilados. O footprint do WindowServer ficou indisponível no ensaio por processo. |
 | 7 | Stack nativa | Implementada | Alvos SwiftPM, SwiftUI e AppKit compilados e ligados em macOS ARM64. Bundle de recursos e ambos os comandos da CLI verificados. |
 | 8 | Deep Memory | Parcial | `MemoryProbe`, `ProcessProbe`, amostras, pressão, swap e agrupamento. Tendências por PID, limites, alertas e encerramento pendentes. |
-| 9 | Deep Debloat | Parcial | 307 rótulos, filtros e seleção individual ou em lote. O aviso explica o cadeado SIP e a prévia indica por que uma mudança não é elegível. Validação de execução e restauração real continua por build. |
+| 9 | Deep Debloat | Parcial | 307 rótulos com filtros de disponibilidade e motivo já na lista. Seleção em lote inclui apenas operações elegíveis na prévia. Validação de execução e restauração real continua por build. |
 | 10 | Apple Intelligence e mobileconfig | Parcial | Seleção de 14 recursos, XML exportado e validado estruturalmente, com orientação sobre versões, MDM e supervisão. Faltam efeito por canal, inventário, remoção e DDM. |
 | 11 | WindowServer e gráficos | Parcial | `GraphicsProbe` e `GraphicsView` exibem medições acessíveis e modos de monitor. Faltam tendências, carga gráfica, captura e testes de ajustes visuais. |
 | 12 | CPU, GPU e scheduler | Parcial | `CPUProbe` e `CPUUsageTracker` medem uso e sondam threads e wakeups. Faltam GPU, histórico, políticas e validação nativa. |
 | 13 | Developer Engine | Parcial | `WorkloadClassifier` e `WorkloadView` listam executáveis, CPU, footprint e PID pai. Faltam sessão MCP, portas, tendências e análise de workspace. |
 | 14 | Browser Engine | Parcial | `WorkloadView` classifica navegadores e auxiliares por bundle. WebKit sem dono identificado aparece separado. Faltam extensões e análise de tendências e sessões. |
 | 15 | Persistência | Parcial | `PersistenceProbe` inventaria plists launchd e verifica uma assinatura local sob demanda. Faltam Login Items, extensões, diferenças entre auditorias e histórico. |
-| 16 | Desinstalador | Parcial | Inventário dos apps nas pastas Aplicativos do Mac e do usuário e prévia de caminhos associados por bundle ID. Faltam atribuição ampliada, remoção assistida e restauração. |
-| 17 | Limpeza | Parcial | Prévia de cache usa a forma normalizada dos caminhos do macOS e ignora links. Faltam categorias ampliadas, duplicados, ações seletivas e medida de espaço recuperado. |
+| 16 | Desinstalador | Parcial | Apps de terceiros, fechados, do usuário e no mesmo volume podem ser movidos para quarentena e restaurados pelo Histórico. Os dados associados ficam no lugar. |
+| 17 | Limpeza | Parcial | O seletor de cache no painel e a prévia cancelável percorrem diretórios sem seguir links e retêm os 100 maiores arquivos. Faltam categorias ampliadas, ações seletivas e medida de espaço recuperado. |
 | 18 | APFS e armazenamento | Parcial | Painel do disco de inicialização, outros volumes, capacidade, espaço e snapshots locais do Time Machine. Faltam diagnóstico de SSD, inventário APFS ampliado e histórico de escrita. |
 | 19 | Spotlight | Parcial | Inventário de indexação por volume e de processos identificáveis. Exclusões, reconstrução, testes nativos e histórico pendentes. |
 | 20 | Energia e térmica | Parcial | `PowerProbe` lê bateria, ciclos, estado térmico e asserções. Faltam histórico, wakeups, diagnóstico de throttling e perfis. |
@@ -44,7 +44,7 @@ Revisão de 6 de dezembro de 2026, na branch do PR #2. O pacote completo compilo
 | 36 | Identidade, licença e pesquisa | Parcial | Tela Sobre e identidade própria. Evidências de licenças permanecem privadas. A licença final de distribuição ainda precisa de definição. |
 | 37 | Consumo do produto | Parcial | Coleta de baixa frequência com eventos de pressão e pausa em segundo plano; captura local do footprint e CPU. Uma leitura externa de 60 s com o app em segundo plano registrou pico de 104,99 MiB e CPU média de 0,023% de um núcleo. Falta medir a janela ativa em carga controlada. |
 | 38 | GitHub e distribuição | Parcial | App arm64, DMG e SHA-256 gerados e verificados. Developer ID e notarização pendentes. |
-| 39 | Testes | Parcial | 60 corpos de teste do núcleo passaram em executor isolado no Mac. A suíte XCTest exige Xcode completo. Faltam testes completos de UI, permissões e helper. |
+| 39 | Testes | Parcial | 63 corpos de teste do núcleo passaram em executor isolado no Mac. A suíte XCTest exige Xcode completo. Faltam testes completos de UI, permissões e helper. |
 | 40 | Etapas | Parcial | Rebrand, build ARM64, correção da prévia de cache e empacotamento local concluídos. Etapas de módulos e medição controlada continuam abertas. |
 | 41 | Trabalho direto | Implementada | Mudanças verificáveis nos dois repositórios e testes locais de simulação, com commits em branches de revisão. |
 | 42 | Critérios finais | Parcial | Artefatos de validação local gerados. Validação por versão, assinatura de distribuição, desempenho e lacunas funcionais continuam abertas. |

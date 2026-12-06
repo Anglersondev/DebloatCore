@@ -1,3 +1,4 @@
+import AppKit
 import CoreFoundation
 import Darwin
 import Foundation
@@ -9,7 +10,11 @@ import MacVeyraCore
 public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
     private let lock = NSLock()
     private var definedCache: [LaunchdDomainKind: Set<String>]?
-    private var disabledCache: [LaunchdDomainKind: [String: Bool]] = [:]
+    private enum DisabledSnapshot {
+        case observed([String: Bool])
+        case unavailable
+    }
+    private var disabledCache: [LaunchdDomainKind: DisabledSnapshot] = [:]
     public let quarantine: QuarantineStore
 
     public init(quarantine: QuarantineStore = QuarantineStore()) {
@@ -36,14 +41,14 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
         lock.lock()
         let cached = disabledCache[domain]
         lock.unlock()
-        let map: [String: Bool]
-        if let cached { map = cached } else {
-            guard let m = LaunchdProbe.disabledMap(domain: domain) else { return nil }
-            lock.lock(); disabledCache[domain] = m; lock.unlock()
-            map = m
+        let snapshot: DisabledSnapshot
+        if let cached { snapshot = cached } else {
+            snapshot = LaunchdProbe.disabledMap(domain: domain).map(DisabledSnapshot.observed) ?? .unavailable
+            lock.lock(); disabledCache[domain] = snapshot; lock.unlock()
         }
         // Sem override, o estado efetivo depende do plist e do sistema.
         // O launchctl não oferece remoção seletiva de um override na restauração.
+        guard case .observed(let map) = snapshot else { return nil }
         return map[label]
     }
 
@@ -114,6 +119,9 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
         case .quarantine(let path):
             let id = try quarantine.move(path, id: quarantineEntryID ?? UUID().uuidString)
             return OperationResult(quarantineEntryID: id)
+        case .quarantineApplication(let path, let identity):
+            let id = try quarantine.move(path, id: quarantineEntryID ?? UUID().uuidString, application: identity)
+            return OperationResult(quarantineEntryID: id)
         case .restoreFromQuarantine(let id, let path):
             try quarantine.restore(id: id, to: path)
         }
@@ -151,10 +159,61 @@ public final class QuarantineStore: @unchecked Sendable {
         self.pathPolicy = pathPolicy
     }
 
+    public static func applicationIdentity(at url: URL) -> ApplicationIdentity? {
+        var info = stat()
+        guard lstat(url.path, &info) == 0, info.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR),
+              let bundle = Bundle(url: url), let identifier = bundle.bundleIdentifier else { return nil }
+        return ApplicationIdentity(bundleIdentifier: identifier, device: info.st_dev, inode: info.st_ino,
+                                   changeTimeSeconds: Int64(info.st_ctimespec.tv_sec),
+                                   changeTimeNanoseconds: Int64(info.st_ctimespec.tv_nsec))
+    }
+
+    public func checkApplicationRemoval(at path: String, identity: ApplicationIdentity) throws {
+        let operation = try OperationValidator(pathPolicy: pathPolicy)
+            .validatedOperation(.quarantineApplication(path: path, identity: identity))
+        guard case .quarantineApplication(let canonicalPath, _) = operation else { return }
+        let url = URL(fileURLWithPath: canonicalPath, isDirectory: true)
+        _ = try ownedItem(at: canonicalPath)
+        guard Self.applicationIdentity(at: url) == identity else {
+            throw BackendError.commandFailed(LocalizedText(ptBR: "O app mudou desde a prévia. Atualize o inventário.",
+                                                           en: "The app changed since the preview. Refresh the inventory.").localized)
+        }
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: identity.bundleIdentifier)
+        let binaryPrefix = canonicalPath + "/"
+        guard running.allSatisfy(\.isTerminated),
+              !ProcessProbe.allPIDs().contains(where: { ProcessProbe.executablePath(pid: $0)?.hasPrefix(binaryPrefix) == true }) else {
+            throw BackendError.commandFailed(LocalizedText(ptBR: "Encerre o app antes de removê-lo.",
+                                                           en: "Quit the app before removing it.").localized)
+        }
+        var ancestor = root
+        var volumeInfo = stat()
+        while lstat(ancestor.path, &volumeInfo) != 0 {
+            let missing = errno == ENOENT
+            let parent = ancestor.deletingLastPathComponent()
+            guard missing, parent.path != ancestor.path else {
+                throw BackendError.unsupported(LocalizedText(ptBR: "A pasta de quarentena está indisponível.",
+                                                            en: "The quarantine folder is unavailable.").localized)
+            }
+            ancestor = parent
+        }
+        guard volumeInfo.st_mode & mode_t(S_IFMT) == mode_t(S_IFDIR),
+              volumeInfo.st_dev == identity.device,
+              access(ancestor.path, W_OK | X_OK) == 0,
+              access(url.deletingLastPathComponent().path, W_OK | X_OK) == 0 else {
+            throw BackendError.unsupported(LocalizedText(ptBR: "A remoção exige acesso de gravação às duas pastas no mesmo volume.",
+                                                        en: "Removal requires write access to both folders on the same volume.").localized)
+        }
+    }
+
     public func move(_ originalPath: String, id: String = UUID().uuidString) throws -> String {
+        try move(originalPath, id: id, application: nil)
+    }
+
+    func move(_ originalPath: String, id: String, application: ApplicationIdentity?) throws -> String {
         guard let uuid = UUID(uuidString: id) else { throw BackendError.notFound(id) }
         let id = uuid.uuidString
         let path = try pathPolicy.validateForRemoval(originalPath)
+        if let application { try checkApplicationRemoval(at: path, identity: application) }
         let info = try ownedItem(at: path)
         try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         _ = try ownedItem(at: root.path)
@@ -163,6 +222,10 @@ public final class QuarantineStore: @unchecked Sendable {
         let entry = Entry(id: id, originalPath: path, date: Date(), size: Int64(info.st_size))
         do {
             try JSONEncoder().encode(entry).write(to: dir.appendingPathComponent("entry.json"), options: .atomic)
+            if let application, Self.applicationIdentity(at: URL(fileURLWithPath: path)) != application {
+                throw BackendError.commandFailed(LocalizedText(ptBR: "O app mudou durante a remoção. Atualize o inventário.",
+                                                               en: "The app changed during removal. Refresh the inventory.").localized)
+            }
             try renameExclusively(path, dir.appendingPathComponent("item").path)
         } catch {
             try? fm.removeItem(at: dir)

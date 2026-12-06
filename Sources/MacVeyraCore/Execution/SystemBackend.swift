@@ -123,7 +123,7 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
             disabledServices[Self.key(l, d)] = false
         case .setPreference(let t, let v):
             if v == .absent { preferences.removeValue(forKey: Self.key(t)) } else { preferences[Self.key(t)] = v }
-        case .quarantine(let path):
+        case .quarantine(let path), .quarantineApplication(let path, _):
             guard files.remove(path) != nil else { throw BackendError.notFound(path) }
             let id = quarantineEntryID ?? UUID().uuidString
             quarantine[id] = path

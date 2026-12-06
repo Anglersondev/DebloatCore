@@ -54,11 +54,7 @@ public enum ProcessProbe {
         let name = withUnsafeBytes(of: bsd.pbi_name) { bytes in
             String(decoding: bytes.prefix { $0 != 0 }, as: UTF8.self)
         }
-        var pathBuf = [CChar](repeating: 0, count: pathBufferSize)
-        let pathLen = proc_pidpath(pid, &pathBuf, UInt32(pathBuf.count))
-        let path = pathLen > 0 && pathLen < pathBuf.count ? pathBuf.withUnsafeBufferPointer {
-            $0.baseAddress.flatMap { String(validatingUTF8: $0) }
-        } : nil
+        let path = executablePath(pid: pid)
 
         var task = proc_taskinfo()
         let taskSize = Int32(MemoryLayout<proc_taskinfo>.stride)
@@ -87,6 +83,13 @@ public enum ProcessProbe {
 
     public static func snapshot() -> [ProcessSample] {
         allPIDs().compactMap(sample(pid:))
+    }
+
+    static func executablePath(pid: Int32) -> String? {
+        var buffer = [CChar](repeating: 0, count: pathBufferSize)
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        guard length > 0, length < buffer.count else { return nil }
+        return buffer.withUnsafeBufferPointer { $0.baseAddress.flatMap { String(validatingUTF8: $0) } }
     }
 
     private static let timebase: mach_timebase_info_data_t = {

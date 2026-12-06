@@ -88,6 +88,7 @@ struct MemoryPressureLevelText {
 /// Prévia de um plano antes da autorização (Simular → Autorizar).
 struct PlanPreview: View {
     let plan: OperationPlan
+    var applyTitle: String? = nil
     let onApply: () -> Void
     @Environment(\.dismiss) private var dismiss
     @ViewState private var confirmHighRisk = false
@@ -110,14 +111,21 @@ struct PlanPreview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(L("Prévia: \(plan.title)", "Preview: \(plan.title)")).font(.title2.bold())
-            Text(L("Nada foi alterado ainda. Revise o que será feito, o que já estava aplicado e o que foi bloqueado.",
-                   "Nothing has changed yet. Review what will be done, what was already applied and what was blocked."))
-                .foregroundStyle(.secondary)
+            Text(plan.title).font(.title2.bold())
+            Label(canApply
+                  ? L("Aguardando sua confirmação", "Waiting for your confirmation")
+                  : L("Nenhuma alteração disponível", "No changes available"),
+                  systemImage: canApply ? "checkmark.circle" : "exclamationmark.circle")
+                .font(.headline)
+                .foregroundStyle(canApply ? Color.primary : Color.secondary)
             HStack(spacing: 20) {
-                Metric(label: L("Será alterado", "Will change"), value: "\(plan.executable.count)")
-                Metric(label: L("Já aplicado", "Already applied"), value: "\(plan.skipped.count)")
-                Metric(label: L("Bloqueado", "Blocked"), value: "\(plan.blocked.count)")
+                Metric(label: L("Pode aplicar", "Can apply"), value: "\(plan.executable.count)")
+                if !plan.skipped.isEmpty {
+                    Metric(label: L("Já aplicado", "Already applied"), value: "\(plan.skipped.count)")
+                }
+                if !plan.blocked.isEmpty {
+                    Metric(label: L("Bloqueado", "Blocked"), value: "\(plan.blocked.count)")
+                }
             }
             List {
                 if !plan.executable.isEmpty {
@@ -134,7 +142,7 @@ struct PlanPreview: View {
                     Section(L("Bloqueado", "Blocked")) {
                         ForEach(plan.blocked) { step in
                             VStack(alignment: .leading) {
-                                Text(step.operation.subjectKey).font(.system(.caption, design: .monospaced))
+                                Text(describe(step.operation)).font(.callout.weight(.medium)).textSelection(.enabled)
                                 Text(step.explanation ?? "").font(.caption).foregroundStyle(.secondary)
                             }
                         }
@@ -148,7 +156,7 @@ struct PlanPreview: View {
                     }
                 }
             }
-            .frame(minHeight: 280)
+            .frame(height: CGFloat(min(350, max(100, 55 + plan.steps.count * 56))))
             HStack {
                 Text(applyHint)
                     .font(.caption).foregroundStyle(.secondary)
@@ -156,7 +164,7 @@ struct PlanPreview: View {
                 Button(canApply ? L("Cancelar", "Cancel") : L("Fechar", "Close")) {
                     dismiss()
                 }.keyboardShortcut(.cancelAction)
-                Button(canApply ? L("Aplicar (\(plan.executable.count))", "Apply (\(plan.executable.count))") : L("Aplicar", "Apply")) {
+                Button(applyTitle ?? (canApply ? L("Aplicar (\(plan.executable.count))", "Apply (\(plan.executable.count))") : L("Aplicar", "Apply"))) {
                     if (plan.highestRisk ?? .low) >= .high { confirmHighRisk = true } else { onApply(); dismiss() }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -164,13 +172,25 @@ struct PlanPreview: View {
             }
         }
         .padding(20)
-        .frame(minWidth: 680, minHeight: 520)
+        .frame(minWidth: 640)
         .confirmationDialog(L("Este plano inclui itens de risco alto.", "This plan includes high-risk items."),
                             isPresented: $confirmHighRisk) {
             Button(L("Aplicar mesmo assim", "Apply anyway"), role: .destructive) { onApply(); dismiss() }
         } message: {
             Text(L("Essas mudanças podem interromper recursos do macOS. Revise os itens elegíveis antes de confirmar. Você pode consultar e restaurar as mudanças em Histórico.",
                    "These changes may interrupt macOS features. Review the eligible changes before confirming. You can review and restore changes in History."))
+        }
+    }
+
+    private func describe(_ operation: SystemOperation) -> String {
+        switch operation {
+        case .disableService(let label, let domain), .enableService(let label, let domain):
+            let scope = domain == .system ? L("serviço do sistema", "system service") : L("serviço do usuário", "user service")
+            return "\(label) · \(scope)"
+        case .quarantineApplication(let path, _):
+            return L("Aplicativo: \((path as NSString).lastPathComponent)", "App: \((path as NSString).lastPathComponent)")
+        default:
+            return operation.subjectKey
         }
     }
 }

@@ -14,7 +14,7 @@ public enum AppIdentity {
     public static let repositoryURL = URL(string: "https://github.com/Anglersondev/MacVeyra")!
     public static let releasesURL = URL(string: "https://github.com/Anglersondev/MacVeyra/releases")!
     public static let version = "0.1.0"
-    public static let build = "1"
+    public static let build = "2"
 
     /// Prefixo usado em identificadores de perfis mobileconfig gerados pelo app.
     public static let profileIdentifierPrefix = "com.anglersondev.macveyra.profile"

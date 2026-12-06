@@ -140,6 +140,7 @@ private struct InstalledApp: Identifiable, Sendable {
     let url: URL
     let name: String
     let bundleID: String
+    let identity: ApplicationIdentity?
     var id: URL { url }
 
     static func inventory() -> [InstalledApp] {
@@ -157,7 +158,8 @@ private struct InstalledApp: Identifiable, Sendable {
             let name = bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
                 ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
                 ?? url.deletingPathExtension().lastPathComponent
-            return InstalledApp(url: url, name: name, bundleID: id)
+            return InstalledApp(url: url, name: name, bundleID: id,
+                                identity: QuarantineStore.applicationIdentity(at: url))
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
 
@@ -172,11 +174,14 @@ private struct InstalledApp: Identifiable, Sendable {
 }
 
 struct UninstallerView: View {
+    @EnvironmentObject private var model: AppModel
     @ViewState private var apps: [InstalledApp] = []
     @ViewState private var selectedID: URL?
     @ViewState private var search = ""
     @ViewState private var loading = true
     @ViewState private var refresh = 0
+    @ViewState private var planBox: PlanBox?
+    @ViewState private var planning = false
 
     private var filtered: [InstalledApp] {
         apps.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
@@ -197,14 +202,25 @@ struct UninstallerView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text(L("Revise apps instalados e arquivos associados por identificador antes de decidir o que remover.",
-                           "Review installed apps and files associated by bundle identifier before deciding what to remove."))
+                    Text(L("Mova um app elegível para a quarentena. Você pode recuperá-lo pelo Histórico.",
+                           "Move an eligible app to quarantine. You can restore it from History."))
                         .foregroundStyle(.secondary)
                     Button(L("Atualizar inventário", "Refresh inventory")) { refresh += 1 }.disabled(loading)
                     if let app = filtered.first(where: { $0.id == selectedID }) {
                         Card(title: app.name, symbol: "app") {
                             Text(app.bundleID).font(.caption.monospaced()).textSelection(.enabled)
                             Text(app.url.path).textSelection(.enabled)
+                            Button(L("Revisar desinstalação", "Review uninstall")) {
+                                guard let identity = app.identity else { return }
+                                planning = true
+                                Task {
+                                    let title = L("Desinstalar \(app.name)", "Uninstall \(app.name)")
+                                    planBox = PlanBox(plan: await model.planUninstall(path: app.url.path, identity: identity, title: title))
+                                    planning = false
+                                }
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(app.identity == nil || model.isBusy || planning)
                         }
                         Card(title: L("Arquivos para revisar", "Files to review"), symbol: "folder") {
                             let paths = app.associatedPaths
@@ -216,8 +232,8 @@ struct UninstallerView: View {
                             ForEach(paths, id: \.self) { url in
                                 Text(url.path).font(.caption.monospaced()).textSelection(.enabled)
                             }
-                            Text(L("A prévia pode incluir preferências e dados pessoais do aplicativo. Ela não move nem exclui arquivos.",
-                                   "The preview may include preferences and personal app data. It leaves files in place."))
+                            Text(L("Preferências, arquivos associados e dados do app permanecem no lugar.",
+                                   "Preferences, associated files and app data stay in place."))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     }
@@ -227,12 +243,20 @@ struct UninstallerView: View {
             .frame(minWidth: 300)
         }
         .searchable(text: $search, prompt: L("Buscar app", "Search apps"))
+        .sheet(item: $planBox) { box in
+            PlanPreview(plan: box.plan, applyTitle: L("Mover para quarentena", "Move to quarantine")) {
+                model.apply(box.plan)
+            }
+        }
+        .onChange(of: model.isBusy) { old, busy in
+            if old && !busy { refresh += 1 }
+        }
         .task(id: refresh) {
             loading = true
             let result = await Task.detached(priority: .utility) { InstalledApp.inventory() }.value
             guard !Task.isCancelled else { return }
             apps = result
-            if selectedID == nil { selectedID = result.first?.id }
+            if !result.contains(where: { $0.id == selectedID }) { selectedID = result.first?.id }
             loading = false
         }
     }
