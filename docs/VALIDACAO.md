@@ -20,6 +20,10 @@ No ensaio, o app usou uma pasta temporária para o diário. As operações de al
 
 A rodada anterior no Linux x86_64 passou 55 XCTest em uma cópia limitada a `MacVeyraCore`, com Swift 6.4.3 e Swift Crypto no lugar de CryptoKit. O pacote integral parou em CryptoKit naquela plataforma. O manifesto do aplicativo mantém as dependências originais.
 
+## Medição do processo
+
+Uma sonda externa com as mesmas leituras libproc registrou o processo do app Release a cada 5 s durante 60 s no M4 Pro. Foram 13 amostras de footprint, 12 intervalos de CPU e nenhuma amostra com a janela em primeiro plano. O pico foi de 104,99 MiB e a CPU média foi de 0,023% de um núcleo lógico. A observação do app ficou aguardando amostras com a janela inativa. O pico supera a meta experimental de 30–60 MB. A comparação controlada com a janela ativa e a carga prioritária segue pendente.
+
 ## Roteiro no Mac Apple Silicon
 
 Use Xcode 15.3 ou posterior e selecione o Xcode completo para executar XCTest.
