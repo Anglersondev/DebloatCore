@@ -124,18 +124,32 @@ struct PlanPreview: View {
                         }
                     }
                 }
+                if !plan.skipped.isEmpty {
+                    Section(L("Já aplicado", "Already applied")) {
+                        ForEach(plan.skipped) { step in
+                            Text(step.operation.subjectKey).font(.system(.caption, design: .monospaced))
+                        }
+                    }
+                }
             }
             .frame(minHeight: 280)
             HStack {
-                Text(L("Toda mudança fica registrada em Histórico e pode ser desfeita.",
-                       "Every change is recorded in History and can be undone.")).font(.caption).foregroundStyle(.secondary)
-                Spacer()
-                Button(L("Cancelar", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(L("Aplicar \(plan.executable.count) alterações", "Apply \(plan.executable.count) changes")) {
-                    if (plan.highestRisk ?? .low) >= .high { confirmHighRisk = true } else { onApply(); dismiss() }
+                if plan.executable.isEmpty {
+                    Text(L("Nenhuma alteração disponível. Confira os estados e motivos na lista.",
+                           "No changes are eligible. Check the states and reasons above."))
+                        .font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L("Fechar", "Close")) { dismiss() }.keyboardShortcut(.cancelAction)
+                } else {
+                    Text(L("Toda mudança fica registrada em Histórico e pode ser desfeita.",
+                           "Every change is recorded in History and can be undone.")).font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button(L("Cancelar", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                    Button(L("Aplicar alterações (\(plan.executable.count))", "Apply changes (\(plan.executable.count))")) {
+                        if (plan.highestRisk ?? .low) >= .high { confirmHighRisk = true } else { onApply(); dismiss() }
+                    }
+                    .keyboardShortcut(.defaultAction)
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(plan.executable.isEmpty)
             }
         }
         .padding(20)

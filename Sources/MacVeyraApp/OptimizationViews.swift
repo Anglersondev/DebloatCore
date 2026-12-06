@@ -20,6 +20,10 @@ struct DebloatView: View {
         }
     }
 
+    var visibleSelectionIDs: [String] {
+        filtered.filter { $0.risk != .critical }.map(\.id)
+    }
+
     func stateText(_ s: AppModel.ServiceState?) -> String {
         switch s {
         case .active: return L("Habilitado", "Enabled")
@@ -49,14 +53,22 @@ struct DebloatView: View {
                            "\(model.catalog.services.count) catalog services. Security, power, update and login services never appear here. With SIP on, items marked \"SIP\" are re-enabled by macOS and stay blocked."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
+                Text(L("Marque os serviços que deseja desativar e revise a seleção antes de aplicar.",
+                       "Check the services you want to disable, then review the selection before applying."))
+                    .font(.callout)
                 HStack {
                     Toggle(L("Somente habilitados", "Enabled only"), isOn: $onlyActive)
                     Spacer()
+                }
+                HStack {
                     Button(L("Selecionar visíveis", "Select visible")) {
-                        selected.formUnion(filtered.filter { $0.risk != .critical }.map(\.id))
+                        selected.formUnion(visibleSelectionIDs)
                     }
+                    .disabled(visibleSelectionIDs.isEmpty || planning)
                     Button(L("Limpar seleção", "Clear selection")) { selected.removeAll() }
-                    Button(L("Simular \(selected.count)", "Simulate \(selected.count)")) {
+                        .disabled(selected.isEmpty || planning)
+                    Spacer()
+                    Button(L("Revisar seleção (\(selected.count))", "Review selection (\(selected.count))")) {
                         let labels = model.catalog.services.filter { selected.contains($0.id) }.map(\.label)
                         planning = true
                         Task {
@@ -68,7 +80,20 @@ struct DebloatView: View {
                     .buttonStyle(.borderedProminent)
                     .disabled(selected.isEmpty || model.isBusy || planning)
                 }
-                Table(filtered, selection: $selected) {
+                Table(filtered) {
+                    TableColumn(L("Marcar", "Select")) { service in
+                        let label = L("Marcar \(service.label)", "Select \(service.label)")
+                        Toggle(label, isOn: Binding(
+                            get: { selected.contains(service.id) },
+                            set: { checked in
+                                if checked { selected.insert(service.id) } else { selected.remove(service.id) }
+                            }
+                        ))
+                        .labelsHidden()
+                        .toggleStyle(.checkbox)
+                        .accessibilityLabel(label)
+                        .disabled(service.risk == .critical || planning)
+                    }.width(44)
                     TableColumn(L("Serviço", "Service")) { s in
                         Text(s.shortName).help(s.label)
                     }
@@ -77,7 +102,10 @@ struct DebloatView: View {
                     }
                     TableColumn(L("Risco", "Risk")) { s in RiskBadge(risk: s.risk) }.width(80)
                     TableColumn("SIP") { s in
-                        if s.requiresSIPDisabled { Image(systemName: "lock.fill").help(L("O macOS reativa com o SIP ligado", "macOS re-enables it with SIP on")) }
+                        if s.requiresSIPDisabled {
+                            let hint = L("O macOS reativa com o SIP ligado", "macOS re-enables it with SIP on")
+                            Image(systemName: "lock.fill").help(hint).accessibilityLabel(hint)
+                        }
                     }.width(36)
                     TableColumn(L("Estado", "State")) { s in Text(stateText(model.serviceStates[s.label])) }.width(150)
                 }
