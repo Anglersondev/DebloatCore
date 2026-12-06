@@ -30,6 +30,14 @@ cp "$BIN/DebloatCoreApp" "$STAGED_APP/Contents/MacOS/DebloatCoreApp"
 cp "$BIN/debloatcore" "$STAGED_APP/Contents/Helpers/debloatcore"
 cp "$BIN/macveyra" "$STAGED_APP/Contents/Helpers/macveyra"
 cp -R "$BIN/DebloatCore_MacVeyraCore.bundle" "$STAGED_APP/Contents/Resources/"
+ICONSET="$STAGE/AppIcon.iconset"
+mkdir -p "$ICONSET"
+for SIZE in 16 32 128 256 512; do
+  sips -z "$SIZE" "$SIZE" Assets/AppIcon.png --out "$ICONSET/icon_${SIZE}x${SIZE}.png" >/dev/null
+  DOUBLE_SIZE=$((SIZE * 2))
+  sips -z "$DOUBLE_SIZE" "$DOUBLE_SIZE" Assets/AppIcon.png --out "$ICONSET/icon_${SIZE}x${SIZE}@2x.png" >/dev/null
+done
+iconutil -c icns "$ICONSET" -o "$STAGED_APP/Contents/Resources/AppIcon.icns"
 
 cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -38,6 +46,7 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 <dict>
   <key>CFBundleName</key><string>DebloatCore</string>
   <key>CFBundleDisplayName</key><string>DebloatCore</string>
+  <key>CFBundleIconFile</key><string>AppIcon.icns</string>
   <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
   <key>CFBundleExecutable</key><string>DebloatCoreApp</string>
   <key>CFBundlePackageType</key><string>APPL</string>
