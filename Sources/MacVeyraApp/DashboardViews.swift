@@ -89,8 +89,9 @@ struct RecommendationsList: View {
     var body: some View {
         Card(title: L("Recomendações", "Recommendations"), symbol: "lightbulb") {
             if model.recommendations.isEmpty {
-                Text(L("Nenhuma recomendação agora: as medições atuais não indicam problemas.",
-                       "No recommendations right now: current measurements show no issues."))
+                Text(model.sampled
+                     ? L("Nenhuma recomendação para os dados disponíveis.", "No recommendations for the available readings.")
+                     : L("Aguardando a primeira leitura do Mac…", "Waiting for the first readings from your Mac…"))
                     .foregroundStyle(.secondary)
             }
             ForEach(model.recommendations) { r in
@@ -122,6 +123,32 @@ struct RecommendationsList: View {
     }
 }
 
+struct DiagnosisView: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Leituras atuais", "Current readings"), symbol: "waveform.path.ecg") {
+                    let unavailable = model.sampled ? L("Indisponível", "Unavailable") : L("Lendo…", "Reading…")
+                    let disk = model.volumes.first(where: \.isRoot)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), alignment: .leading)], alignment: .leading) {
+                        Metric(label: L("Pressão de memória", "Memory pressure"),
+                               value: model.memory.map { MemoryPressureLevelText(raw: $0.pressure.rawValue).text } ?? unavailable)
+                        Metric(label: L("Swap em uso", "Swap used"),
+                               value: model.memory?.swapUsed.map { formatBytes($0) } ?? unavailable)
+                        Metric(label: L("Espaço disponível", "Available storage"),
+                               value: (disk?.availableForImportantUsage ?? disk?.available).map { formatBytes($0) } ?? unavailable)
+                    }
+                    Button(L("Atualizar leituras", "Refresh readings")) { model.refreshAll() }
+                }
+                RecommendationsList()
+            }
+            .padding(20)
+        }
+    }
+}
+
 /// Fluxo Analisar → Recomendar → Simular → Autorizar → Aplicar → Verificar (seção 24).
 struct OptimizeView: View {
     @EnvironmentObject var model: AppModel
@@ -132,27 +159,29 @@ struct OptimizeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text(L("O DebloatCore mede o Mac, sugere um perfil e mostra a prévia de cada alteração antes de aplicar. Nada é aplicado em silêncio.",
-                       "DebloatCore measures your Mac, suggests a profile and previews every change before applying. Nothing is applied silently."))
-                    .foregroundStyle(.secondary)
-                RecommendationsList()
                 Card(title: L("Perfil", "Profile"), symbol: "slider.horizontal.3") {
                     Picker(L("Perfil", "Profile"), selection: $selectedProfile) {
                         ForEach(model.profiles.filter { $0.id != "custom" }) { p in Text(p.name.localized).tag(p.id) }
+                        Text(L("Padrão do sistema", "System defaults")).tag("system-defaults")
                     }
-                    if let p = model.profiles.first(where: { $0.id == selectedProfile }) {
+                    if selectedProfile == "system-defaults" {
+                        Text(L("Restaure os ajustes registrados pelo DebloatCore ao estado anterior a cada alteração.",
+                               "Restore changes recorded by DebloatCore to the state before each change."))
+                            .font(.callout).foregroundStyle(.secondary)
+                        Button(L("Abrir Histórico e restauração", "Open History and restore")) { model.selection = .history }
+                            .buttonStyle(.borderedProminent)
+                    } else if let p = model.profiles.first(where: { $0.id == selectedProfile }) {
                         Text(p.summary.localized).font(.callout).foregroundStyle(.secondary)
-                    }
-                    Button(L("Analisar e simular", "Analyze and simulate")) {
-                        guard let p = model.profiles.first(where: { $0.id == selectedProfile }) else { return }
-                        planning = true
-                        Task {
-                            planBox = PlanBox(plan: await model.plan(for: p))
-                            planning = false
+                        Button(L("Simular perfil", "Simulate profile")) {
+                            planning = true
+                            Task {
+                                planBox = PlanBox(plan: await model.plan(for: p))
+                                planning = false
+                            }
                         }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(model.isBusy || planning)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(model.isBusy || planning)
                 }
             }
             .padding(20)

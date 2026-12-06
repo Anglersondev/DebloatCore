@@ -47,6 +47,10 @@ final class AppModel: ObservableObject {
 
     init(catalog: Catalog) {
         self.catalog = catalog
+        if let startPage = UserDefaults.standard.string(forKey: Preferences.startPage),
+           let page = Module.startPages.first(where: { $0.rawValue == startPage }) {
+            selection = page
+        }
         journal = try? TransactionJournal.defaultJournal()
         profiles = BuiltInProfiles.all(catalog) + Self.loadUserProfiles(catalog: catalog)
         reloadHistory()
@@ -277,6 +281,10 @@ final class AppModel: ObservableObject {
     // MARK: Perfis do usuário
 
     static var userProfilesURL: URL { AppIdentity.supportDirectory().appendingPathComponent("Profiles", isDirectory: true) }
+    var profileBackups: ProfileBackupStore {
+        ProfileBackupStore(directory: AppIdentity.supportDirectory().appendingPathComponent("ProfileBackups", isDirectory: true),
+                           catalog: catalog)
+    }
 
     static func loadUserProfiles(catalog: Catalog) -> [OptimizationProfile] {
         let v = ProfileValidator(catalog: catalog)
@@ -284,18 +292,26 @@ final class AppModel: ObservableObject {
         return files.filter { $0.pathExtension == "json" }.compactMap { try? v.importProfile(from: $0) }
     }
 
-    func save(_ profile: OptimizationProfile) throws {
+    func save(_ profile: OptimizationProfile, backupCurrent: Bool = false) throws {
         var p = profile
         guard !BuiltInProfiles.all(catalog).contains(where: { $0.id == p.id }) else { throw ProfileError.invalidID(p.id) }
         p.builtIn = false
         p.updatedAt = Date()
-        if let existing = profiles.first(where: { $0.id == p.id }) {
-            p.revision = existing.revision < Int.max ? existing.revision + 1 : existing.revision
-        }
         let v = ProfileValidator(catalog: catalog)
         try v.validate(p)
+        let destination = Self.userProfilesURL.appendingPathComponent("\(p.id).json")
+        if FileManager.default.fileExists(atPath: destination.path) {
+            let attributes = try destination.resourceValues(forKeys: [.isSymbolicLinkKey, .isRegularFileKey])
+            guard attributes.isSymbolicLink == false, attributes.isRegularFile == true else {
+                throw CocoaError(.fileReadInvalidFileName, userInfo: [NSURLErrorKey: destination])
+            }
+            let current = try v.importProfile(from: destination)
+            guard current.id == p.id else { throw ProfileError.invalidID(current.id) }
+            if backupCurrent { try profileBackups.save(current) }
+            p.revision = current.revision < Int.max ? current.revision + 1 : current.revision
+        }
         try FileManager.default.createDirectory(at: Self.userProfilesURL, withIntermediateDirectories: true)
-        try v.export(p).write(to: Self.userProfilesURL.appendingPathComponent("\(p.id).json"), options: .atomic)
+        try v.export(p).write(to: destination, options: .atomic)
         profiles = BuiltInProfiles.all(catalog) + Self.loadUserProfiles(catalog: catalog)
     }
 

@@ -11,18 +11,26 @@ struct ProfilesView: View {
     @ViewState private var compareWith: String = "safe"
     @ViewState private var message: String?
     @ViewState private var editing: OptimizationProfile?
+    @ViewState private var showBackups = false
 
     var selected: OptimizationProfile? { model.profiles.first { $0.id == selectedID } }
 
     var body: some View {
         HSplitView {
-            List(selection: $selectedID) {
-                Section(L("Perfis do DebloatCore", "DebloatCore profiles")) {
-                    ForEach(model.profiles.filter(\.builtIn)) { p in Text(p.name.localized).tag(p.id) }
+            VStack(alignment: .leading, spacing: 0) {
+                List(selection: $selectedID) {
+                    Section(L("Perfis do DebloatCore", "DebloatCore profiles")) {
+                        ForEach(model.profiles.filter(\.builtIn)) { p in Text(p.name.localized).tag(p.id) }
+                    }
+                    Section(L("Meus perfis", "My profiles")) {
+                        ForEach(model.profiles.filter { !$0.builtIn }) { p in Text(p.name.localized).tag(p.id) }
+                    }
                 }
-                Section(L("Meus perfis", "My profiles")) {
-                    ForEach(model.profiles.filter { !$0.builtIn }) { p in Text(p.name.localized).tag(p.id) }
+                Divider()
+                Button { showBackups = true } label: {
+                    Label(L("Backups…", "Backups…"), systemImage: "clock.arrow.circlepath")
                 }
+                .padding(12)
             }
             .frame(minWidth: 240, maxWidth: 300)
 
@@ -60,6 +68,14 @@ struct ProfilesView: View {
                                 Button(L("Editar", "Edit")) { editing = p }
                                 Button(L("Excluir", "Delete"), role: .destructive) { model.deleteUserProfile(p); selectedID = "balanced" }
                             }
+                        }
+                        HStack {
+                            Button(L("Fazer backup do perfil", "Back up profile")) {
+                                do {
+                                    try model.profileBackups.save(p)
+                                    message = L("Backup salvo neste Mac.", "Backup saved on this Mac.")
+                                } catch { message = error.localizedDescription }
+                            }
                             Button(L("Exportar…", "Export…")) { export(p) }
                             Button(L("Importar…", "Import…")) { importProfile() }
                         }
@@ -90,8 +106,18 @@ struct ProfilesView: View {
         }
         .sheet(item: $planBox) { box in PlanPreview(plan: box.plan) { model.apply(box.plan) } }
         .sheet(item: $editing) { p in
-            ProfileEditor(profile: p) { edited in
-                do { try model.save(edited); selectedID = edited.id; message = nil } catch { message = String(describing: error) }
+            let exists = model.profiles.contains { $0.id == p.id && !$0.builtIn }
+            ProfileEditor(profile: p, offersBackup: exists) { edited, backup in
+                try model.save(edited, backupCurrent: backup)
+                selectedID = edited.id
+                message = nil
+            }
+            .environmentObject(model)
+        }
+        .sheet(isPresented: $showBackups) {
+            ProfileBackupsView { profileID in
+                selectedID = profileID
+                message = L("Perfil restaurado a partir do backup.", "Profile restored from backup.")
             }
             .environmentObject(model)
         }
@@ -122,12 +148,110 @@ struct ProfilesView: View {
     }
 }
 
+struct ProfileBackupsView: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    @ViewState private var backups: [ProfileBackup] = []
+    @ViewState private var selectedID: UUID?
+    @ViewState private var unreadableCount = 0
+    @ViewState private var error: String?
+    @ViewState private var confirmation = false
+    let onRestore: (String) -> Void
+
+    private var selected: ProfileBackup? { backups.first { $0.id == selectedID } }
+    private var originalIsBuiltIn: Bool {
+        model.profiles.contains { $0.id == selected?.profile.id && $0.builtIn }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(L("Backups de perfis", "Profile backups")).font(.title2.bold())
+            Text(L("Volte a uma versão anterior do perfil ou salve essa versão como cópia. Para desfazer ajustes já aplicados ao Mac, use Histórico e restauração.",
+                   "Restore an earlier profile version or save it as a copy. Use History and restore to undo changes already applied to your Mac."))
+                .foregroundStyle(.secondary)
+            Button(L("Abrir Histórico e restauração", "Open History and restore")) {
+                dismiss()
+                model.selection = .history
+            }
+            .buttonStyle(.link)
+            if backups.isEmpty {
+                ContentUnavailableView(L("Nenhum backup disponível", "No backups available"),
+                                       systemImage: "clock.arrow.circlepath")
+                    .frame(maxWidth: .infinity, minHeight: 225)
+            } else {
+                List(backups, selection: $selectedID) { backup in
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(backup.profile.name.localized).font(.headline)
+                        HStack {
+                            Text(L("Revisão \(backup.profile.revision)", "Revision \(backup.profile.revision)"))
+                            Text(backup.savedAt, format: .dateTime.day().month().year().hour().minute().second())
+                        }
+                        .foregroundStyle(.secondary)
+                    }
+                    .tag(backup.id)
+                }
+                .frame(minHeight: 225)
+            }
+            if unreadableCount > 0 {
+                Text(L("Backups indisponíveis: \(unreadableCount)", "Unavailable backups: \(unreadableCount)"))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if let error { Text(error).font(.callout).foregroundStyle(.red) }
+            HStack {
+                Spacer()
+                Button(L("Fechar", "Close")) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(L("Restaurar como cópia", "Restore as copy")) {
+                    if let selected { restore(selected, asCopy: true) }
+                }.disabled(selected == nil)
+                Button(L("Restaurar versão…", "Restore version…")) { confirmation = true }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(selected == nil || originalIsBuiltIn)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 630, minHeight: 420)
+        .onAppear {
+            do {
+                let archive = try model.profileBackups.list()
+                backups = archive.backups
+                unreadableCount = archive.unreadableCount
+                selectedID = backups.first?.id
+            } catch { self.error = error.localizedDescription }
+        }
+        .confirmationDialog(L("Restaurar esta versão do perfil?", "Restore this profile version?"), isPresented: $confirmation) {
+            Button(L("Restaurar perfil", "Restore profile")) {
+                if let selected { restore(selected, asCopy: false) }
+            }
+        } message: {
+            Text(L("Se houver uma versão atual, ela será salva como backup antes da restauração.",
+                   "If a current version exists, DebloatCore backs it up before restoring."))
+        }
+    }
+
+    private func restore(_ backup: ProfileBackup, asCopy: Bool) {
+        var profile = backup.profile
+        if asCopy {
+            profile = profile.duplicate(newID: "perfil-\(UUID().uuidString.lowercased())",
+                                        name: LocalizedText(ptBR: "\(profile.name.ptBR) (restaurado)",
+                                                            en: "\(profile.name.en) (restored)"))
+        }
+        do {
+            try model.save(profile, backupCurrent: !asCopy)
+            onRestore(profile.id)
+            dismiss()
+        } catch { self.error = error.localizedDescription }
+    }
+}
+
 struct ProfileEditor: View {
     @EnvironmentObject var model: AppModel
     @ViewState var profile: OptimizationProfile
-    let onSave: (OptimizationProfile) -> Void
+    let offersBackup: Bool
+    let onSave: (OptimizationProfile, Bool) throws -> Void
     @Environment(\.dismiss) private var dismiss
     @ViewState private var search = ""
+    @ViewState private var keepBackup = UserDefaults.standard.object(forKey: Preferences.backupBeforeEditing) as? Bool ?? true
+    @ViewState private var saveError: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -161,6 +285,11 @@ struct ProfileEditor: View {
                 }
             }
             .frame(minHeight: 380)
+            if offersBackup {
+                Toggle(L("Fazer backup da versão atual ao salvar", "Back up the current version when saving"),
+                       isOn: $keepBackup)
+            }
+            if let saveError { Text(saveError).font(.callout).foregroundStyle(.red) }
             HStack {
                 Spacer()
                 Button(L("Cancelar", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
@@ -169,9 +298,10 @@ struct ProfileEditor: View {
                     profile.disabledServices = profile.disabledServices.filter {
                         (model.catalog.service(label: $0)?.risk ?? .critical) <= profile.maximumRisk
                     }
-                    profile.revision += 1
-                    onSave(profile)
-                    dismiss()
+                    do {
+                        try onSave(profile, offersBackup && keepBackup)
+                        dismiss()
+                    } catch { saveError = String(describing: error) }
                 }
                 .keyboardShortcut(.defaultAction)
             }
@@ -248,6 +378,11 @@ struct HistoryView: View {
                 ContentUnavailableView(L("Escolha uma transação", "Choose a transaction"), systemImage: "clock.arrow.circlepath")
             }
         }
+        .onAppear {
+            if selectedID == nil {
+                selectedID = model.transactions.first { $0.kind == .apply && !$0.restorableEntries.isEmpty }?.id
+            }
+        }
     }
 
     func stateText(_ s: TransactionState) -> String {
@@ -272,7 +407,8 @@ struct HistoryView: View {
 struct AboutView: View {
     var body: some View {
         VStack(spacing: 10) {
-            Image(systemName: "bolt.horizontal.circle.fill").font(.system(size: 64)).foregroundStyle(.tint)
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable().scaledToFit().frame(width: 88, height: 88)
                 .accessibilityHidden(true)
             Text(AppIdentity.name).font(.largeTitle.bold())
             Text(AppIdentity.subtitle).font(.title3)

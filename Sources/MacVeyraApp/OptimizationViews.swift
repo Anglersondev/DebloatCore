@@ -83,6 +83,8 @@ struct DebloatView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Label(sipWarning.title, systemImage: "exclamationmark.triangle.fill").font(.headline)
                         Text(sipWarning.detail).font(.callout)
+                        Link(L("Sobre o SIP na Apple", "About SIP at Apple"),
+                             destination: URL(string: "https://support.apple.com/102149")!)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(10)

@@ -10,6 +10,7 @@ func L(_ pt: String, _ en: String) -> String { LocalizedText(ptBR: pt, en: en).l
 struct MacVeyraApp: App {
     @ViewState private var launch: Result<AppModel, Error>
     @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.english
+    @AppStorage(Preferences.appearance) private var appearance = AppAppearance.system
 
     init() {
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.
@@ -26,6 +27,7 @@ struct MacVeyraApp: App {
                     .id(language)
                     .environment(\.locale, Locale(identifier: language.rawValue))
                     .environmentObject(model)
+                    .preferredColorScheme(appearance.colorScheme)
                     .frame(minWidth: 900, minHeight: 580)
             case .failure(let error):
                 ContentUnavailableView(L("Catálogo indisponível", "Catalog unavailable"), systemImage: "exclamationmark.triangle",
@@ -50,6 +52,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
          lab, history, updates, settings, about
 
     var id: String { rawValue }
+    static let startPages: [Module] = [.dashboard, .diagnosis, .optimize, .debloat, .profiles]
 
     var title: String {
         switch self {
@@ -113,19 +116,6 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    /// Módulos com implementação real nesta versão. Os demais mostram o estado
-    /// honesto de desenvolvimento em vez de telas decorativas.
-    var isImplemented: Bool {
-        switch self {
-        case .dashboard, .diagnosis, .optimize, .memory, .cpu, .debloat, .ai, .storage, .energy, .privacy,
-             .profiles, .mobileconfig, .history, .about, .graphics, .spotlight, .network, .health,
-             .background, .developer, .browsers, .benchmarks, .settings:
-            return true
-        default:
-            return false
-        }
-    }
-
     struct ModuleGroup: Identifiable {
         var id: String { title }
         var title: String
@@ -138,7 +128,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
             ModuleGroup(title: L("Desempenho", "Performance"), modules: [.memory, .cpu, .graphics, .energy, .network]),
             ModuleGroup(title: L("Otimização", "Optimization"), modules: [.debloat, .ai, .background, .developer, .browsers, .spotlight]),
             ModuleGroup(title: L("Manutenção", "Maintenance"), modules: [.storage, .uninstaller, .health, .privacy]),
-            ModuleGroup(title: L("Ferramentas", "Tools"), modules: [.profiles, .mobileconfig, .benchmarks, .lab, .history]),
+            ModuleGroup(title: L("Ferramentas", "Tools"), modules: [.profiles, .benchmarks, .lab, .history]),
             ModuleGroup(title: AppIdentity.name, modules: [.updates, .settings, .about]),
         ]
     }
@@ -155,7 +145,6 @@ struct RootView: View {
                     Section(group.title) {
                         ForEach(group.modules) { m in
                             Label(m.title, systemImage: m.symbol)
-                                .foregroundStyle(m.isImplemented ? .primary : .secondary)
                                 .tag(m)
                         }
                     }
@@ -202,7 +191,8 @@ struct ModuleView: View {
     var body: some View {
         switch module {
         case .dashboard: DashboardView()
-        case .diagnosis, .optimize: OptimizeView()
+        case .diagnosis: DiagnosisView()
+        case .optimize: OptimizeView()
         case .memory: MemoryView()
         case .cpu: CPUView()
         case .debloat: DebloatView()
@@ -212,6 +202,7 @@ struct ModuleView: View {
         case .developer: WorkloadView(kind: .developer)
         case .browsers: WorkloadView(kind: .browsers)
         case .storage: StorageView()
+        case .uninstaller: UninstallerView()
         case .spotlight: SpotlightView()
         case .energy: EnergyView()
         case .network: NetworkView()
@@ -219,37 +210,71 @@ struct ModuleView: View {
         case .health: SystemHealthView()
         case .profiles: ProfilesView()
         case .benchmarks: BenchmarkView()
+        case .lab: LabView()
         case .history: HistoryView()
-        case .settings: LanguageSettingsView()
+        case .updates: UpdatesView()
+        case .settings: AppSettingsView()
         case .about: AboutView()
-        default: PendingModuleView(module: module)
         }
     }
 }
 
-struct LanguageSettingsView: View {
+enum Preferences {
+    static let appearance = "appearance"
+    static let startPage = "startPage"
+    static let backupBeforeEditing = "backupBeforeEditing"
+}
+
+enum AppAppearance: String, CaseIterable {
+    case system, light, dark
+
+    var title: String {
+        switch self {
+        case .system: return L("Do sistema", "System")
+        case .light: return L("Clara", "Light")
+        case .dark: return L("Escura", "Dark")
+        }
+    }
+
+    var colorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+}
+
+struct AppSettingsView: View {
     @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.english
+    @AppStorage(Preferences.appearance) private var appearance = AppAppearance.system
+    @AppStorage(Preferences.startPage) private var startPage = Module.dashboard.rawValue
+    @AppStorage(Preferences.backupBeforeEditing) private var backupBeforeEditing = true
 
     var body: some View {
         Form {
-            Picker(L("Idioma do aplicativo", "App language"), selection: $language) {
-                ForEach(InterfaceLanguage.allCases, id: \.self) { option in
-                    Text(option.title).tag(option)
+            Section(L("Aplicativo", "Application")) {
+                Picker(L("Idioma", "App language"), selection: $language) {
+                    ForEach(InterfaceLanguage.allCases, id: \.self) { option in
+                        Text(option.title).tag(option)
+                    }
                 }
+                Picker(L("Aparência", "Appearance"), selection: $appearance) {
+                    ForEach(AppAppearance.allCases, id: \.self) { option in
+                        Text(option.title).tag(option)
+                    }
+                }
+                Picker(L("Tela inicial", "Start page"), selection: $startPage) {
+                    ForEach(Module.startPages) { page in
+                        Text(page.title).tag(page.rawValue)
+                    }
+                }
+            }
+            Section(L("Perfis", "Profiles")) {
+                Toggle(L("Sugerir backup ao editar um perfil", "Suggest a backup when editing a profile"),
+                       isOn: $backupBeforeEditing)
             }
         }
         .formStyle(.grouped)
-    }
-}
-
-struct PendingModuleView: View {
-    let module: Module
-    var body: some View {
-        ContentUnavailableView {
-            Label(module.title, systemImage: module.symbol)
-        } description: {
-            Text(L("Este módulo ainda está em desenvolvimento e não executa nenhuma ação nesta versão.",
-                   "This module is still in development and performs no actions in this version."))
-        }
     }
 }
