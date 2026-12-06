@@ -52,9 +52,17 @@ public struct Catalog: Sendable {
         // Dentro do .app o pacote fica em Contents/Resources; o acessor
         // `Bundle.module` do SwiftPM procura na raiz do .app, onde a assinatura
         // de código não permite arquivos. Por isso Resources vem primeiro.
-        if let url = Bundle.main.resourceURL?.appendingPathComponent(resourceBundleName),
-           let bundle = Bundle(url: url) {
-            return try load(from: bundle)
+        let executableDirectory = Bundle.main.executableURL?.deletingLastPathComponent()
+        let contents = executableDirectory?.deletingLastPathComponent()
+        let resourceDirectories = [Bundle.main.resourceURL, executableDirectory,
+                                   contents?.appendingPathComponent("Resources")].compactMap { $0 }
+        for directory in resourceDirectories {
+            if let bundle = Bundle(url: directory.appendingPathComponent(resourceBundleName)) {
+                return try load(from: bundle)
+            }
+        }
+        if contents?.lastPathComponent == "Contents", contents?.deletingLastPathComponent().pathExtension == "app" {
+            throw CatalogError.missingResource(resourceBundleName)
         }
         return try load(from: Bundle.module)
     }

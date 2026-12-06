@@ -10,6 +10,7 @@ struct DebloatView: View {
     @State private var selected = Set<String>()
     @State private var onlyActive = false
     @State private var planBox: PlanBox?
+    @State private var planning = false
 
     var filtered: [ServiceEntry] {
         model.catalog.services.filter { s in
@@ -21,8 +22,9 @@ struct DebloatView: View {
 
     func stateText(_ s: AppModel.ServiceState?) -> String {
         switch s {
-        case .active: return L("Ativo", "Active")
+        case .active: return L("Habilitado", "Enabled")
         case .disabled: return L("Desativado", "Disabled")
+        case .mixed: return L("Misto", "Mixed")
         case .absent: return L("Não existe neste macOS", "Not on this macOS")
         case .unknown: return L("Desconhecido", "Unknown")
         case nil: return "…"
@@ -48,7 +50,7 @@ struct DebloatView: View {
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 HStack {
-                    Toggle(L("Somente ativos", "Active only"), isOn: $onlyActive)
+                    Toggle(L("Somente habilitados", "Enabled only"), isOn: $onlyActive)
                     Spacer()
                     Button(L("Selecionar visíveis", "Select visible")) {
                         selected.formUnion(filtered.filter { $0.risk != .critical }.map(\.id))
@@ -56,11 +58,15 @@ struct DebloatView: View {
                     Button(L("Limpar seleção", "Clear selection")) { selected.removeAll() }
                     Button(L("Simular \(selected.count)", "Simulate \(selected.count)")) {
                         let labels = model.catalog.services.filter { selected.contains($0.id) }.map(\.label)
-                        planBox = PlanBox(plan: model.plan(disablingServices: labels,
-                                                           title: L("Desativar serviços selecionados", "Disable selected services")))
+                        planning = true
+                        Task {
+                            let title = L("Desativar serviços selecionados", "Disable selected services")
+                            planBox = PlanBox(plan: await model.plan(disablingServices: labels, title: title))
+                            planning = false
+                        }
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(selected.isEmpty || model.isBusy)
+                    .disabled(selected.isEmpty || model.isBusy || planning)
                 }
                 Table(filtered, selection: $selected) {
                     TableColumn(L("Serviço", "Service")) { s in
@@ -92,10 +98,16 @@ struct AIView: View {
     @State private var slug = "ai-off"
     @State private var blockDownloads = false
     @State private var output: MobileConfigOutput?
+    @State private var generatedRequest: MobileConfigRequest?
     @State private var error: String?
     @State private var showXML = false
 
     var builder: MobileConfigBuilder { MobileConfigBuilder(catalog: model.catalog, macOS: model.info.macOS) }
+    var request: MobileConfigRequest {
+        MobileConfigRequest(displayName: name, slug: slug, disabledAIFeatures: disabled,
+                            tweaks: tweaks, blockModelDownloads: blockDownloads)
+    }
+    var currentOutput: MobileConfigOutput? { generatedRequest == request ? output : nil }
 
     var body: some View {
         ScrollView {
@@ -105,7 +117,9 @@ struct AIView: View {
                     .foregroundStyle(.secondary)
                 Card(title: "Apple Intelligence", symbol: "sparkles") {
                     HStack {
-                        Button(L("Selecionar tudo", "Select all")) { disabled = Set(model.catalog.aiFeatures.map(\.id)) }
+                        Button(L("Selecionar tudo", "Select all")) {
+                            disabled = Set(model.catalog.aiFeatures.filter { $0.isAvailable(on: model.info.macOS) }.map(\.id))
+                        }
                         Button(L("Desmarcar tudo", "Deselect all")) { disabled.removeAll() }
                     }
                     ForEach(model.catalog.aiFeatures) { f in
@@ -144,17 +158,18 @@ struct AIView: View {
                     Text("\(AppIdentity.profileIdentifierPrefix).\(slug)").font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
                     HStack {
                         Button(L("Gerar e validar", "Build and validate")) { build() }.buttonStyle(.borderedProminent)
-                        Button(L("Salvar .mobileconfig…", "Save .mobileconfig…")) { save() }.disabled(output == nil)
-                        Toggle(L("Ver XML", "Show XML"), isOn: $showXML).disabled(output == nil)
+                        Button(L("Salvar .mobileconfig…", "Save .mobileconfig…")) { save() }.disabled(currentOutput == nil)
+                        Toggle(L("Ver XML", "Show XML"), isOn: $showXML).disabled(currentOutput == nil)
                     }
                     if let error { Text(error).foregroundStyle(.red) }
-                    if let o = output {
+                    if let o = currentOutput {
                         let issues = MobileConfigValidator.validate(o.data)
                         Text(issues.isEmpty ? L("Perfil válido.", "Profile is valid.") : issues.map(\.description).joined(separator: "\n"))
                             .font(.caption).foregroundStyle(issues.contains { $0.severity == .error } ? .red : .secondary)
                         Text(L("Restrições: \(o.restrictions.count) · Domínios de preferências forçadas: \(o.forcedPreferences.count)",
                                "Restrictions: \(o.restrictions.count) · Forced preference domains: \(o.forcedPreferences.count)")).font(.caption)
                         ForEach(o.summary, id: \.self) { Text("• \($0)").font(.caption) }
+                        ForEach(o.warnings, id: \.self) { Text($0).font(.caption).foregroundStyle(.secondary) }
                         if showXML {
                             ScrollView { Text(o.xml).font(.system(size: 11, design: .monospaced)).textSelection(.enabled) }
                                 .frame(height: 260)
@@ -178,8 +193,15 @@ struct AIView: View {
     func build() {
         error = nil
         do {
-            output = try builder.build(MobileConfigRequest(displayName: name, slug: slug, disabledAIFeatures: disabled,
-                                                           tweaks: tweaks, blockModelDownloads: blockDownloads))
+            let result = try builder.build(request)
+            let errors = MobileConfigValidator.validate(result.data).filter { $0.severity == .error }
+            guard errors.isEmpty else {
+                output = nil
+                error = errors.map(\.description).joined(separator: "\n")
+                return
+            }
+            output = result
+            generatedRequest = request
         } catch {
             output = nil
             self.error = String(describing: error)
@@ -187,7 +209,7 @@ struct AIView: View {
     }
 
     func save() {
-        guard let o = output else { return }
+        guard let o = currentOutput else { return }
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "\(slug).mobileconfig"
         panel.allowedContentTypes = [UTType(filenameExtension: "mobileconfig") ?? .xml]

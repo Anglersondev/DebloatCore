@@ -25,10 +25,11 @@ public enum LaunchdProbe {
                 guard let files = try? FileManager.default.contentsOfDirectory(atPath: dir) else { continue }
                 for f in files where f.hasSuffix(".plist") {
                     let path = (dir as NSString).appendingPathComponent(f)
-                    if let d = NSDictionary(contentsOfFile: path), let label = d["Label"] as? String {
+                    let url = URL(fileURLWithPath: path)
+                    if let data = try? Data(contentsOf: url),
+                       let d = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any],
+                       let label = d["Label"] as? String, OperationValidator.isValidLabel(label) {
                         out.insert(label)
-                    } else {
-                        out.insert((f as NSString).deletingPathExtension)
                     }
                 }
             }
@@ -41,7 +42,8 @@ public enum LaunchdProbe {
     /// Saída de `launchctl print-disabled <domínio>`: rótulo → desativado.
     public static func disabledMap(domain: LaunchdDomainKind) -> [String: Bool]? {
         let d = domain.launchctlDomain(uid: getuid())
-        guard let out = try? ProcessRunner.run("/bin/launchctl", ["print-disabled", d]), out.status == 0 else { return nil }
+        guard let out = try? ProcessRunner.run("/bin/launchctl", ["print-disabled", d]), out.status == 0,
+              out.stdout.contains("disabled services = {") else { return nil }
         return parseDisabled(out.stdout)
     }
 

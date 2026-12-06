@@ -5,7 +5,7 @@ public struct VolumeInfo: Sendable, Codable, Identifiable {
     public var path: String
     public var name: String
     public var total: Int64
-    public var available: Int64
+    public var available: Int64?
     /// Espaço disponível considerando o que o macOS pode liberar (caches purgáveis).
     public var availableForImportantUsage: Int64?
     public var isInternal: Bool
@@ -22,7 +22,7 @@ public enum StorageProbe {
         return urls.compactMap { url in
             guard let v = try? url.resourceValues(forKeys: Set(keys)), let total = v.volumeTotalCapacity else { return nil }
             return VolumeInfo(path: url.path, name: v.volumeName ?? url.lastPathComponent, total: Int64(total),
-                              available: Int64(v.volumeAvailableCapacity ?? 0),
+                              available: v.volumeAvailableCapacity.map { Int64($0) },
                               availableForImportantUsage: v.volumeAvailableCapacityForImportantUsage,
                               isInternal: v.volumeIsInternal ?? false, isRoot: v.volumeIsRootFileSystem ?? false,
                               fileSystem: v.volumeLocalizedFormatDescription)
@@ -30,8 +30,8 @@ public enum StorageProbe {
     }
 
     /// Snapshots locais do APFS (somente leitura, via `tmutil`).
-    public static func localSnapshots() -> [String] {
-        guard let out = try? ProcessRunner.run("/usr/bin/tmutil", ["listlocalsnapshots", "/"]) else { return [] }
+    public static func localSnapshots() -> [String]? {
+        guard let out = try? ProcessRunner.run("/usr/bin/tmutil", ["listlocalsnapshots", "/"]), out.status == 0 else { return nil }
         return out.stdout.split(separator: "\n").map(String.init).filter { $0.contains("com.apple") }
     }
 }

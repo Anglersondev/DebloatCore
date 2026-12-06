@@ -86,7 +86,7 @@ public enum SystemOperation: Codable, Hashable, Sendable {
         switch self {
         case .disableService(let l, let d):
             let dom = d == .system ? "system" : "gui/$UID"
-            return "launchctl disable \(dom)/\(l) && launchctl bootout \(dom)/\(l)"
+            return "launchctl disable \(dom)/\(l)"
         case .enableService(let l, let d):
             let dom = d == .system ? "system" : "gui/$UID"
             return "launchctl enable \(dom)/\(l)"

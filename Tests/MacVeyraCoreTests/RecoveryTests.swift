@@ -107,8 +107,8 @@ final class RecoveryTests: XCTestCase {
         XCTAssertTrue(reasons.contains(.requiresSIPDisabled))
         XCTAssertTrue(reasons.contains(.requiresPrivilege))
         XCTAssertTrue(reasons.contains(.serviceMissing))
-        XCTAssertTrue(reasons.contains { if case .conflict = $0 { return true } else { return false } })
-        XCTAssertEqual(plan.executable.count, 1)
+        XCTAssertEqual(reasons.filter { if case .conflict = $0 { return true } else { return false } }.count, 2)
+        XCTAssertTrue(plan.executable.isEmpty)
     }
 
     func testUnvalidatedMacOSBlocksHighRisk() {
@@ -135,6 +135,70 @@ final class RecoveryTests: XCTestCase {
         XCTAssertEqual(report.transaction.state, .rolledBack)
         XCTAssertEqual(try b.readPreference(showRecents), .bool(true))
         XCTAssertTrue(journal.incompleteTransactions().isEmpty)
+    }
+
+    func testStalePreviewDoesNotWriteOrRestoreAnUnrelatedValue() throws {
+        let b = makeBackend()
+        let op = SystemOperation.setPreference(showRecents, .bool(false))
+        let plan = planner(b).plan(title: "prévia", requests: [(op, .low, nil)], backend: b)
+        _ = try b.perform(.setPreference(showRecents, .string("mudou após a prévia")))
+        let report = try OperationExecutor(backend: b, journal: journal, validator: validator).apply(plan)
+        XCTAssertEqual(report.failed.count, 1)
+        XCTAssertEqual(b.performed.count, 1)
+        XCTAssertEqual(try b.readPreference(showRecents), .string("mudou após a prévia"))
+    }
+
+    func testRestorePreservesAnEditMadeAfterApply() throws {
+        let b = makeBackend()
+        let op = SystemOperation.setPreference(showRecents, .bool(false))
+        let plan = planner(b).plan(title: "prévia", requests: [(op, .low, nil)], backend: b)
+        let exec = OperationExecutor(backend: b, journal: journal, validator: validator)
+        let first = try exec.apply(plan)
+        _ = try b.perform(.setPreference(showRecents, .string("edição externa")))
+        let restored = try exec.restore(transactionID: first.transaction.id)
+        XCTAssertEqual(restored.failed.count, 1)
+        XCTAssertEqual(try b.readPreference(showRecents), .string("edição externa"))
+        XCTAssertEqual(try journal.load(first.transaction.id).restorableEntries.count, 1)
+    }
+
+    func testInterruptedQuarantineHasAnIDBeforeMoving() throws {
+        let b = makeBackend()
+        let path = "/Users/tester/Library/Caches/com.example"
+        var tx = ChangeTransaction(kind: .apply, title: "quarentena interrompida")
+        var entry = JournalEntry(operation: .quarantine(path: path), prior: .file(existed: true))
+        entry.quarantineEntryID = entry.id.uuidString
+        entry.attempted = true
+        tx.entries = [entry]
+        try journal.save(tx)
+        _ = try b.perform(entry.operation, quarantineEntryID: entry.quarantineEntryID)
+        let report = try OperationExecutor(backend: b, journal: journal, validator: validator).recoverInterrupted(tx.id)
+        XCTAssertTrue(report.rolledBack)
+        XCTAssertTrue(b.fileExists(atPath: path))
+        XCTAssertTrue(b.quarantine.isEmpty)
+    }
+
+    func testIncompleteRollbackRemainsInRecoveryQueue() throws {
+        let b = makeBackend()
+        var tx = ChangeTransaction(kind: .apply, title: "transação interrompida")
+        let op = SystemOperation.setPreference(showRecents, .bool(false))
+        _ = try b.perform(op)
+        tx.entries = [JournalEntry(operation: op, prior: .preference(.bool(true)), status: .verified)]
+        try journal.save(tx)
+        b.failingSubjects = [op.subjectKey]
+        let executor = OperationExecutor(backend: b, journal: journal, validator: validator)
+        let first = try executor.recoverInterrupted(tx.id)
+        XCTAssertEqual(first.transaction.state, .recoveryNeeded)
+        XCTAssertEqual(journal.incompleteTransactions().map(\.id), [tx.id])
+        b.failingSubjects.removeAll()
+        XCTAssertTrue(try executor.recoverInterrupted(tx.id).rolledBack)
+    }
+
+    func testSecondJournalCannotMutateWhileTheFirstHoldsTheLock() throws {
+        let second = try TransactionJournal(directory: dir)
+        try journal.withExclusiveOperation {
+            XCTAssertThrowsError(try second.withExclusiveOperation { XCTFail("segundo escritor aceito") })
+        }
+        XCTAssertNoThrow(try second.withExclusiveOperation {})
     }
 
     func testCorruptJournalFileIsReportedNotFatal() throws {

@@ -7,7 +7,7 @@ import MacVeyraSystem
 
 let args = Array(CommandLine.arguments.dropFirst())
 
-func gb(_ b: UInt64) -> String { String(format: "%.2f GB", Double(b) / 1_073_741_824) }
+func gb(_ b: UInt64?) -> String { b.map { String(format: "%.2f GiB", Double($0) / 1_073_741_824) } ?? "indisponível" }
 func fail(_ m: String) -> Never { FileHandle.standardError.write(Data("erro: \(m)\n".utf8)); exit(1) }
 
 func usage() {
@@ -68,7 +68,7 @@ case "memory":
     print("Swap \(gb(m.swapUsed)) de \(gb(m.swapTotal)) · swapouts \(m.swapouts) · pageouts \(m.pageouts)")
     if let r = m.compressionRatio { print(String(format: "Taxa de compressão %.1fx", r)) }
 case "top":
-    let n = args.count > 1 ? Int(args[1]) ?? 15 : 15
+    guard let n = args.count > 1 ? Int(args[1]) : 15, n > 0 else { fail("informe uma quantidade positiva") }
     for g in ProcessAnalysis(processes: ProcessProbe.snapshot()).groups.prefix(n) {
         let size = gb(g.footprint)
         print(String(repeating: " ", count: max(0, 10 - size.count)) + size + "  \(g.processes.count) proc  \(g.name)")
@@ -78,15 +78,18 @@ case "security":
     print("SIP: \(s.sip.rawValue) · FileVault: \(s.fileVault.rawValue) · Gatekeeper: \(s.gatekeeper.rawValue)")
 case "recommend":
     let m = MemoryProbe.snapshot()
-    let groups = ProcessAnalysis(processes: ProcessProbe.snapshot()).groups
+    let processes = ProcessProbe.snapshot()
+    let groups = ProcessAnalysis(processes: processes).groups
     let sec = SecurityProbe.read()
-    var d = DiagnosticInput(physicalMemory: ProcessInfo.processInfo.physicalMemory,
-                            topApps: groups.prefix(10).map { .init(name: $0.name, footprintBytes: $0.footprint, processCount: $0.processes.count) })
+    let topApps: [DiagnosticInput.AppUsage] = groups.prefix(10).compactMap { group in
+        group.footprint.map { .init(name: group.name, footprintBytes: $0, processCount: group.processes.count) }
+    }
+    var d = DiagnosticInput(physicalMemory: ProcessInfo.processInfo.physicalMemory, topApps: topApps)
     d.memoryPressure = m?.pressure.rawValue
     d.swapUsed = m?.swapUsed
     d.sipEnabled = sec.sip == .unknown ? nil : sec.sip == .enabled
     d.fileVaultEnabled = sec.fileVault == .unknown ? nil : sec.fileVault == .enabled
-    d.windowServerFootprint = groups.first { $0.name == "WindowServer" }?.footprint
+    d.windowServerFootprint = GraphicsProbe.windowServer(in: processes)?.footprintBytes
     let r = RecommendationEngine.evaluate(d)
     if r.isEmpty { print("Nenhuma recomendação: as medições atuais não indicam problemas.") }
     for x in r { print("• \(x.title.localized)\n  \(x.detail.localized)") }
@@ -97,8 +100,11 @@ case "catalog":
         let domains = backend.serviceDomains(label: s.label)
         let state: String
         if domains.isEmpty { state = "ausente" } else {
-            let disabled = domains.compactMap { try? backend.isServiceDisabled(label: s.label, domain: $0) }
-            state = disabled.contains(true) ? "desativado" : "ativo"
+            let disabled = domains.map { try? backend.isServiceDisabled(label: s.label, domain: $0) }
+            if disabled.contains(nil) { state = "desconhecido" }
+            else if disabled.allSatisfy({ $0 == true }) { state = "desativado" }
+            else if disabled.allSatisfy({ $0 == false }) { state = "habilitado" }
+            else { state = "misto" }
         }
         print("\(s.label)  [\(s.category), \(s.risk.rawValue)\(s.requiresSIPDisabled ? ", SIP" : "")]  \(state)")
     }
@@ -110,8 +116,7 @@ case "plan", "apply":
     guard args.count > 1 else { fail("informe o perfil") }
     let p = profile(args[1])
     let (backend, planner) = backendAndPlanner()
-    let plan = planner.plan(title: p.name.localized, profileID: p.id,
-                            requests: ProfileCompiler(catalog: catalog).operations(for: p, backend: backend), backend: backend)
+    let plan = ProfileCompiler(catalog: catalog).plan(for: p, with: planner, backend: backend)
     printPlan(plan)
     if let mc = ProfileCompiler(catalog: catalog).mobileConfigRequest(for: p) {
         print("  Perfil de configuração: \(mc.disabledAIFeatures.count) recursos de IA e \(mc.tweaks.count) ajustes (exporte com `macveyra mobileconfig \(p.id) arquivo.mobileconfig`)")
@@ -123,6 +128,7 @@ case "plan", "apply":
             let exec = OperationExecutor(backend: backend, journal: try TransactionJournal.defaultJournal(), validator: planner.validator)
             let r = try exec.apply(plan)
             print("Transação \(r.transaction.id.uuidString): \(r.verified) verificadas, \(r.failed.count) falhas, estado \(r.transaction.state.rawValue)")
+            if r.transaction.state != .committed { exit(1) }
         } catch { fail("\(error)") }
     }
 case "history":
@@ -139,6 +145,7 @@ case "restore":
         let r = try OperationExecutor(backend: backend, journal: try TransactionJournal.defaultJournal(), validator: planner.validator)
             .restore(transactionID: id)
         print("Restauração: \(r.verified) itens verificados, \(r.failed.count) falhas")
+        if r.transaction.state != .committed { exit(1) }
     } catch { fail("\(error)") }
 case "mobileconfig":
     guard args.count > 2 else { fail("uso: macveyra mobileconfig <perfil> <arquivo>") }
@@ -151,6 +158,7 @@ case "mobileconfig":
         try out.data.write(to: URL(fileURLWithPath: args[2]))
         print("Gerado: \(args[2])")
         out.summary.forEach { print("  - \($0)") }
+        out.warnings.forEach { print("  ! \($0)") }
         print(MobileConfigBuilder.installInstructions.localized)
     } catch { fail("\(error)") }
 default:

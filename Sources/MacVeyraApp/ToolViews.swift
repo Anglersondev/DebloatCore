@@ -7,6 +7,7 @@ struct ProfilesView: View {
     @EnvironmentObject var model: AppModel
     @State private var selectedID: String? = "balanced"
     @State private var planBox: PlanBox?
+    @State private var planning = false
     @State private var compareWith: String = "safe"
     @State private var message: String?
     @State private var editing: OptimizationProfile?
@@ -43,10 +44,16 @@ struct ProfilesView: View {
                             }
                         }
                         HStack {
-                            Button(L("Simular", "Simulate")) { planBox = PlanBox(plan: model.plan(for: p)) }
-                                .buttonStyle(.borderedProminent).disabled(model.isBusy)
+                            Button(L("Simular", "Simulate")) {
+                                planning = true
+                                Task {
+                                    planBox = PlanBox(plan: await model.plan(for: p))
+                                    planning = false
+                                }
+                            }
+                            .buttonStyle(.borderedProminent).disabled(model.isBusy || planning)
                             Button(L("Duplicar e editar", "Duplicate and edit")) {
-                                editing = p.duplicate(newID: "perfil-\(Int(Date().timeIntervalSince1970))",
+                                editing = p.duplicate(newID: "perfil-\(UUID().uuidString.lowercased())",
                                                       name: LocalizedText(ptBR: "\(p.name.ptBR) (cópia)", en: "\(p.name.en) (copy)"))
                             }
                             if !p.builtIn {
@@ -104,7 +111,10 @@ struct ProfilesView: View {
         panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
-            let p = try ProfileValidator(catalog: model.catalog).importProfile(Data(contentsOf: url))
+            var p = try ProfileValidator(catalog: model.catalog).importProfile(from: url)
+            if model.profiles.contains(where: { $0.id == p.id }) {
+                p = p.duplicate(newID: "perfil-\(UUID().uuidString.lowercased())", name: p.name)
+            }
             try model.save(p)
             selectedID = p.id
             message = L("Importado e validado.", "Imported and validated.")
@@ -219,8 +229,13 @@ struct HistoryView: View {
                         }
                     }
                     HStack {
-                        Button(L("Restaurar esta transação", "Restore this transaction")) { confirmRestore = true }
-                            .disabled(t.restorableEntries.isEmpty || t.kind == .restore || model.isBusy)
+                        if t.state == .open || t.state == .recoveryNeeded {
+                            Button(L("Revisar recuperação", "Review recovery")) { model.showInterruptedAlert = true }
+                                .disabled(model.isBusy)
+                        } else {
+                            Button(L("Restaurar esta transação", "Restore this transaction")) { confirmRestore = true }
+                                .disabled(t.restorableEntries.isEmpty || t.kind == .restore || model.isBusy)
+                        }
                         Button(L("Exportar relatório…", "Export report…")) { exportReport() }
                     }
                 }
@@ -241,6 +256,7 @@ struct HistoryView: View {
         case .committed: return L("concluída", "completed")
         case .failed: return L("com falhas", "with failures")
         case .rolledBack: return L("desfeita", "rolled back")
+        case .recoveryNeeded: return L("recuperação pendente", "recovery pending")
         }
     }
 

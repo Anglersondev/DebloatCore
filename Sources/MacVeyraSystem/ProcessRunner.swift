@@ -1,8 +1,7 @@
 import Foundation
+import MacVeyraCore
 
-/// Executa ferramentas do sistema com argumentos separados (sem shell),
-/// caminho absoluto e tempo limite. Usado só para leituras e para ações do
-/// domínio do usuário; nada aqui roda como root.
+/// Executa ferramentas do sistema com argumentos separados, sem shell.
 public enum ProcessRunner {
     public struct Output: Sendable {
         public var status: Int32
@@ -11,41 +10,55 @@ public enum ProcessRunner {
     }
 
     public static let allowedExecutables: Set<String> = [
-        "/bin/launchctl", "/usr/bin/csrutil", "/usr/bin/fdesetup", "/usr/sbin/spctl", "/usr/bin/pmset",
-        "/usr/bin/killall", "/usr/bin/profiles", "/usr/bin/mdutil", "/usr/sbin/system_profiler", "/usr/bin/tmutil",
+        "/bin/launchctl", "/usr/bin/csrutil", "/usr/bin/fdesetup", "/usr/sbin/spctl",
+        "/usr/bin/pmset", "/usr/bin/mdutil", "/usr/bin/tmutil",
     ]
 
     public static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval = 10) throws -> Output {
         guard allowedExecutables.contains(executable) else {
-            throw NSError(domain: "MacVeyra.ProcessRunner", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: "executável não permitido: \(executable)"])
+            throw BackendError.unsupported("executável não permitido: \(executable)")
         }
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: executable)
-        p.arguments = arguments
-        p.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "C"]
-        let out = Pipe(), err = Pipe()
-        p.standardOutput = out
-        p.standardError = err
-        p.standardInput = FileHandle.nullDevice
+        guard timeout.isFinite, timeout > 0 else { throw BackendError.timedOut(executable) }
+
+        let fileManager = FileManager.default
+        let directory = fileManager.temporaryDirectory.appendingPathComponent("MacVeyra-\(UUID())", isDirectory: true)
+        try fileManager.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fileManager.removeItem(at: directory) }
+
+        let out = directory.appendingPathComponent("stdout")
+        let err = directory.appendingPathComponent("stderr")
+        try Data().write(to: out)
+        try Data().write(to: err)
+        // Arquivos evitam bloqueio no pipe quando um filho perde ou herda o descritor de saída.
+        let stdout = try FileHandle(forWritingTo: out)
+        defer { try? stdout.close() }
+        let stderr = try FileHandle(forWritingTo: err)
+        defer { try? stderr.close() }
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: executable)
+        process.arguments = arguments
+        process.environment = ["PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LC_ALL": "C"]
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = stdout
+        process.standardError = stderr
         let done = DispatchSemaphore(value: 0)
-        p.terminationHandler = { _ in done.signal() }
-        try p.run()
-        // Lê em paralelo para não travar quando a saída enche o buffer do pipe.
-        var outData = Data(), errData = Data()
-        let group = DispatchGroup()
-        group.enter()
-        DispatchQueue.global().async { outData = out.fileHandleForReading.readDataToEndOfFile(); group.leave() }
-        group.enter()
-        DispatchQueue.global().async { errData = err.fileHandleForReading.readDataToEndOfFile(); group.leave() }
+        process.terminationHandler = { _ in done.signal() }
+        try process.run()
+
         if done.wait(timeout: .now() + timeout) == .timedOut {
-            p.terminate()
-            _ = done.wait(timeout: .now() + 2)
-            throw NSError(domain: "MacVeyra.ProcessRunner", code: 2,
-                          userInfo: [NSLocalizedDescriptionKey: "tempo esgotado: \(executable)"])
+            if process.isRunning { process.terminate() }
+            throw BackendError.timedOut(executable)
         }
-        group.wait()
-        return Output(status: p.terminationStatus, stdout: String(decoding: outData, as: UTF8.self),
-                      stderr: String(decoding: errData, as: UTF8.self))
+        return Output(status: process.terminationStatus, stdout: try read(out), stderr: try read(err))
+    }
+
+    private static func read(_ url: URL) throws -> String {
+        let maximumOutput = 512 * 1024
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        let result = try handle.read(upToCount: maximumOutput + 1) ?? Data()
+        guard result.count <= maximumOutput else { throw BackendError.commandFailed("saída maior que o limite de leitura") }
+        return String(decoding: result, as: UTF8.self)
     }
 }

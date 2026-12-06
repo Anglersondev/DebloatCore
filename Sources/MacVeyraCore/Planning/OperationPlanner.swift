@@ -13,6 +13,7 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
     case invalid(String)
     case protectedService
     case serviceMissing
+    case stateUnavailable
     case requiresSIPDisabled
     case requiresPrivilege
     case incompatible(String)
@@ -23,6 +24,7 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
         case .invalid(let m): return "Parâmetros inválidos: \(m)"
         case .protectedService: return "Serviço essencial protegido pelo MacVeyra."
         case .serviceMissing: return "Serviço não existe nesta versão do macOS."
+        case .stateUnavailable: return "O estado atual não pôde ser confirmado com segurança."
         case .requiresSIPDisabled: return "Com a Proteção da Integridade do Sistema ligada, o macOS reativa este serviço. O MacVeyra não desliga o SIP."
         case .requiresPrivilege: return "Exige o componente administrativo, que ainda não está instalado."
         case .incompatible(let m): return "Incompatível: \(m)"
@@ -32,7 +34,7 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
 }
 
 public struct PlannedStep: Hashable, Sendable, Identifiable {
-    public var id: String { "\(operation.subjectKey)#\(disposition)" }
+    public var id: String { "\(operation.subjectKey)#\(operation.hashValue)#\(disposition)" }
     public var operation: SystemOperation
     public var prior: PriorState
     public var disposition: StepDisposition
@@ -61,7 +63,7 @@ public struct SystemContext: Sendable {
     /// Builds ainda não validadas desabilitam operações arriscadas (seção 28).
     public var validatedMajorVersions: Set<Int>
 
-    public init(macOS: MacOSVersion = .current, sipEnabled: Bool?, validatedMajorVersions: Set<Int> = [15, 26, 27]) {
+    public init(macOS: MacOSVersion = .current, sipEnabled: Bool?, validatedMajorVersions: Set<Int> = []) {
         self.macOS = macOS
         self.sipEnabled = sipEnabled
         self.validatedMajorVersions = validatedMajorVersions
@@ -82,21 +84,21 @@ public struct OperationPlanner: Sendable {
 
     public func plan(title: String, profileID: String? = nil,
                      requests: [(operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?)],
+                     blockedOperations: [SystemOperation: BlockReason] = [:],
                      backend: SystemBackend) -> OperationPlan {
         var steps: [PlannedStep] = []
-        var seen: [String: SystemOperation] = [:]
-        for req in requests {
-            let op = req.operation
-            if let previous = seen[op.subjectKey] {
-                if previous != op {
-                    steps.append(PlannedStep(operation: op, prior: .none,
-                                             disposition: .blocked(.conflict("outra mudança no mesmo item: \(previous.displayCommand)")),
-                                             risk: req.risk, explanation: nil))
-                }
-                continue
+        let operations = requests.map { (try? validator.validatedOperation($0.operation)) ?? $0.operation }
+        let bySubject = Dictionary(grouping: operations, by: \.subjectKey)
+        var seen = Set<SystemOperation>()
+        for (req, op) in zip(requests, operations) where seen.insert(op).inserted {
+            let conflicts = Set(bySubject[op.subjectKey] ?? []).count > 1
+            let block = conflicts ? BlockReason.conflict("o plano pede mudanças incompatíveis para este item") : blockedOperations[req.operation]
+            if let block {
+                steps.append(PlannedStep(operation: op, prior: .none, disposition: .blocked(block),
+                                         risk: req.risk, explanation: block.description))
+            } else {
+                steps.append(planStep(op, risk: req.risk, service: req.service, backend: backend))
             }
-            seen[op.subjectKey] = op
-            steps.append(planStep(op, risk: req.risk, service: req.service, backend: backend))
         }
         return OperationPlan(title: title, profileID: profileID, steps: steps)
     }
@@ -115,6 +117,7 @@ public struct OperationPlanner: Sendable {
         if let s = service, let min = s.minimumMacOS, context.macOS.major < min {
             return blocked(.incompatible("requer macOS \(min) ou posterior"))
         }
+        if case .disableService = op, risk == .critical { return blocked(.protectedService) }
         if !context.isValidatedRelease && risk >= .high {
             return blocked(.incompatible("macOS \(context.macOS) ainda não validado para ajustes de risco alto"))
         }
@@ -128,6 +131,7 @@ public struct OperationPlanner: Sendable {
             if wantDisabled, service?.requiresSIPDisabled == true, context.sipEnabled != false {
                 return blocked(.requiresSIPDisabled, prior: prior)
             }
+            guard let disabled else { return blocked(.stateUnavailable, prior: prior) }
             if disabled == wantDisabled {
                 return PlannedStep(operation: op, prior: prior, disposition: .alreadyApplied, risk: risk, explanation: nil)
             }

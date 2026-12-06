@@ -3,6 +3,10 @@
 # Uso: scripts/build_app.sh [--debug]
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[[ "$(uname -s)" == Darwin && "$(uname -m)" == arm64 ]] || {
+  echo "A montagem do .app exige macOS arm64." >&2
+  exit 1
+}
 
 CONFIG=release
 [[ "${1:-}" == "--debug" ]] && CONFIG=debug
@@ -11,19 +15,21 @@ VERSION=$(sed -n 's/.*static let version = "\(.*\)".*/\1/p' Sources/MacVeyraCore
 BUILD=$(sed -n 's/.*static let build = "\(.*\)".*/\1/p' Sources/MacVeyraCore/Identity/AppIdentity.swift)
 BUNDLE_ID=$(sed -n 's/.*static let bundleIdentifier = "\(.*\)".*/\1/p' Sources/MacVeyraCore/Identity/AppIdentity.swift)
 
-swift build -c "$CONFIG" --arch arm64 --product MacVeyra
+swift build -c "$CONFIG" --arch arm64 --product MacVeyraApp
 swift build -c "$CONFIG" --arch arm64 --product macveyra
 BIN=$(swift build -c "$CONFIG" --arch arm64 --show-bin-path)
 
 APP=dist/MacVeyra.app
-rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN/MacVeyra" "$APP/Contents/MacOS/MacVeyra"
-cp "$BIN/macveyra" "$APP/Contents/Resources/macveyra"
-# Pacotes de recursos do SwiftPM (catálogo JSON).
-for b in "$BIN"/*.bundle; do [ -e "$b" ] && cp -R "$b" "$APP/Contents/Resources/"; done
+mkdir -p dist
+STAGE=$(mktemp -d dist/.build.XXXXXX)
+trap 'rm -rf "$STAGE"' EXIT
+STAGED_APP="$STAGE/MacVeyra.app"
+mkdir -p "$STAGED_APP/Contents/"{MacOS,Helpers,Resources}
+cp "$BIN/MacVeyraApp" "$STAGED_APP/Contents/MacOS/MacVeyra"
+cp "$BIN/macveyra" "$STAGED_APP/Contents/Helpers/macveyra"
+cp -R "$BIN/MacVeyra_MacVeyraCore.bundle" "$STAGED_APP/Contents/Resources/"
 
-cat > "$APP/Contents/Info.plist" <<PLIST
+cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -47,5 +53,11 @@ PLIST
 
 # Assinatura ad hoc (sem Developer ID). Para distribuir sem aviso do Gatekeeper
 # é preciso Developer ID + notarização; veja docs/DISTRIBUICAO.md.
-codesign --force --deep --sign - "$APP"
+plutil -lint "$STAGED_APP/Contents/Info.plist"
+codesign --force --sign - "$STAGED_APP/Contents/Helpers/macveyra"
+codesign --force --sign - "$STAGED_APP"
+codesign --verify --deep --strict "$STAGED_APP"
+"$STAGED_APP/Contents/Helpers/macveyra" profiles > /dev/null
+rm -rf "$APP"
+mv "$STAGED_APP" "$APP"
 echo "Pronto: $APP (versão $VERSION, build $BUILD)"

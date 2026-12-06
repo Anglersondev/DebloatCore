@@ -20,9 +20,22 @@ final class SafetyTests: XCTestCase {
 
     func testRejectsTraversalAndRelativePaths() {
         XCTAssertThrowsError(try policy.validateForRemoval("~/Library/Caches/../../Documents/secret"))
+        XCTAssertThrowsError(try policy.validateForRemoval("~/Library/Caches/first/../second"))
         XCTAssertThrowsError(try policy.validateForRemoval("Library/Caches/x"))
         XCTAssertThrowsError(try policy.validateForRemoval("~root/Library/Caches/x"))
         XCTAssertThrowsError(try policy.validateForRemoval("~/Library/Caches/x\n/etc"))
+    }
+
+    func testRestoreUsesTheSameProtectedPathsEvenWithDifferentCase() {
+        for path in ["~/Library/Application Support/com.apple.tcc/TCC.db", "~/Library/Application Support/MacVeyra/Journal"] {
+            XCTAssertThrowsError(try policy.validateForRemoval(path))
+            XCTAssertThrowsError(try policy.validateForRestore(path))
+        }
+    }
+
+    func testValidationReturnsTheCanonicalPathForTheBackend() throws {
+        let validated = try OperationValidator(pathPolicy: policy).validatedOperation(.quarantine(path: "~/Library//Caches/./item"))
+        XCTAssertEqual(validated, .quarantine(path: "/Users/tester/Library/Caches/item"))
     }
 
     func testSymlinkedParentIsResolved() {

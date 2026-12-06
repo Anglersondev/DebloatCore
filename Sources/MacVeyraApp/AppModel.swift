@@ -27,8 +27,9 @@ final class AppModel: ObservableObject {
     @Published var showInterruptedAlert = false
     @Published var lastError: String?
     @Published var isBusy = false
+    @Published private(set) var sampled = false
 
-    enum ServiceState: Equatable { case active, disabled, absent, unknown }
+    enum ServiceState: Equatable, Sendable { case active, disabled, mixed, absent, unknown }
 
     let catalog: Catalog
     let backend = LiveSystemBackend()
@@ -38,59 +39,62 @@ final class AppModel: ObservableObject {
     private var timer: Timer?
     private let pressureMonitor = MemoryPressureMonitor()
     private let work = DispatchQueue(label: "macveyra.probes", qos: .utility)
+    private let samplingQueue = DispatchQueue(label: "macveyra.sampling", qos: .utility)
+    private var samplingInFlight = false
+    private var refreshInFlight = false
+    private var serviceRefreshInFlight = false
 
-    init() {
-        do { catalog = try Catalog.loadBundled() } catch {
-            fatalError("Catálogo embutido inválido: \(error)")
-        }
+    init(catalog: Catalog) {
+        self.catalog = catalog
         journal = try? TransactionJournal.defaultJournal()
         profiles = BuiltInProfiles.all(catalog) + Self.loadUserProfiles(catalog: catalog)
         reloadHistory()
         showInterruptedAlert = !(journal?.incompleteTransactions().isEmpty ?? true)
-        refreshAll()
-        startSampling()
-        pressureMonitor.start { [weak self] _ in
-            Task { @MainActor in self?.refreshFast() }
-        }
-        NotificationCenter.default.addObserver(forName: NSApplication.didHideNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.stopSampling() }
-        }
-        NotificationCenter.default.addObserver(forName: NSApplication.didUnhideNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.startSampling() }
-        }
     }
 
     // MARK: Coleta
 
     func startSampling() {
-        timer?.invalidate()
-        // Amostragem adaptativa: 3 s com o app ativo; o timer tolera atraso para economizar energia.
-        let t = Timer(timeInterval: 3, repeats: true) { [weak self] _ in
+        guard timer == nil else { return }
+        let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshFast() }
         }
         t.tolerance = 1
         RunLoop.main.add(t, forMode: .common)
         timer = t
+        pressureMonitor.start { [weak self] _ in
+            Task { @MainActor in self?.refreshFast() }
+        }
+        refreshFast()
     }
 
     func stopSampling() {
         timer?.invalidate()
         timer = nil
+        pressureMonitor.stop()
     }
 
-    func refreshFast() {
+    private func refreshFast() {
+        guard timer != nil, !samplingInFlight else { return }
+        samplingInFlight = true
         let probe = cpuProbe
-        work.async { [weak self] in
+        samplingQueue.async { [weak self] in
             let m = MemoryProbe.snapshot()
             let c = probe.sample()
             let procs = ProcessProbe.snapshot()
+            let uptime = ProcessInfo.processInfo.systemUptime
+            let groups = ProcessAnalysis(processes: procs).groups
             Task { @MainActor in
                 guard let self else { return }
-                if let m { self.memory = m; self.memoryHistory.append(m) }
+                self.samplingInFlight = false
+                guard self.timer != nil else { return }
+                self.memory = m
+                if let m { self.memoryHistory.append(m) }
                 self.cpu = c
                 self.processes = procs
-                self.processCPU = self.cpuTracker.update(with: procs)
-                self.groups = ProcessAnalysis(processes: procs).groups
+                self.processCPU = self.cpuTracker.update(with: procs, at: uptime)
+                self.groups = groups
+                self.sampled = true
                 self.updateRecommendations()
             }
         }
@@ -98,11 +102,14 @@ final class AppModel: ObservableObject {
 
     func refreshAll() {
         refreshFast()
+        guard !refreshInFlight else { return }
+        refreshInFlight = true
         work.async { [weak self] in
             let p = PowerProbe.read()
             let s = SecurityProbe.read()
             let v = StorageProbe.volumes()
             Task { @MainActor in
+                self?.refreshInFlight = false
                 self?.power = p
                 self?.security = s
                 self?.volumes = v
@@ -113,6 +120,8 @@ final class AppModel: ObservableObject {
     }
 
     func refreshServices() {
+        guard !serviceRefreshInFlight else { return }
+        serviceRefreshInFlight = true
         let backend = backend
         let services = catalog.services
         work.async { [weak self] in
@@ -123,9 +132,12 @@ final class AppModel: ObservableObject {
                 if domains.isEmpty { states[s.label] = .absent; continue }
                 let values: [Bool?] = domains.map { d -> Bool? in try? backend.isServiceDisabled(label: s.label, domain: d) }
                 if values.contains(where: { $0 == nil }) { states[s.label] = .unknown }
-                else { states[s.label] = values.contains(true) ? .disabled : .active }
+                else if values.allSatisfy({ $0 == true }) { states[s.label] = .disabled }
+                else if values.allSatisfy({ $0 == false }) { states[s.label] = .active }
+                else { states[s.label] = .mixed }
             }
             Task { @MainActor in
+                self?.serviceRefreshInFlight = false
                 self?.serviceStates = states
                 self?.updateRecommendations()
             }
@@ -133,17 +145,14 @@ final class AppModel: ObservableObject {
     }
 
     func updateRecommendations() {
-        var d = DiagnosticInput(physicalMemory: info.physicalMemory,
-                                topApps: groups.prefix(10).map { .init(name: $0.name, footprintBytes: $0.footprint, processCount: $0.processes.count) })
+        let topApps: [DiagnosticInput.AppUsage] = groups.prefix(10).compactMap { group in
+            group.footprint.map { .init(name: group.name, footprintBytes: $0, processCount: group.processes.count) }
+        }
+        var d = DiagnosticInput(physicalMemory: info.physicalMemory, topApps: topApps)
         d.memoryPressure = memory?.pressure.rawValue
         d.swapUsed = memory?.swapUsed
         d.swapGrowthPerMinute = memoryHistory.swapGrowthPerMinute
         d.compressedBytes = memory?.compressed
-        if !serviceStates.isEmpty {
-            let active = catalog.services.filter { serviceStates[$0.label] == .active && $0.autoProfilesAllowed }
-            d.activeOptionalServices = active.count
-            d.aiServicesActive = active.filter { $0.category == "apple-intelligence" }.count
-        }
         if let s = security {
             d.sipEnabled = s.sip == .unknown ? nil : s.sip == .enabled
             d.fileVaultEnabled = s.fileVault == .unknown ? nil : s.fileVault == .enabled
@@ -154,7 +163,7 @@ final class AppModel: ObservableObject {
             d.freeDiskBytes = root.availableForImportantUsage ?? root.available
             d.totalDiskBytes = root.total
         }
-        d.windowServerFootprint = groups.first { $0.name == "WindowServer" }?.footprint
+        d.windowServerFootprint = GraphicsProbe.windowServer(in: processes)?.footprintBytes
         recommendations = RecommendationEngine.evaluate(d)
     }
 
@@ -170,19 +179,27 @@ final class AppModel: ObservableObject {
                          context: SystemContext(macOS: info.macOS, sipEnabled: sipEnabled))
     }
 
-    func plan(for profile: OptimizationProfile) -> OperationPlan {
-        planner().plan(title: profile.name.localized, profileID: profile.id,
-                       requests: ProfileCompiler(catalog: catalog).operations(for: profile, backend: backend), backend: backend)
+    func plan(for profile: OptimizationProfile) async -> OperationPlan {
+        let compiler = ProfileCompiler(catalog: catalog)
+        let planner = planner()
+        let backend = backend
+        return await withCheckedContinuation { continuation in
+            work.async {
+                backend.invalidateCaches()
+                continuation.resume(returning: compiler.plan(for: profile, with: planner, backend: backend))
+            }
+        }
     }
 
-    func plan(disablingServices labels: [String], title: String) -> OperationPlan {
+    func plan(disablingServices labels: [String], title: String) async -> OperationPlan {
         var p = OptimizationProfile(id: "selection", name: LocalizedText(ptBR: title, en: title),
                                     summary: LocalizedText(ptBR: "", en: ""), maximumRisk: .critical)
         p.disabledServices = labels
-        return plan(for: p)
+        return await plan(for: p)
     }
 
     func apply(_ plan: OperationPlan) {
+        guard !isBusy, !plan.executable.isEmpty else { return }
         guard let journal else { lastError = L("Não foi possível abrir o diário de transações.", "Could not open the transaction journal."); return }
         isBusy = true
         let executor = OperationExecutor(backend: backend, journal: journal, validator: planner().validator)
@@ -193,11 +210,11 @@ final class AppModel: ObservableObject {
                 self.isBusy = false
                 switch result {
                 case .success(let r):
-                    if !r.failed.isEmpty {
-                        self.lastError = L("\(r.failed.count) item(ns) falharam e a transação foi desfeita.",
-                                           "\(r.failed.count) item(s) failed and the transaction was rolled back.")
+                    if !r.failed.isEmpty || r.transaction.state == .recoveryNeeded {
+                        self.lastError = L("Estado da transação: \(r.transaction.state.rawValue). Consulte o Histórico.",
+                                           "Transaction status: \(r.transaction.state.rawValue). See History.")
                     }
-                    if let id = plan.profileID, id != "selection" {
+                    if r.transaction.state == .committed, plan.blocked.isEmpty, let id = plan.profileID, id != "selection" {
                         self.activeProfileID = id
                         UserDefaults.standard.set(id, forKey: "activeProfileID")
                     }
@@ -210,7 +227,7 @@ final class AppModel: ObservableObject {
     }
 
     func restore(_ t: ChangeTransaction, entries: Set<UUID>? = nil) {
-        guard let journal else { return }
+        guard !isBusy, let journal else { return }
         let executor = OperationExecutor(backend: backend, journal: journal, validator: planner().validator)
         isBusy = true
         work.async { [weak self] in
@@ -218,6 +235,9 @@ final class AppModel: ObservableObject {
             Task { @MainActor in
                 self?.isBusy = false
                 if case .failure(let e) = result { self?.lastError = String(describing: e) }
+                if case .success(let report) = result, !report.failed.isEmpty {
+                    self?.lastError = L("Restauração parcial. Veja os detalhes no Histórico.", "Partial restore. See details in History.")
+                }
                 self?.reloadHistory()
                 self?.refreshServices()
             }
@@ -225,11 +245,24 @@ final class AppModel: ObservableObject {
     }
 
     func recoverInterrupted() {
-        guard let journal else { return }
+        guard !isBusy, let journal else { return }
+        isBusy = true
         let executor = OperationExecutor(backend: backend, journal: journal, validator: planner().validator)
-        for t in journal.incompleteTransactions() { _ = try? executor.recoverInterrupted(t.id) }
-        reloadHistory()
-        refreshServices()
+        work.async { [weak self] in
+            let result = Result {
+                for t in journal.incompleteTransactions() { try executor.recoverInterrupted(t.id) }
+                return journal.incompleteTransactions().count
+            }
+            Task { @MainActor in
+                self?.isBusy = false
+                if case .failure(let error) = result { self?.lastError = String(describing: error) }
+                if case .success(let remaining) = result, remaining > 0 {
+                    self?.lastError = L("Ainda há transações por recuperar. Consulte o Histórico.", "Transactions still need recovery. See History.")
+                }
+                self?.reloadHistory()
+                self?.refreshServices()
+            }
+        }
     }
 
     func reloadHistory() {
@@ -243,13 +276,17 @@ final class AppModel: ObservableObject {
     static func loadUserProfiles(catalog: Catalog) -> [OptimizationProfile] {
         let v = ProfileValidator(catalog: catalog)
         let files = (try? FileManager.default.contentsOfDirectory(at: userProfilesURL, includingPropertiesForKeys: nil)) ?? []
-        return files.filter { $0.pathExtension == "json" }.compactMap { try? v.importProfile(Data(contentsOf: $0)) }
+        return files.filter { $0.pathExtension == "json" }.compactMap { try? v.importProfile(from: $0) }
     }
 
     func save(_ profile: OptimizationProfile) throws {
         var p = profile
+        guard !BuiltInProfiles.all(catalog).contains(where: { $0.id == p.id }) else { throw ProfileError.invalidID(p.id) }
         p.builtIn = false
         p.updatedAt = Date()
+        if let existing = profiles.first(where: { $0.id == p.id }) {
+            p.revision = existing.revision < Int.max ? existing.revision + 1 : existing.revision
+        }
         let v = ProfileValidator(catalog: catalog)
         try v.validate(p)
         try FileManager.default.createDirectory(at: Self.userProfilesURL, withIntermediateDirectories: true)

@@ -86,6 +86,30 @@ final class ProfileAndMobileConfigTests: XCTestCase {
         XCTAssertThrowsError(try b.build(MobileConfigRequest()))
     }
 
+    func testRestrictionsFollowTheirOwnCompatibilityAndWarnOnDeprecation() throws {
+        let request = MobileConfigRequest(disabledAIFeatures: ["mail"])
+        let old = try MobileConfigBuilder(catalog: catalog, macOS: MacOSVersion(15, 1)).build(request)
+        XCTAssertEqual(old.restrictions["allowMailSummary"], false)
+        XCTAssertNil(old.restrictions["allowMailSmartReplies"])
+        XCTAssertTrue(old.warnings.contains { $0.contains("allowMailSmartReplies") })
+        let current = try MobileConfigBuilder(catalog: catalog, macOS: MacOSVersion(26, 4)).build(request)
+        XCTAssertEqual(current.restrictions["allowMailSmartReplies"], false)
+        XCTAssertTrue(current.warnings.contains { $0.contains("26.4") })
+    }
+
+    func testImportRejectsNestedUnknownFieldsAndOversizedFiles() throws {
+        let validator = ProfileValidator(catalog: catalog)
+        let profile = BuiltInProfiles.all(catalog).first { $0.id == "balanced" }!
+        var data = try JSONSerialization.jsonObject(with: validator.export(profile)) as! [String: Any]
+        data["name"] = ["pt-BR": "Nome", "en": "Name", "unknown": "extra"]
+        XCTAssertThrowsError(try validator.importProfile(JSONSerialization.data(withJSONObject: data))) {
+            XCTAssertEqual($0 as? ProfileError, .unexpectedField("name.unknown"))
+        }
+        XCTAssertThrowsError(try validator.importProfile(Data(count: ProfileValidator.maximumImportBytes + 1))) {
+            XCTAssertEqual($0 as? ProfileError, .tooLarge)
+        }
+    }
+
     func testValidatorFlagsBrokenProfile() {
         let broken = try! PropertyListSerialization.data(fromPropertyList: [
             "PayloadType": "Configuration", "PayloadVersion": 1, "PayloadIdentifier": "a",

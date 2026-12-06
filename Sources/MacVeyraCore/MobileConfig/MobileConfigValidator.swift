@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 public struct MobileConfigIssue: Hashable, Sendable, CustomStringConvertible {
@@ -27,9 +28,11 @@ public enum MobileConfigValidator {
             err("PayloadIdentifier ausente.")
             return issues
         }
-        var uuids = Set<String>()
+        var uuids = Set<UUID>()
         var ids: Set<String> = [rootID]
-        if let u = root["PayloadUUID"] as? String, UUID(uuidString: u) != nil { uuids.insert(u) } else { err("PayloadUUID raiz inválido.") }
+        if let u = root["PayloadUUID"] as? String, let uuid = UUID(uuidString: u) {
+            uuids.insert(uuid)
+        } else { err("PayloadUUID raiz inválido.") }
         if (root["PayloadDisplayName"] as? String)?.isEmpty ?? true { warn("Perfil sem nome de exibição.") }
         guard let content = root["PayloadContent"] as? [[String: Any]], !content.isEmpty else {
             err("PayloadContent vazio.")
@@ -43,8 +46,8 @@ public enum MobileConfigValidator {
                 if !ids.insert(id).inserted { err("Payload \(i): identificador repetido \(id).") }
                 if !id.hasPrefix(rootID + ".") { warn("Payload \(i): identificador fora do prefixo do perfil.") }
             } else { err("Payload \(i): PayloadIdentifier ausente.") }
-            if let u = p["PayloadUUID"] as? String, UUID(uuidString: u) != nil {
-                if !uuids.insert(u).inserted { err("Payload \(i): UUID repetido.") }
+            if let u = p["PayloadUUID"] as? String, let uuid = UUID(uuidString: u) {
+                if !uuids.insert(uuid).inserted { err("Payload \(i): UUID repetido.") }
             } else { err("Payload \(i): PayloadUUID inválido.") }
             if type == "com.apple.applicationaccess" {
                 for (k, v) in p where !k.hasPrefix("Payload") {

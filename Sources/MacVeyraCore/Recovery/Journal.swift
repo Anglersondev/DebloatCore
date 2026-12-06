@@ -1,4 +1,9 @@
 import Foundation
+#if canImport(Darwin)
+import Darwin
+#elseif canImport(Glibc)
+import Glibc
+#endif
 
 /// Estado observado antes de uma operação, usado para restaurar exatamente o
 /// que existia (seção 29): "inexistente", "falso" e "personalizado" são distintos.
@@ -28,6 +33,8 @@ public struct JournalEntry: Codable, Hashable, Sendable, Identifiable {
     public var message: String?
     /// Id da quarentena quando a operação moveu um arquivo.
     public var quarantineEntryID: String?
+    /// `nil` em diários antigos, nos quais a entrada pode ter sido executada.
+    public var attempted: Bool?
     public var date: Date
 
     public init(id: UUID = UUID(), operation: SystemOperation, prior: PriorState, status: EntryStatus = .pending,
@@ -51,7 +58,7 @@ public struct JournalEntry: Codable, Hashable, Sendable, Identifiable {
             return disabled == true ? .disableService(label: l, domain: d) : nil
         case (.setPreference(let t, _), .preference(let old)):
             return .setPreference(t, old)
-        case (.quarantine(let path), _):
+        case (.quarantine(let path), .file(existed: true)):
             guard let q = quarantineEntryID else { return nil }
             return .restoreFromQuarantine(entryID: q, originalPath: path)
         default:
@@ -71,6 +78,7 @@ public enum TransactionState: String, Codable, Sendable {
     case committed
     case failed
     case rolledBack
+    case recoveryNeeded
 }
 
 public struct ChangeTransaction: Codable, Hashable, Sendable, Identifiable {
@@ -84,6 +92,7 @@ public struct ChangeTransaction: Codable, Hashable, Sendable, Identifiable {
     public var entries: [JournalEntry]
     /// Para transações de restauração: a transação de origem.
     public var restoresTransactionID: UUID?
+    var restoringEntries: Set<UUID>?
     public var macOSVersion: String
 
     public init(id: UUID = UUID(), kind: TransactionKind, title: String, profileID: String? = nil,
@@ -102,7 +111,9 @@ public struct ChangeTransaction: Codable, Hashable, Sendable, Identifiable {
 
     /// Entradas cuja restauração faz sentido, na ordem inversa da aplicação.
     public var restorableEntries: [JournalEntry] {
-        entries.filter { [.applied, .verified, .pending, .failed].contains($0.status) && $0.inverse != nil }.reversed()
+        entries.filter {
+            $0.attempted != false && [.applied, .verified, .pending, .failed].contains($0.status) && $0.inverse != nil
+        }.reversed()
     }
 }
 
@@ -133,6 +144,18 @@ public final class TransactionJournal: @unchecked Sendable {
 
     private func url(for id: UUID) -> URL { directory.appendingPathComponent("\(id.uuidString).json") }
 
+    /// Serializa execução, restauração e recuperação entre o app e o CLI.
+    func withExclusiveOperation<T>(_ body: () throws -> T) throws -> T {
+        let path = directory.appendingPathComponent("operation.lock").path
+        let fd = open(path, O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW, 0o600)
+        guard fd >= 0 else { throw BackendError.commandFailed("não foi possível abrir o bloqueio do diário") }
+        defer { _ = close(fd) }
+        guard flock(fd, LOCK_EX | LOCK_NB) == 0 else {
+            throw BackendError.commandFailed("outra operação está usando o diário")
+        }
+        return try body()
+    }
+
     public func save(_ t: ChangeTransaction) throws {
         lock.lock(); defer { lock.unlock() }
         let data = try encoder.encode(t)
@@ -141,7 +164,9 @@ public final class TransactionJournal: @unchecked Sendable {
 
     public func load(_ id: UUID) throws -> ChangeTransaction {
         lock.lock(); defer { lock.unlock() }
-        return try decoder.decode(ChangeTransaction.self, from: Data(contentsOf: url(for: id)))
+        let transaction = try decoder.decode(ChangeTransaction.self, from: Data(contentsOf: url(for: id)))
+        guard transaction.id == id else { throw BackendError.commandFailed("identificador divergente no diário") }
+        return transaction
     }
 
     /// Todas as transações, mais recentes primeiro. Arquivos corrompidos são ignorados
@@ -152,7 +177,8 @@ public final class TransactionJournal: @unchecked Sendable {
         var out: [ChangeTransaction] = []
         var bad: [URL] = []
         for f in files where f.pathExtension == "json" {
-            if let data = try? Data(contentsOf: f), let t = try? decoder.decode(ChangeTransaction.self, from: data) {
+            if let id = UUID(uuidString: f.deletingPathExtension().lastPathComponent),
+               let data = try? Data(contentsOf: f), let t = try? decoder.decode(ChangeTransaction.self, from: data), t.id == id {
                 out.append(t)
             } else {
                 bad.append(f)
@@ -163,11 +189,13 @@ public final class TransactionJournal: @unchecked Sendable {
 
     /// Transações que ficaram abertas: o app foi encerrado no meio da aplicação.
     public func incompleteTransactions() -> [ChangeTransaction] {
-        all().transactions.filter { $0.state == .open }
+        all().transactions.filter { $0.state == .open || $0.state == .recoveryNeeded }
     }
 
     /// Exporta o histórico como JSON legível.
     public func exportReport() throws -> Data {
-        try encoder.encode(all().transactions)
+        let transactions = all().transactions
+        lock.lock(); defer { lock.unlock() }
+        return try encoder.encode(transactions)
     }
 }

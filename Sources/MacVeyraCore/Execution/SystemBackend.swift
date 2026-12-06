@@ -39,7 +39,17 @@ public protocol SystemBackend: AnyObject, Sendable {
     func fileExists(atPath path: String) -> Bool
     /// Se há meio de executar operações privilegiadas agora (helper instalado e autorizado).
     var canPerformPrivilegedOperations: Bool { get }
-    func perform(_ operation: SystemOperation) throws -> OperationResult
+    func perform(_ operation: SystemOperation, quarantineEntryID: String?) throws -> OperationResult
+    func hasQuarantinedItem(id: String, originalPath: String) -> Bool
+    func refreshObservedState()
+}
+
+public extension SystemBackend {
+    func refreshObservedState() {}
+
+    func perform(_ operation: SystemOperation) throws -> OperationResult {
+        try perform(operation, quarantineEntryID: nil)
+    }
 }
 
 /// Backend totalmente em memória: usado no modo Simulação e nos testes.
@@ -96,7 +106,12 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
 
     public var canPerformPrivilegedOperations: Bool { privileged }
 
-    public func perform(_ operation: SystemOperation) throws -> OperationResult {
+    public func hasQuarantinedItem(id: String, originalPath: String) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        return quarantine[id] == originalPath
+    }
+
+    public func perform(_ operation: SystemOperation, quarantineEntryID: String?) throws -> OperationResult {
         lock.lock(); defer { lock.unlock() }
         if operation.requiresPrivilege && !privileged { throw BackendError.privilegeRequired }
         if failingSubjects.contains(operation.subjectKey) { throw BackendError.commandFailed(operation.subjectKey) }
@@ -110,11 +125,13 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
             if v == .absent { preferences.removeValue(forKey: Self.key(t)) } else { preferences[Self.key(t)] = v }
         case .quarantine(let path):
             guard files.remove(path) != nil else { throw BackendError.notFound(path) }
-            let id = UUID().uuidString
+            let id = quarantineEntryID ?? UUID().uuidString
             quarantine[id] = path
             return OperationResult(quarantineEntryID: id)
         case .restoreFromQuarantine(let id, let path):
-            guard quarantine.removeValue(forKey: id) != nil else { throw BackendError.notFound(id) }
+            guard quarantine[id] == path else { throw BackendError.notFound(id) }
+            guard !files.contains(path) else { throw BackendError.commandFailed("já existe um item em \(path)") }
+            quarantine.removeValue(forKey: id)
             files.insert(path)
         }
         return OperationResult()

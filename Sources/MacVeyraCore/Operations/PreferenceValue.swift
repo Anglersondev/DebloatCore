@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 
 /// Valor de preferência tipado. `absent` existe para preservar a diferença entre
@@ -38,9 +39,10 @@ public enum PreferenceValue: Codable, Equatable, Hashable, Sendable, CustomStrin
             // CFBoolean é um NSNumber; diferencie pelo tipo CF.
             if CFGetTypeID(n) == CFBooleanGetTypeID() {
                 self = .bool(n.boolValue)
-            } else if CFNumberIsFloatType(n as CFNumber) {
+            } else if ["f", "d"].contains(String(cString: n.objCType)) {
                 self = .double(n.doubleValue)
             } else {
+                guard Int(n.stringValue) != nil else { return nil }
                 self = .int(n.intValue)
             }
             return

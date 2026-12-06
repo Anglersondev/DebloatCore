@@ -49,6 +49,11 @@ public struct OperationValidator: Sendable {
     }
 
     public func validate(_ op: SystemOperation) throws {
+        _ = try validatedOperation(op)
+    }
+
+    /// A operação retornada é a mesma que deve ser entregue ao backend e ao diário.
+    public func validatedOperation(_ op: SystemOperation) throws -> SystemOperation {
         switch op {
         case .disableService(let label, _):
             guard Self.isValidLabel(label) else { throw ValidationError.invalidLabel(label) }
@@ -62,12 +67,16 @@ public struct OperationValidator: Sendable {
                 throw ValidationError.invalidValue("texto longo demais ou com NUL")
             }
             if case .double(let d) = v, !d.isFinite { throw ValidationError.invalidValue("número não finito") }
+            if t.domain == "NSGlobalDomain" {
+                return .setPreference(PreferenceTarget(domain: ".GlobalPreferences", key: t.key, scope: t.scope), v)
+            }
         case .quarantine(let path):
-            _ = try pathPolicy.validateForRemoval(path)
+            return .quarantine(path: try pathPolicy.validateForRemoval(path))
         case .restoreFromQuarantine(let id, let path):
-            guard UUID(uuidString: id) != nil else { throw ValidationError.invalidValue("id de quarentena") }
-            _ = try pathPolicy.validateForRestore(path)
+            guard let uuid = UUID(uuidString: id) else { throw ValidationError.invalidValue("id de quarentena") }
+            return .restoreFromQuarantine(entryID: uuid.uuidString, originalPath: try pathPolicy.validateForRestore(path))
         }
+        return op
     }
 }
 

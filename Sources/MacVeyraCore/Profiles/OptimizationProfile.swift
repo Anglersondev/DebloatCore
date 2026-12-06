@@ -67,6 +67,7 @@ public enum ProfileError: Error, CustomStringConvertible, Equatable {
     case riskAboveLimit(String, RiskLevel)
     case notAllowedInProfiles(String)
     case invalidID(String)
+    case tooLarge
 
     public var description: String {
         switch self {
@@ -78,12 +79,14 @@ public enum ProfileError: Error, CustomStringConvertible, Equatable {
         case .riskAboveLimit(let s, let r): return "\(s) tem risco \(r.rawValue), acima do limite do perfil"
         case .notAllowedInProfiles(let s): return "\(s) não pode fazer parte de perfis"
         case .invalidID(let id): return "Identificador de perfil inválido: \(id)"
+        case .tooLarge: return "O arquivo de perfil excede o limite de 1 MiB."
         }
     }
 }
 
 /// Validação e importação segura de perfis.
 public struct ProfileValidator: Sendable {
+    public static let maximumImportBytes = 1_048_576
     public var catalog: Catalog
 
     public init(catalog: Catalog) { self.catalog = catalog }
@@ -96,15 +99,29 @@ public struct ProfileValidator: Sendable {
     /// Importa um perfil externo. Campos desconhecidos (ex.: "script", "command")
     /// são recusados em vez de ignorados.
     public func importProfile(_ data: Data) throws -> OptimizationProfile {
+        guard data.count <= Self.maximumImportBytes else { throw ProfileError.tooLarge }
         let obj = try JSONSerialization.jsonObject(with: data)
         guard let dict = obj as? [String: Any] else { throw ProfileError.unexpectedField("(raiz)") }
         for k in dict.keys where !Self.allowedFields.contains(k) { throw ProfileError.unexpectedField(k) }
+        for field in ["name", "summary"] {
+            if let text = dict[field] as? [String: Any] {
+                for key in text.keys where key != "pt-BR" && key != "en" {
+                    throw ProfileError.unexpectedField("\(field).\(key)")
+                }
+            }
+        }
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
         var p = try dec.decode(OptimizationProfile.self, from: data)
         p.builtIn = false
         try validate(p)
         return p
+    }
+
+    public func importProfile(from url: URL) throws -> OptimizationProfile {
+        let file = try FileHandle(forReadingFrom: url)
+        defer { try? file.close() }
+        return try importProfile(file.read(upToCount: Self.maximumImportBytes + 1) ?? Data())
     }
 
     public func validate(_ p: OptimizationProfile) throws {

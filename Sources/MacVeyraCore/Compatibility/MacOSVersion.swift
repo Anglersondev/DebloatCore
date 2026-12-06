@@ -13,9 +13,11 @@ public struct MacOSVersion: Codable, Hashable, Comparable, Sendable, CustomStrin
 
     /// Aceita "15", "15.1" ou "15.1.2".
     public init?(string: String) {
-        let parts = string.split(separator: ".").map { Int($0) }
-        guard (1...3).contains(parts.count), parts.allSatisfy({ $0 != nil && $0! >= 0 }) else { return nil }
-        self.init(parts[0]!, parts.count > 1 ? parts[1]! : 0, parts.count > 2 ? parts[2]! : 0)
+        let components = string.split(separator: ".", omittingEmptySubsequences: false)
+        let parts = components.compactMap { Int($0) }
+        guard (1...3).contains(components.count), parts.count == components.count,
+              parts.allSatisfy({ $0 >= 0 }) else { return nil }
+        self.init(parts[0], parts.count > 1 ? parts[1] : 0, parts.count > 2 ? parts[2] : 0)
     }
 
     public init(from decoder: Decoder) throws {

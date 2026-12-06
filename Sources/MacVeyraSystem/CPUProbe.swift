@@ -16,28 +16,30 @@ public final class CPUProbe: @unchecked Sendable {
     public init() {}
 
     public func sample() -> CPULoad? {
+        lock.lock(); defer { lock.unlock() }
         var cpuCount: natural_t = 0
         var info: processor_info_array_t?
         var infoCount: mach_msg_type_number_t = 0
-        guard host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &cpuCount, &info, &infoCount) == KERN_SUCCESS,
+        guard host_processor_info(MemoryProbe.host, PROCESSOR_CPU_LOAD_INFO, &cpuCount, &info, &infoCount) == KERN_SUCCESS,
               let info else { return nil }
         defer {
-            vm_deallocate(mach_task_self_, vm_address_t(bitPattern: info),
-                          vm_size_t(Int(infoCount) * MemoryLayout<integer_t>.stride))
+            _ = vm_deallocate(mach_task_self_, vm_address_t(bitPattern: info),
+                              vm_size_t(Int(infoCount) * MemoryLayout<integer_t>.stride))
         }
         let states = Int(CPU_STATE_MAX)
-        var current = [UInt32](repeating: 0, count: Int(cpuCount) * states)
+        let slots = Int(cpuCount) * states
+        guard cpuCount > 0, slots <= infoCount else { return nil }
+        var current = [UInt32](repeating: 0, count: slots)
         for i in 0..<current.count { current[i] = UInt32(bitPattern: info[i]) }
 
-        lock.lock(); defer { lock.unlock() }
         defer { previous = current }
+        guard previous.count == current.count else { return nil }
         var perCore: [Double] = []
         var busyAll = 0.0, totalAll = 0.0
         for c in 0..<Int(cpuCount) {
             func delta(_ s: Int32) -> Double {
                 let i = c * states + Int(s)
-                let old = previous.count == current.count ? previous[i] : 0
-                return Double(current[i] &- old)
+                return Double(current[i] &- previous[i])
             }
             let user = delta(CPU_STATE_USER), sys = delta(CPU_STATE_SYSTEM)
             let nice = delta(CPU_STATE_NICE), idle = delta(CPU_STATE_IDLE)
@@ -47,7 +49,9 @@ public final class CPUProbe: @unchecked Sendable {
             totalAll += total
         }
         var avg = [Double](repeating: 0, count: 3)
-        _ = getloadavg(&avg, 3)
-        return CPULoad(perCore: perCore, total: totalAll > 0 ? busyAll / totalAll : 0, loadAverage: avg)
+        let averageCount = getloadavg(&avg, 3)
+        guard totalAll > 0 else { return nil }
+        return CPULoad(perCore: perCore, total: busyAll / totalAll,
+                       loadAverage: Array(avg.prefix(max(0, Int(averageCount)))))
     }
 }

@@ -50,6 +50,8 @@ final class CatalogTests: XCTestCase {
     func testVersionParsingAndOrdering() {
         XCTAssertEqual(MacOSVersion(string: "15.1"), MacOSVersion(15, 1))
         XCTAssertNil(MacOSVersion(string: "15.x"))
+        XCTAssertNil(MacOSVersion(string: "15..1"))
+        XCTAssertNil(MacOSVersion(string: "15."))
         XCTAssertNil(MacOSVersion(string: ""))
         XCTAssertLessThan(MacOSVersion(15, 4), MacOSVersion(26, 0))
     }

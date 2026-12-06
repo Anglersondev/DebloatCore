@@ -57,6 +57,7 @@ public enum MobileConfigError: Error, CustomStringConvertible, Equatable {
     case invalidName
     case unknownFeature(String)
     case unknownTweak(String)
+    case conflictingPreference(String)
     case empty
 
     public var description: String {
@@ -65,6 +66,7 @@ public enum MobileConfigError: Error, CustomStringConvertible, Equatable {
         case .invalidName: return "Dê um nome ao perfil."
         case .unknownFeature(let f): return "Recurso desconhecido: \(f)"
         case .unknownTweak(let t): return "Ajuste desconhecido: \(t)"
+        case .conflictingPreference(let p): return "Ajustes selecionados pedem valores diferentes para \(p)."
         case .empty: return "O perfil não tem nenhuma restrição. Escolha ao menos um item."
         }
     }
@@ -77,6 +79,7 @@ public struct MobileConfigOutput: Sendable {
     public var restrictions: [String: Bool]
     public var forcedPreferences: [String: [String: PreferenceValue]]
     public var summary: [String]
+    public var warnings: [String]
     public var xml: String { String(decoding: data, as: UTF8.self) }
 }
 
@@ -86,31 +89,56 @@ public struct MobileConfigBuilder: Sendable {
     public var catalog: Catalog
     public var macOS: MacOSVersion
 
+    private static let replacedRestrictions: Set<String> = [
+        "allowAssistant", "allowExternalIntelligenceIntegrations", "allowExternalIntelligenceIntegrationsSignIn",
+        "allowGenmoji", "allowImagePlayground", "allowMailSmartReplies", "allowMailSummary",
+        "allowNotesTranscriptionSummary", "allowSafariSummary", "allowWritingTools",
+    ]
+
     public init(catalog: Catalog, macOS: MacOSVersion = .current) {
         self.catalog = catalog
         self.macOS = macOS
     }
 
     public func build(_ req: MobileConfigRequest) throws -> MobileConfigOutput {
-        guard !req.displayName.trimmingCharacters(in: .whitespaces).isEmpty else { throw MobileConfigError.invalidName }
+        guard !req.displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw MobileConfigError.invalidName }
         guard OperationValidator.isValidLabel(req.slug) else { throw MobileConfigError.invalidSlug(req.slug) }
 
         var restrictions: [String: Bool] = [:]
         var forced: [String: [String: PreferenceValue]] = [:]
         var summary: [String] = []
+        var warnings = Set<String>()
+
+        func addRestriction(_ key: String) {
+            if key == "allowMailSmartReplies", macOS < MacOSVersion(15, 4) {
+                warnings.insert("\(key): requer macOS 15.4 ou posterior.")
+                return
+            }
+            if macOS >= MacOSVersion(26, 4), Self.replacedRestrictions.contains(key) {
+                warnings.insert("\(key): a Apple descontinuou esta restrição no payload tradicional a partir do macOS 26.4. Confirme o gerenciamento declarativo com o administrador.")
+            }
+            restrictions[key] = false
+        }
+
+        func addPreference(domain: String, key: String, value: PreferenceValue) throws {
+            if let previous = forced[domain]?[key], previous != value {
+                throw MobileConfigError.conflictingPreference("\(domain) / \(key)")
+            }
+            forced[domain, default: [:]][key] = value
+        }
 
         for id in req.disabledAIFeatures.sorted() {
             guard let f = catalog.aiFeature(id: id) else { throw MobileConfigError.unknownFeature(id) }
             guard f.isAvailable(on: macOS) else { continue }
-            for key in f.restrictions { restrictions[key] = false }
-            for p in f.forcedPreferences { forced[p.domain, default: [:]][p.key] = p.value }
+            for key in f.restrictions { addRestriction(key) }
+            for p in f.forcedPreferences { try addPreference(domain: p.domain, key: p.key, value: p.value) }
             summary.append(f.title.localized)
         }
         if req.blockModelDownloads && !req.disabledAIFeatures.isEmpty {
             let kept = Set(catalog.aiFeatures.map(\.id)).subtracting(req.disabledAIFeatures)
             let block = catalog.aiDownloadBlock
             for set in catalog.modelSetsRemovable(keeping: kept, on: macOS) {
-                forced[block.domain, default: [:]][block.keyPrefix + set.assetType] = .string(block.blockedURL)
+                try addPreference(domain: block.domain, key: block.keyPrefix + set.assetType, value: .string(block.blockedURL))
                 summary.append("Bloquear download: \(set.title.localized) (experimental)")
             }
         }
@@ -120,8 +148,8 @@ public struct MobileConfigBuilder: Sendable {
             var used = false
             for change in t.changes {
                 switch change {
-                case .restriction(let key): restrictions[key] = false; used = true
-                case .managedPreference(let d, let k, let v): forced[d, default: [:]][k] = v; used = true
+                case .restriction(let key): addRestriction(key); used = true
+                case .managedPreference(let d, let k, let v): try addPreference(domain: d, key: k, value: v); used = true
                 case .preference: break
                 }
             }
@@ -158,7 +186,7 @@ public struct MobileConfigBuilder: Sendable {
         ]
         let data = try PropertyListSerialization.data(fromPropertyList: profile, format: .xml, options: 0)
         return MobileConfigOutput(data: data, identifier: root, restrictions: restrictions,
-                                  forcedPreferences: forced, summary: summary)
+                                  forcedPreferences: forced, summary: summary, warnings: warnings.sorted())
     }
 
     private func payload(type: String, id: String, name: String) -> [String: Any] {
@@ -187,12 +215,12 @@ public struct MobileConfigBuilder: Sendable {
         1. Dê dois cliques no arquivo .mobileconfig baixado.
         2. Abra Ajustes do Sistema › Geral › Gerenciamento de Dispositivos (ou Privacidade e Segurança › Perfis).
         3. Selecione o perfil, revise as restrições e clique em Instalar.
-        Para desfazer, remova o perfil no mesmo lugar. Algumas restrições só têm efeito em Macs gerenciados por MDM ou supervisionados; o MacVeyra indica quais ainda não foram validadas em instalação manual.
+        Para retirar a configuração que o perfil impõe, remova-o no mesmo lugar. Algumas restrições exigem MDM ou supervisão. Confira o efeito no dispositivo após instalar.
         """,
         en: """
         1. Double-click the downloaded .mobileconfig file.
         2. Open System Settings › General › Device Management (or Privacy & Security › Profiles).
         3. Select the profile, review the restrictions and click Install.
-        To undo, remove the profile in the same place. Some restrictions only take effect on MDM-managed or supervised Macs; MacVeyra marks which ones are not yet validated for manual install.
+        Remove the profile from the same place to withdraw its settings. Some restrictions require MDM or supervision. Check their effect on the device after installation.
         """)
 }

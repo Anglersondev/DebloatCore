@@ -20,10 +20,13 @@ struct DashboardView: View {
                             }
                             HStack(spacing: 18) {
                                 Metric(label: L("Usada", "Used"), value: formatBytes(m.used))
-                                Metric(label: "Swap", value: formatBytes(m.swapUsed))
+                                Metric(label: "Swap", value: m.swapUsed.map { formatBytes($0) } ?? L("Indisponível", "Unavailable"))
                                 Metric(label: L("Comprimida", "Compressed"), value: formatBytes(m.compressed))
                             }
-                        } else { LoadingOrEmpty(text: L("Lendo memória…", "Reading memory…")) }
+                        } else {
+                            Text(model.sampled ? L("Memória indisponível", "Memory unavailable") : L("Lendo memória…", "Reading memory…"))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Card(title: "CPU", symbol: "cpu") {
                         if let c = model.cpu {
@@ -34,16 +37,19 @@ struct DashboardView: View {
                     }
                     Card(title: L("Armazenamento", "Storage"), symbol: "internaldrive") {
                         if let root = model.volumes.first(where: \.isRoot) {
-                            Metric(label: L("Disponível", "Available"), value: formatBytes(root.availableForImportantUsage ?? root.available))
+                            Metric(label: L("Disponível", "Available"), value: (root.availableForImportantUsage ?? root.available)
+                                .map { formatBytes($0) } ?? L("Indisponível", "Unavailable"))
                             Text(L("de \(formatBytes(root.total))", "of \(formatBytes(root.total))")).font(.caption).foregroundStyle(.secondary)
                         } else { LoadingOrEmpty(text: L("Lendo volumes…", "Reading volumes…")) }
                     }
                     Card(title: L("Energia", "Energy"), symbol: "battery.75percent") {
                         if let p = model.power {
-                            if p.hasBattery, let pct = p.percentage {
+                            if p.hasBattery == true, let pct = p.percentage {
                                 Metric(label: L("Bateria", "Battery"), value: "\(pct)%")
+                            } else if p.hasBattery == false {
+                                Text(L("Sem bateria interna detectada", "No internal battery detected"))
                             } else {
-                                Text(L("Sem bateria (alimentação externa)", "No battery (external power)"))
+                                Text(L("Nível da bateria indisponível", "Battery level unavailable"))
                             }
                             Text(L("Estado térmico: \(p.thermalState)", "Thermal state: \(p.thermalState)")).font(.caption).foregroundStyle(.secondary)
                         } else { LoadingOrEmpty(text: L("Lendo energia…", "Reading power…")) }
@@ -55,7 +61,7 @@ struct DashboardView: View {
                             let active = model.catalog.services.filter { model.serviceStates[$0.label] == .active }.count
                             let disabled = model.catalog.services.filter { model.serviceStates[$0.label] == .disabled }.count
                             HStack(spacing: 18) {
-                                Metric(label: L("Ativos", "Active"), value: "\(active)")
+                                Metric(label: L("Habilitados", "Enabled"), value: "\(active)")
                                 Metric(label: L("Desativados", "Disabled"), value: "\(disabled)")
                             }
                             Button(L("Abrir Deep Debloat", "Open Deep Debloat")) { model.selection = .debloat }.buttonStyle(.link)
@@ -63,7 +69,7 @@ struct DashboardView: View {
                     }
                     Card(title: L("Perfil e alterações", "Profile and changes"), symbol: "slider.horizontal.3") {
                         let name = model.profiles.first { $0.id == model.activeProfileID }?.name.localized ?? L("Nenhum aplicado", "None applied")
-                        Text(L("Perfil ativo: \(name)", "Active profile: \(name)"))
+                        Text(L("Último perfil aplicado no domínio do usuário: \(name)", "Last profile applied in the user domain: \(name)"))
                         if let last = model.transactions.first {
                             Text(L("Última alteração: \(last.title)", "Last change: \(last.title)")).font(.caption).foregroundStyle(.secondary)
                         }
@@ -121,6 +127,7 @@ struct OptimizeView: View {
     @EnvironmentObject var model: AppModel
     @State private var selectedProfile = "balanced"
     @State private var planBox: PlanBox?
+    @State private var planning = false
 
     var body: some View {
         ScrollView {
@@ -137,10 +144,15 @@ struct OptimizeView: View {
                         Text(p.summary.localized).font(.callout).foregroundStyle(.secondary)
                     }
                     Button(L("Analisar e simular", "Analyze and simulate")) {
-                        if let p = model.profiles.first(where: { $0.id == selectedProfile }) { planBox = PlanBox(plan: model.plan(for: p)) }
+                        guard let p = model.profiles.first(where: { $0.id == selectedProfile }) else { return }
+                        planning = true
+                        Task {
+                            planBox = PlanBox(plan: await model.plan(for: p))
+                            planning = false
+                        }
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(model.isBusy)
+                    .disabled(model.isBusy || planning)
                 }
             }
             .padding(20)

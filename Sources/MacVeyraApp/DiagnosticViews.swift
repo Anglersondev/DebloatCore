@@ -1,0 +1,253 @@
+import AppKit
+import MacVeyraCore
+import MacVeyraSystem
+import SwiftUI
+
+struct SpotlightView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var volumes: [SpotlightIndex]?
+    @State private var finished = false
+    @State private var refresh = 0
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Indexação por volume", "Indexing by volume"), symbol: "magnifyingglass") {
+                    if let volumes, !volumes.isEmpty {
+                        ForEach(volumes) { volume in
+                            HStack {
+                                Text(volume.path).textSelection(.enabled)
+                                Spacer()
+                                Text(status(volume.state)).foregroundStyle(.secondary)
+                            }
+                        }
+                    } else {
+                        Text(!finished ? L("Lendo indexação…", "Reading indexing status…") :
+                                volumes == nil ? L("A leitura do Spotlight falhou.", "Could not read Spotlight status.") :
+                                L("Nenhum volume com estado informado.", "No volumes reported their indexing status."))
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(L("Atualizar indexação", "Refresh indexing status")) { refresh += 1 }.disabled(!finished)
+                }
+                Card(title: L("Processos de indexação observados", "Observed indexing processes"), symbol: "list.bullet") {
+                    let processes = model.processes.filter(SpotlightProbe.isWorker)
+                    if processes.isEmpty {
+                        Text(L("Nenhum processo identificável na última amostra.", "No identifiable processes in the latest sample."))
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(processes) { process in
+                        HStack {
+                            Text("\(process.name) · PID \(process.pid)")
+                            Spacer()
+                            Text(process.footprintBytes.map { formatBytes($0) } ?? "—")
+                            Text(model.processCPU[process.pid].map { String(format: "%.1f%% CPU", $0) } ?? "—")
+                                .monospacedDigit()
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .task(id: refresh) {
+            finished = false
+            let result = await Task.detached(priority: .utility) { SpotlightProbe.volumes() }.value
+            guard !Task.isCancelled else { return }
+            volumes = result
+            finished = true
+        }
+    }
+
+    private func status(_ state: SpotlightIndex.State) -> String {
+        switch state {
+        case .enabled: return L("Indexação habilitada", "Indexing enabled")
+        case .disabled: return L("Indexação desabilitada", "Indexing disabled")
+        case .unknown: return L("Estado desconhecido", "Unknown state")
+        }
+    }
+}
+
+struct GraphicsView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var displays: [DisplaySample]?
+    @State private var finished = false
+    @State private var refresh = 0
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: "WindowServer", symbol: "macwindow") {
+                    if let proc = GraphicsProbe.windowServer(in: model.processes) {
+                        Text("PID \(proc.pid)")
+                        HStack(spacing: 18) {
+                            Metric(label: L("Memória residente", "Resident memory"),
+                                   value: proc.residentBytes.map { formatBytes($0) } ?? "—")
+                            Metric(label: "Footprint", value: proc.footprintBytes.map { formatBytes($0) } ?? "—")
+                            Metric(label: "CPU", value: model.processCPU[proc.pid].map { String(format: "%.1f%%", $0) } ?? "—")
+                        }
+                    } else {
+                        Text(L("O WindowServer não foi identificado na última amostra acessível.",
+                               "WindowServer could not be identified in the latest accessible sample."))
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Card(title: L("Monitores ativos", "Active displays"), symbol: "display") {
+                    if let displays, !displays.isEmpty {
+                        ForEach(displays) { display in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(display.isBuiltIn ? L("Integrado", "Built-in") : L("Externo", "External"))
+                                    .fontWeight(.medium)
+                                if display.isMain { Text(L("Monitor principal", "Main display")).foregroundStyle(.secondary) }
+                                if let w = display.logicalWidth, let h = display.logicalHeight {
+                                    Text(L("Modo lógico: \(w) × \(h)", "Logical mode: \(w) × \(h)"))
+                                }
+                                if let w = display.pixelWidth, let h = display.pixelHeight {
+                                    Text(L("Modo em pixels: \(w) × \(h)", "Pixel mode: \(w) × \(h)"))
+                                }
+                                Text(display.refreshRate.map {
+                                    String(format: L("Taxa informada: %.1f Hz", "Reported rate: %.1f Hz"), $0)
+                                } ?? L("Taxa não informada pelo modo", "Refresh rate unavailable for this mode"))
+                            }
+                        }
+                    } else {
+                        Text(!finished ? L("Lendo monitores…", "Reading displays…") :
+                                displays == nil ? L("Leitura de monitores indisponível.", "Display query unavailable.") :
+                                L("Nenhum monitor ativo informado.", "No active displays reported."))
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(L("Atualizar monitores", "Refresh displays")) { refresh += 1 }.disabled(!finished)
+                }
+            }
+            .padding(20)
+        }
+        .task(id: refresh) {
+            finished = false
+            let result = await Task.detached(priority: .utility) { GraphicsProbe.displays() }.value
+            guard !Task.isCancelled else { return }
+            displays = result
+            finished = true
+        }
+    }
+}
+
+struct NetworkView: View {
+    @State private var snapshot: LocalNetworkStatus?
+    @State private var refresh = 0
+    @State private var loading = true
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if let snapshot {
+                    Card(title: L("Configuração local", "Local configuration"), symbol: "network") {
+                        Text(L("Interface IPv4 principal: ", "Primary IPv4 interface: ") + (snapshot.primaryIPv4Interface ?? "—"))
+                        Text(L("Interface IPv6 principal: ", "Primary IPv6 interface: ") + (snapshot.primaryIPv6Interface ?? "—"))
+                        Text(L("Servidores DNS na configuração global: ", "Servers in global DNS configuration: ")
+                             + (snapshot.dnsServerCount.map(String.init) ?? "—"))
+                        if let modes = snapshot.configuredProxyModes {
+                            Text(L("Proxies configurados: ", "Configured proxies: ") + (modes.isEmpty ? L("nenhum", "none") : modes.joined(separator: ", ")))
+                        } else { Text(L("Proxy indisponível", "Proxy status unavailable")) }
+                    }
+                    Card(title: L("Interfaces", "Interfaces"), symbol: "point.3.connected.trianglepath.dotted") {
+                        if let interfaces = snapshot.interfaces, !interfaces.isEmpty {
+                            ForEach(interfaces) { item in
+                                HStack {
+                                    Text(item.name).monospaced()
+                                    if item.isLoopback { Text("loopback").foregroundStyle(.secondary) }
+                                    Spacer()
+                                    if item.hasIPv4 { Text("IPv4") }
+                                    if item.hasIPv6 { Text("IPv6") }
+                                    Text(item.isUp ? L("Habilitada", "Up") : L("Desabilitada", "Down"))
+                                }
+                            }
+                        } else {
+                            Text(snapshot.interfaces == nil ? L("Leitura de interfaces indisponível.", "Interface query unavailable.") :
+                                 L("Nenhuma interface foi informada.", "No interfaces reported.")).foregroundStyle(.secondary)
+                        }
+                    }
+                } else { LoadingOrEmpty(text: L("Lendo configuração de rede…", "Reading network configuration…")) }
+                Button(L("Atualizar diagnóstico", "Refresh diagnostics")) { refresh += 1 }.disabled(loading)
+            }
+            .padding(20)
+        }
+        .task(id: refresh) {
+            loading = true
+            let result = await Task.detached(priority: .utility) { NetworkProbe.read() }.value
+            guard !Task.isCancelled else { return }
+            snapshot = result
+            loading = false
+        }
+    }
+}
+
+struct SystemHealthView: View {
+    @State private var summary: IncidentSummary?
+    @State private var refresh = 0
+    @State private var loading = true
+    @State private var exportError: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Relatórios dos últimos sete dias", "Reports from the last seven days"), symbol: "waveform.path.ecg") {
+                    if let summary {
+                        if summary.locationsRead == 0 {
+                            Text(L("Pastas de diagnóstico indisponíveis.", "Diagnostic report folders unavailable."))
+                        } else if summary.groups.isEmpty {
+                            Text(L("Nenhum relatório recente nas pastas acessíveis.", "No recent reports in accessible folders."))
+                        }
+                        ForEach(summary.groups) { group in
+                            HStack {
+                                Text(title(group.kind))
+                                Spacer()
+                                Text("\(group.count)").monospacedDigit()
+                                Text(group.newest.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
+                            }
+                        }
+                        if summary.locationsUnavailable > 0 {
+                            Text(L("Pastas indisponíveis: \(summary.locationsUnavailable)", "Unavailable folders: \(summary.locationsUnavailable)"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Text(L("A contagem usa metadados dos arquivos. O conteúdo e as causas dos incidentes dependem de análise adicional.",
+                               "Counts use report file metadata. Report contents and causes require further analysis."))
+                            .font(.caption).foregroundStyle(.secondary)
+                        Button(L("Exportar resumo JSON…", "Export JSON summary…")) { export(summary) }
+                            .disabled(summary.locationsRead == 0 || loading)
+                    } else { LoadingOrEmpty(text: L("Lendo relatórios…", "Reading reports…")) }
+                    if let exportError { Text(exportError).foregroundStyle(.red) }
+                    Button(L("Atualizar relatórios", "Refresh reports")) { refresh += 1 }.disabled(loading)
+                }
+            }
+            .padding(20)
+        }
+        .task(id: refresh) {
+            loading = true
+            let result = await Task.detached(priority: .utility) { HealthProbe.recentReports() }.value
+            guard !Task.isCancelled else { return }
+            summary = result
+            loading = false
+        }
+    }
+
+    private func title(_ kind: IncidentSummary.Kind) -> String {
+        switch kind {
+        case .crash: return L("Falhas de aplicativos (.crash)", "Application crashes (.crash)")
+        case .possiblePanic: return L("Possíveis kernel panics", "Possible kernel panics")
+        case .unresponsive: return L("Travamentos", "Unresponsive processes")
+        case .ipsReport: return L("Outros relatórios .ips", "Other .ips reports")
+        }
+    }
+
+    @MainActor
+    private func export(_ summary: IncidentSummary) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "MacVeyra-saude.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            encoder.dateEncodingStrategy = .iso8601
+            try encoder.encode(summary).write(to: url, options: .atomic)
+            exportError = nil
+        } catch { exportError = error.localizedDescription }
+    }
+}

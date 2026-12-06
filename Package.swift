@@ -10,7 +10,8 @@ let package = Package(
         .library(name: "MacVeyraCore", targets: ["MacVeyraCore"]),
         .library(name: "MacVeyraSystem", targets: ["MacVeyraSystem"]),
         .executable(name: "macveyra", targets: ["macveyra-cli"]),
-        .executable(name: "MacVeyra", targets: ["MacVeyraApp"]),
+        // O nome do binário precisa ser distinto de macveyra em volumes que ignoram caixa.
+        .executable(name: "MacVeyraApp", targets: ["MacVeyraApp"]),
     ],
     targets: [
         // Núcleo sem dependência de UI: catálogo, operações tipadas, segurança,
@@ -23,7 +24,7 @@ let package = Package(
         .target(
             name: "MacVeyraSystem",
             dependencies: ["MacVeyraCore"],
-            linkerSettings: [.linkedFramework("IOKit")]
+            linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreGraphics"), .linkedFramework("SystemConfiguration")]
         ),
         .executableTarget(
             name: "macveyra-cli",

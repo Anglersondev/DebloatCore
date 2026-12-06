@@ -38,8 +38,8 @@ public enum BuiltInProfiles {
 
         return [
             p("safe", "Seguro", "Safe",
-              "Só telemetria e publicidade. Nada que você usa deixa de funcionar.",
-              "Telemetry and advertising only. Nothing you use stops working.",
+              "Seleciona serviços de telemetria e publicidade de risco baixo e ajustes de privacidade. Revise a prévia.",
+              "Selects low-risk telemetry and advertising services and privacy settings. Review the preview.",
               risk: .low, services: services(c, categories: telemetry, maxRisk: .low),
               tweaks: tweaks(c, categories: privacyTweaks, except: opinionated)),
             p("balanced", "Equilibrado", "Balanced",
@@ -131,6 +131,32 @@ public struct ProfileCompiler: Sendable {
             }
         }
         return out
+    }
+
+    public func plan(for profile: OptimizationProfile, with planner: OperationPlanner,
+                     backend: SystemBackend) -> OperationPlan {
+        let requests = operations(for: profile, backend: backend)
+        let protectedCategories = profile.protectedFeatures.reduce(into: Set<String>()) { categories, feature in
+            categories.formUnion(ConflictDetector.featureDependencies[feature] ?? [])
+        }
+        let unsupported = Set(profile.tweaks.compactMap { catalog.tweak(id: $0) }
+            .filter { !$0.isAvailable(on: planner.context.macOS) }
+            .flatMap(\.changes).compactMap { change -> SystemOperation? in
+                guard case .preference(let target, let value) = change else { return nil }
+                return .setPreference(target, value)
+            })
+        var blocked: [SystemOperation: BlockReason] = [:]
+        for request in requests {
+            if let service = request.service, protectedCategories.contains(service.category) {
+                blocked[request.operation] = .conflict("o serviço participa de um recurso que o perfil preserva")
+            } else if request.risk > profile.maximumRisk {
+                blocked[request.operation] = .incompatible("risco acima do limite do perfil")
+            } else if unsupported.contains(request.operation) {
+                blocked[request.operation] = .incompatible("ajuste indisponível no macOS \(planner.context.macOS)")
+            }
+        }
+        return planner.plan(title: profile.name.localized, profileID: profile.id, requests: requests,
+                            blockedOperations: blocked, backend: backend)
     }
 
     /// Parte do perfil que só existe como perfil de configuração, ou `nil` se não houver.

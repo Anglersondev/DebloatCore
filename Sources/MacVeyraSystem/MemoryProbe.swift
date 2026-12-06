@@ -24,8 +24,8 @@ public struct MemorySnapshot: Sendable, Codable {
     public var fileBacked: UInt64
     /// Páginas anônimas (memória de apps).
     public var anonymous: UInt64
-    public var swapTotal: UInt64
-    public var swapUsed: UInt64
+    public var swapTotal: UInt64?
+    public var swapUsed: UInt64?
     public var pageins: UInt64
     public var pageouts: UInt64
     public var swapins: UInt64
@@ -48,21 +48,23 @@ public struct MemorySnapshot: Sendable, Codable {
 public enum MemoryProbe {
     static let host = mach_host_self()
 
-    public static func pageSize() -> UInt64 {
-        UInt64(Sysctl.int64("hw.pagesize") ?? 16384)
+    public static func pageSize() -> UInt64? {
+        var size: vm_size_t = 0
+        guard host_page_size(host, &size) == KERN_SUCCESS, size > 0 else { return nil }
+        return UInt64(size)
     }
 
     public static func snapshot() -> MemorySnapshot? {
         var stats = vm_statistics64()
-        var count = mach_msg_type_number_t(MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride)
+        let expected = MemoryLayout<vm_statistics64_data_t>.stride / MemoryLayout<integer_t>.stride
+        var count = mach_msg_type_number_t(expected)
         let kr = withUnsafeMutablePointer(to: &stats) { ptr in
-            ptr.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            ptr.withMemoryRebound(to: integer_t.self, capacity: expected) {
                 host_statistics64(host, HOST_VM_INFO64, $0, &count)
             }
         }
-        guard kr == KERN_SUCCESS else { return nil }
-        let ps = pageSize()
-        let swap = Sysctl.value("vm.swapusage", as: xsw_usage.self)
+        guard kr == KERN_SUCCESS, count == expected, let ps = pageSize() else { return nil }
+        let swap = Sysctl.swapUsage()
         return MemorySnapshot(
             date: Date(),
             physical: ProcessInfo.processInfo.physicalMemory,
@@ -76,8 +78,8 @@ public enum MemoryProbe {
             purgeable: UInt64(stats.purgeable_count) * ps,
             fileBacked: UInt64(stats.external_page_count) * ps,
             anonymous: UInt64(stats.internal_page_count) * ps,
-            swapTotal: swap.map { UInt64($0.xsu_total) } ?? 0,
-            swapUsed: swap.map { UInt64($0.xsu_used) } ?? 0,
+            swapTotal: swap.map { UInt64($0.xsu_total) },
+            swapUsed: swap.map { UInt64($0.xsu_used) },
             pageins: UInt64(stats.pageins),
             pageouts: UInt64(stats.pageouts),
             swapins: UInt64(stats.swapins),
@@ -100,27 +102,38 @@ public enum MemoryProbe {
 
 /// Eventos de pressão de memória do sistema, sem polling (seção 8).
 public final class MemoryPressureMonitor: @unchecked Sendable {
+    private let lock = NSLock()
     private var source: DispatchSourceMemoryPressure?
+    private var generation = UUID()
     private let queue = DispatchQueue(label: "macveyra.memory-pressure", qos: .utility)
 
     public init() {}
 
     public func start(_ handler: @escaping @Sendable (MemoryPressureLevel) -> Void) {
-        stop()
+        lock.lock(); defer { lock.unlock() }
+        source?.cancel()
+        let id = UUID()
+        generation = id
         let s = DispatchSource.makeMemoryPressureSource(eventMask: [.normal, .warning, .critical], queue: queue)
-        s.setEventHandler { [weak s] in
-            guard let event = s?.data else { return }
+        s.setEventHandler { [weak self] in
+            guard let event = self?.event(for: id) else { return }
             if event.contains(.critical) { handler(.critical) }
             else if event.contains(.warning) { handler(.warning) }
             else { handler(.normal) }
         }
-        s.resume()
         source = s
+        s.resume()
     }
 
     public func stop() {
+        lock.lock(); defer { lock.unlock() }
         source?.cancel()
         source = nil
+    }
+
+    private func event(for id: UUID) -> DispatchSource.MemoryPressureEvent? {
+        lock.lock(); defer { lock.unlock() }
+        return id == generation ? source?.data : nil
     }
 
     deinit { stop() }
@@ -131,7 +144,7 @@ public struct MemoryHistory: Sendable {
     public private(set) var samples: [MemorySnapshot] = []
     public let capacity: Int
 
-    public init(capacity: Int = 360) { self.capacity = capacity }
+    public init(capacity: Int = 360) { self.capacity = max(1, capacity) }
 
     public mutating func append(_ s: MemorySnapshot) {
         samples.append(s)
@@ -140,15 +153,16 @@ public struct MemoryHistory: Sendable {
 
     /// Crescimento do swap em bytes por minuto na janela disponível.
     public var swapGrowthPerMinute: Double? {
-        guard let a = samples.first, let b = samples.last, b.date > a.date else { return nil }
+        guard let a = samples.first, let b = samples.last, b.date > a.date,
+              let initial = a.swapUsed, let current = b.swapUsed else { return nil }
         let minutes = b.date.timeIntervalSince(a.date) / 60
-        return minutes > 0 ? (Double(b.swapUsed) - Double(a.swapUsed)) / minutes : nil
+        return (Double(current) - Double(initial)) / minutes
     }
 
     /// Páginas enviadas ao swap por minuto (atividade de paginação real).
     public var swapoutsPerMinute: Double? {
-        guard let a = samples.first, let b = samples.last, b.date > a.date else { return nil }
+        guard let a = samples.first, let b = samples.last, b.date > a.date, b.swapouts >= a.swapouts else { return nil }
         let minutes = b.date.timeIntervalSince(a.date) / 60
-        return minutes > 0 ? Double(b.swapouts &- a.swapouts) / minutes : nil
+        return Double(b.swapouts - a.swapouts) / minutes
     }
 }

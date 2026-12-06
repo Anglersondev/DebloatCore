@@ -6,27 +6,34 @@ import SwiftUI
 func L(_ pt: String, _ en: String) -> String { LocalizedText(ptBR: pt, en: en).localized }
 
 @main
+@MainActor
 struct MacVeyraApp: App {
-    @StateObject private var model = AppModel()
+    @State private var launch: Result<AppModel, Error>
 
     init() {
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.
         NSApplication.shared.setActivationPolicy(.regular)
+        _launch = State(initialValue: Result { AppModel(catalog: try Catalog.loadBundled()) })
     }
 
     var body: some Scene {
-        WindowGroup(AppIdentity.name) {
-            RootView()
-                .environmentObject(model)
-                .frame(minWidth: 980, minHeight: 640)
-                .onAppear { NSApp.activate(ignoringOtherApps: true) }
+        Window(AppIdentity.name, id: "main") {
+            switch launch {
+            case .success(let model):
+                RootView()
+                    .environmentObject(model)
+                    .frame(minWidth: 900, minHeight: 580)
+            case .failure(let error):
+                ContentUnavailableView(L("Catálogo indisponível", "Catalog unavailable"), systemImage: "exclamationmark.triangle",
+                                       description: Text(String(describing: error)))
+            }
         }
         .commands {
             CommandGroup(replacing: .appInfo) {
-                Button(L("Sobre o MacVeyra", "About MacVeyra")) { model.selection = .about }
+                Button(L("Sobre o MacVeyra", "About MacVeyra")) { (try? launch.get())?.selection = .about }
             }
             CommandGroup(after: .toolbar) {
-                Button(L("Atualizar dados", "Refresh data")) { model.refreshAll() }
+                Button(L("Atualizar dados", "Refresh data")) { (try? launch.get())?.refreshAll() }
                     .keyboardShortcut("r", modifiers: .command)
             }
         }
@@ -107,7 +114,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     var isImplemented: Bool {
         switch self {
         case .dashboard, .diagnosis, .optimize, .memory, .cpu, .debloat, .ai, .storage, .energy, .privacy,
-             .profiles, .mobileconfig, .history, .about:
+             .profiles, .mobileconfig, .history, .about, .graphics, .spotlight, .network, .health:
             return true
         default:
             return false
@@ -132,6 +139,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 
 struct RootView: View {
     @EnvironmentObject var model: AppModel
+    @Environment(\.scenePhase) private var phase
 
     var body: some View {
         NavigationSplitView {
@@ -151,14 +159,32 @@ struct RootView: View {
             ModuleView(module: model.selection ?? .dashboard)
                 .navigationTitle((model.selection ?? .dashboard).title)
         }
-        .alert(L("Uma otimização foi interrompida", "An optimization was interrupted"),
+        .onAppear {
+            if phase == .active { model.startSampling() }
+            model.refreshAll()
+        }
+        .onDisappear { model.stopSampling() }
+        .onChange(of: phase) { _, value in
+            if value == .active { model.startSampling() } else { model.stopSampling() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMiniaturizeNotification)) { _ in model.stopSampling() }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didDeminiaturizeNotification)) { _ in
+            if phase == .active { model.startSampling() }
+        }
+        .alert(L("Uma transação exige recuperação", "A transaction needs recovery"),
                isPresented: $model.showInterruptedAlert) {
-            Button(L("Desfazer o que foi aplicado", "Undo what was applied")) { model.recoverInterrupted() }
+            Button(L("Recuperar transações", "Recover transactions")) { model.recoverInterrupted() }
             Button(L("Ver histórico", "View history")) { model.selection = .history }
             Button(L("Depois", "Later"), role: .cancel) {}
         } message: {
-            Text(L("O MacVeyra foi fechado no meio de uma transação. Você pode desfazer os itens registrados com segurança.",
-                   "MacVeyra quit in the middle of a transaction. You can safely undo the recorded items."))
+            Text(L("A recuperação compara o estado atual com o diário antes de tentar desfazer ou concluir a restauração.",
+                   "Recovery compares the current state with the journal before attempting to roll back or finish a restore."))
+        }
+        .alert(L("Atenção", "Attention"), isPresented: Binding(get: { model.lastError != nil },
+                                                                set: { if !$0 { model.lastError = nil } })) {
+            Button("OK") { model.lastError = nil }
+        } message: {
+            Text(model.lastError ?? "")
         }
     }
 }
@@ -174,9 +200,13 @@ struct ModuleView: View {
         case .cpu: CPUView()
         case .debloat: DebloatView()
         case .ai, .mobileconfig: AIView()
+        case .graphics: GraphicsView()
         case .storage: StorageView()
+        case .spotlight: SpotlightView()
         case .energy: EnergyView()
+        case .network: NetworkView()
         case .privacy: PrivacyView()
+        case .health: SystemHealthView()
         case .profiles: ProfilesView()
         case .history: HistoryView()
         case .about: AboutView()

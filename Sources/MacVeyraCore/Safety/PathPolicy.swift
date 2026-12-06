@@ -50,21 +50,23 @@ public struct PathPolicy: Sendable {
         self.resolveSymlinks = resolveSymlinks
     }
 
-    /// Normaliza (`..`, `.`, barras repetidas), resolve links e valida.
+    /// Valida o item e recusa redirecionamentos no diretório pai.
     public func validateForRemoval(_ raw: String) throws -> String {
         let resolved = try normalize(raw)
         guard isInsideAllowedRoot(resolved) else {
             throw ValidationError.pathRejected(raw, reason: "fora das pastas autorizadas")
         }
-        if protectedPaths.contains(resolved) || allowedRoots.contains(resolved) {
+        let comparable = Self.protectionKey(resolved)
+        if protectedPaths.contains(where: { Self.protectionKey($0) == comparable }) {
             throw ValidationError.pathRejected(raw, reason: "caminho protegido")
         }
         // Uma área protegida que contém o caminho só é aceitável se houver uma
         // raiz permitida dentro dela (ou igual a ela) que também contenha o caminho.
         // Ex.: ~/Library/Caches/x passa; ~/Library/Application Support/MobileSync/x não.
-        for p in protectedPaths where Self.isAncestor(p, of: resolved) {
+        for p in protectedPaths.map(Self.protectionKey) where Self.isAncestor(p, of: comparable) {
             let covered = allowedRoots.contains { root in
-                (root == p || Self.isAncestor(p, of: root)) && Self.isAncestor(root, of: resolved)
+                let key = Self.protectionKey(root)
+                return (key == p || Self.isAncestor(p, of: key)) && Self.isAncestor(root, of: resolved)
             }
             if !covered {
                 throw ValidationError.pathRejected(raw, reason: "dentro de área protegida \(p)")
@@ -73,13 +75,9 @@ public struct PathPolicy: Sendable {
         return resolved
     }
 
-    /// Restauração só aceita destinos dentro das raízes permitidas.
+    /// O destino da restauração segue os mesmos limites do caminho original.
     public func validateForRestore(_ raw: String) throws -> String {
-        let resolved = try normalize(raw)
-        guard isInsideAllowedRoot(resolved) else {
-            throw ValidationError.pathRejected(raw, reason: "destino fora das pastas autorizadas")
-        }
-        return resolved
+        try validateForRemoval(raw)
     }
 
     func normalize(_ raw: String) throws -> String {
@@ -92,12 +90,19 @@ public struct PathPolicy: Sendable {
         var p = raw
         if p == "~" { p = home } else if p.hasPrefix("~/") { p = home + p.dropFirst(1) }
         else if p.hasPrefix("~") { throw ValidationError.pathRejected(raw, reason: "home de outro usuário") }
+        guard !p.split(separator: "/").contains("..") else {
+            throw ValidationError.pathRejected(raw, reason: "segmento ..")
+        }
         p = Self.lexicallyNormalized(p)
+        guard p != "/" else { return p }
         // Resolve links do diretório pai: o item final pode ser um link, e nesse
         // caso remove-se o link, não o destino.
         let parent = (p as NSString).deletingLastPathComponent
         let name = (p as NSString).lastPathComponent
         let resolvedParent = Self.lexicallyNormalized(resolveSymlinks(parent))
+        guard resolvedParent == parent else {
+            throw ValidationError.pathRejected(raw, reason: "diretório pai redirecionado")
+        }
         return resolvedParent == "/" ? "/" + name : resolvedParent + "/" + name
     }
 
@@ -114,6 +119,10 @@ public struct PathPolicy: Sendable {
     static func isAncestor(_ a: String, of b: String) -> Bool {
         if a == "/" { return b != "/" }
         return b.hasPrefix(a + "/")
+    }
+
+    private static func protectionKey(_ path: String) -> String {
+        path.precomposedStringWithCanonicalMapping.lowercased()
     }
 
     func isInsideAllowedRoot(_ p: String) -> Bool {

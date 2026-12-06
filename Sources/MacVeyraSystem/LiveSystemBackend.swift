@@ -1,3 +1,5 @@
+import CoreFoundation
+import Darwin
 import Foundation
 import MacVeyraCore
 
@@ -20,6 +22,8 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
         disabledCache = [:]
     }
 
+    public func refreshObservedState() { invalidateCaches() }
+
     private func defined() -> [LaunchdDomainKind: Set<String>] {
         lock.lock(); defer { lock.unlock() }
         if let c = definedCache { return c }
@@ -38,8 +42,9 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
             lock.lock(); disabledCache[domain] = m; lock.unlock()
             map = m
         }
-        // Ausente da lista = nunca foi desativado (estado padrão: ativo).
-        return map[label] ?? false
+        // Sem override, o estado efetivo depende do plist e do sistema.
+        // O launchctl não oferece remoção seletiva de um override na restauração.
+        return map[label]
     }
 
     public func serviceExists(label: String, domain: LaunchdDomainKind) -> Bool {
@@ -52,16 +57,24 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
     }
 
     public func readPreference(_ t: PreferenceTarget) throws -> PreferenceValue {
-        let domain = (t.domain == "NSGlobalDomain" ? ".GlobalPreferences" : t.domain) as CFString
-        let value: CFPropertyList?
+        let domain = Self.preferencesDomain(t.domain)
+        let user: CFString
+        let host: CFString
         switch t.scope {
         case .user:
-            value = CFPreferencesCopyValue(t.key as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+            user = kCFPreferencesCurrentUser
+            host = kCFPreferencesAnyHost
         case .currentHost:
-            value = CFPreferencesCopyValue(t.key as CFString, domain, kCFPreferencesCurrentUser, kCFPreferencesCurrentHost)
+            user = kCFPreferencesCurrentUser
+            host = kCFPreferencesCurrentHost
         case .system:
-            value = CFPreferencesCopyValue(t.key as CFString, domain, kCFPreferencesAnyUser, kCFPreferencesCurrentHost)
+            user = kCFPreferencesAnyUser
+            host = kCFPreferencesCurrentHost
         }
+        guard CFPreferencesSynchronize(domain, user, host) else {
+            throw BackendError.commandFailed("não foi possível sincronizar \(t)")
+        }
+        let value = CFPreferencesCopyValue(t.key as CFString, domain, user, host)
         guard let v = PreferenceValue(plistObject: value) else {
             throw BackendError.unsupported("tipo de valor não suportado em \(t)")
         }
@@ -69,27 +82,29 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
     }
 
     public func fileExists(atPath path: String) -> Bool {
-        var isDir: ObjCBool = false
-        // lstat: um link quebrado também "existe".
-        return FileManager.default.fileExists(atPath: path, isDirectory: &isDir)
-            || (try? FileManager.default.destinationOfSymbolicLink(atPath: path)) != nil
+        var info = stat()
+        return lstat(path, &info) == 0
     }
 
     public var canPerformPrivilegedOperations: Bool { false }
 
-    public func perform(_ op: SystemOperation) throws -> OperationResult {
+    public func hasQuarantinedItem(id: String, originalPath: String) -> Bool {
+        quarantine.contains(id: id, originalPath: originalPath)
+    }
+
+    public func perform(_ operation: SystemOperation, quarantineEntryID: String?) throws -> OperationResult {
+        guard geteuid() != 0 else { throw BackendError.unsupported("execute o MacVeyra com sua conta de usuário") }
+        let op = try OperationValidator(pathPolicy: quarantine.pathPolicy).validatedOperation(operation)
         if op.requiresPrivilege { throw BackendError.helperUnavailable }
         defer { invalidateCaches() }
         switch op {
         case .disableService(let label, let domain):
             let target = "\(domain.launchctlDomain(uid: getuid()))/\(label)"
             try launchctl(["disable", target])
-            // bootout falha se o serviço já não estiver carregado; isso não é erro.
-            _ = try? ProcessRunner.run("/bin/launchctl", ["bootout", target])
         case .enableService(let label, let domain):
             try launchctl(["enable", "\(domain.launchctlDomain(uid: getuid()))/\(label)"])
         case .setPreference(let t, let v):
-            let domain = (t.domain == "NSGlobalDomain" ? ".GlobalPreferences" : t.domain) as CFString
+            let domain = Self.preferencesDomain(t.domain)
             let host = t.scope == .currentHost ? kCFPreferencesCurrentHost : kCFPreferencesAnyHost
             let cfValue: CFPropertyList? = v.plistObject.map { $0 as AnyObject }
             CFPreferencesSetValue(t.key as CFString, cfValue, domain, kCFPreferencesCurrentUser, host)
@@ -97,12 +112,16 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
                 throw BackendError.commandFailed("não foi possível gravar \(t)")
             }
         case .quarantine(let path):
-            let id = try quarantine.move(path)
+            let id = try quarantine.move(path, id: quarantineEntryID ?? UUID().uuidString)
             return OperationResult(quarantineEntryID: id)
         case .restoreFromQuarantine(let id, let path):
             try quarantine.restore(id: id, to: path)
         }
         return OperationResult()
+    }
+
+    private static func preferencesDomain(_ name: String) -> CFString {
+        name == "NSGlobalDomain" || name == ".GlobalPreferences" ? kCFPreferencesAnyApplication : name as CFString
     }
 
     private func launchctl(_ args: [String]) throws {
@@ -123,39 +142,84 @@ public final class QuarantineStore: @unchecked Sendable {
     }
 
     public let root: URL
+    let pathPolicy: PathPolicy
     private let fm = FileManager.default
 
-    public init(root: URL = AppIdentity.supportDirectory().appendingPathComponent("Quarantine", isDirectory: true)) {
+    public init(root: URL = AppIdentity.supportDirectory().appendingPathComponent("Quarantine", isDirectory: true),
+                pathPolicy: PathPolicy = PathPolicy(home: NSHomeDirectory())) {
         self.root = root
+        self.pathPolicy = pathPolicy
     }
 
-    public func move(_ path: String) throws -> String {
-        let id = UUID().uuidString
+    public func move(_ originalPath: String, id: String = UUID().uuidString) throws -> String {
+        guard let uuid = UUID(uuidString: id) else { throw BackendError.notFound(id) }
+        let id = uuid.uuidString
+        let path = try pathPolicy.validateForRemoval(originalPath)
+        let info = try ownedItem(at: path)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        _ = try ownedItem(at: root.path)
         let dir = root.appendingPathComponent(id, isDirectory: true)
-        try fm.createDirectory(at: dir, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        let src = URL(fileURLWithPath: path)
-        let size = (try? fm.attributesOfItem(atPath: path)[.size] as? NSNumber)?.int64Value
-        let entry = Entry(id: id, originalPath: path, date: Date(), size: size)
-        try JSONEncoder().encode(entry).write(to: dir.appendingPathComponent("entry.json"), options: .atomic)
-        try fm.moveItem(at: src, to: dir.appendingPathComponent("item", isDirectory: false))
+        try fm.createDirectory(at: dir, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        let entry = Entry(id: id, originalPath: path, date: Date(), size: Int64(info.st_size))
+        do {
+            try JSONEncoder().encode(entry).write(to: dir.appendingPathComponent("entry.json"), options: .atomic)
+            try renameExclusively(path, dir.appendingPathComponent("item").path)
+        } catch {
+            try? fm.removeItem(at: dir)
+            throw error
+        }
         return id
     }
 
-    public func restore(id: String, to path: String) throws {
-        guard UUID(uuidString: id) != nil else { throw BackendError.notFound(id) }
-        let dir = root.appendingPathComponent(id, isDirectory: true)
+    public func restore(id: String, to originalPath: String) throws {
+        let path = try pathPolicy.validateForRestore(originalPath)
+        guard let uuid = UUID(uuidString: id), contains(id: uuid.uuidString, originalPath: path) else {
+            throw BackendError.notFound(id)
+        }
+        let dir = root.appendingPathComponent(uuid.uuidString, isDirectory: true)
         let item = dir.appendingPathComponent("item")
-        guard fm.fileExists(atPath: item.path) else { throw BackendError.notFound(id) }
-        guard !fm.fileExists(atPath: path) else { throw BackendError.commandFailed("já existe um item em \(path)") }
-        try fm.createDirectory(at: URL(fileURLWithPath: path).deletingLastPathComponent(), withIntermediateDirectories: true)
-        try fm.moveItem(at: item, to: URL(fileURLWithPath: path))
+        _ = try ownedItem(at: item.path)
+        try renameExclusively(item.path, path)
         try? fm.removeItem(at: dir)
+    }
+
+    func contains(id: String, originalPath: String) -> Bool {
+        guard let uuid = UUID(uuidString: id), let entry = entry(uuid), entry.originalPath == originalPath else {
+            return false
+        }
+        return true
+    }
+
+    private func entry(_ id: UUID) -> Entry? {
+        let dir = root.appendingPathComponent(id.uuidString, isDirectory: true)
+        let metadata = dir.appendingPathComponent("entry.json")
+        guard (try? ownedItem(at: root.path)) != nil, (try? ownedItem(at: dir.path)) != nil,
+              (try? ownedItem(at: dir.appendingPathComponent("item").path)) != nil,
+              (try? ownedItem(at: metadata.path)) != nil, let data = try? Data(contentsOf: metadata),
+              let entry = try? JSONDecoder().decode(Entry.self, from: data), entry.id == id.uuidString else { return nil }
+        return entry
+    }
+
+    private func ownedItem(at path: String) throws -> stat {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { throw BackendError.notFound(path) }
+        let type = info.st_mode & mode_t(S_IFMT)
+        guard info.st_uid == geteuid(), type == mode_t(S_IFREG) || type == mode_t(S_IFDIR) else {
+            throw BackendError.unsupported("item de outro usuário ou de tipo não permitido: \(path)")
+        }
+        return info
+    }
+
+    private func renameExclusively(_ source: String, _ destination: String) throws {
+        // A renomeação falha entre volumes e se já existir qualquer item no destino.
+        guard renamex_np(source, destination, UInt32(RENAME_EXCL)) == 0 else {
+            let error = POSIXErrorCode(rawValue: errno) ?? .EIO
+            throw POSIXError(error)
+        }
     }
 
     public func entries() -> [Entry] {
         let dirs = (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? []
-        return dirs.compactMap { d in
-            (try? Data(contentsOf: d.appendingPathComponent("entry.json"))).flatMap { try? JSONDecoder().decode(Entry.self, from: $0) }
-        }.sorted { $0.date > $1.date }
+        return dirs.compactMap { UUID(uuidString: $0.lastPathComponent) }.compactMap(entry).sorted { $0.date > $1.date }
     }
 }

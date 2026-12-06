@@ -20,7 +20,9 @@ struct MemoryView: View {
                             Metric(label: L("Cache de arquivos", "Cached files"), value: formatBytes(m.fileBacked))
                             Metric(label: L("Recuperável", "Reclaimable"), value: formatBytes(m.reclaimable))
                             Metric(label: L("Livre", "Free"), value: formatBytes(m.free))
-                            Metric(label: "Swap", value: "\(formatBytes(m.swapUsed)) / \(formatBytes(m.swapTotal))")
+                            if let used = m.swapUsed, let total = m.swapTotal {
+                                Metric(label: "Swap", value: "\(formatBytes(used)) / \(formatBytes(total))")
+                            } else { Metric(label: "Swap", value: L("Indisponível", "Unavailable")) }
                             if let r = m.compressionRatio { Metric(label: L("Compressão", "Compression"), value: String(format: "%.1fx", r)) }
                         }
                         Text(L("Cache de arquivos é memória que o macOS devolve na hora quando precisa; RAM \"cheia\" de cache não é problema. O que indica falta de memória é pressão elevada, swap crescendo e muita compressão.",
@@ -32,8 +34,10 @@ struct MemoryView: View {
                             Chart(model.memoryHistory.samples, id: \.date) { s in
                                 LineMark(x: .value(L("Hora", "Time"), s.date), y: .value(L("Usada (GB)", "Used (GB)"), Double(s.used) / 1_073_741_824))
                                     .foregroundStyle(by: .value("Série", L("Usada", "Used")))
-                                LineMark(x: .value(L("Hora", "Time"), s.date), y: .value("Swap (GB)", Double(s.swapUsed) / 1_073_741_824))
-                                    .foregroundStyle(by: .value("Série", "Swap"))
+                                if let swap = s.swapUsed {
+                                    LineMark(x: .value(L("Hora", "Time"), s.date), y: .value("Swap (GB)", Double(swap) / 1_073_741_824))
+                                        .foregroundStyle(by: .value("Série", "Swap"))
+                                }
                             }
                             .frame(height: 180)
                             if let g = model.memoryHistory.swapGrowthPerMinute {
@@ -43,7 +47,8 @@ struct MemoryView: View {
                         }
                     }
                 } else {
-                    LoadingOrEmpty(text: L("Lendo memória…", "Reading memory…"))
+                    Text(model.sampled ? L("Memória indisponível", "Memory unavailable") : L("Lendo memória…", "Reading memory…"))
+                        .foregroundStyle(.secondary)
                 }
                 Card(title: L("Memória por aplicativo", "Memory by app"), symbol: "square.grid.2x2") {
                     Text(L("Footprint agrupado por app, incluindo processos auxiliares. Processos de outros usuários e protegidos podem não informar valores.",
@@ -51,7 +56,9 @@ struct MemoryView: View {
                         .font(.caption).foregroundStyle(.secondary)
                     Table(Array(model.groups.prefix(40))) {
                         TableColumn(L("App", "App")) { g in Text(g.name) }
-                        TableColumn(L("Memória", "Memory")) { g in Text(formatBytes(g.footprint)).monospacedDigit() }
+                        TableColumn(L("Footprint medido", "Measured footprint")) { g in
+                            Text(g.footprint.map { formatBytes($0) } ?? "—").monospacedDigit()
+                        }
                             .width(100)
                         TableColumn(L("Processos", "Processes")) { g in Text("\(g.processes.count)").monospacedDigit() }
                             .width(80)
@@ -124,43 +131,86 @@ struct CPUView: View {
 
 struct StorageView: View {
     @EnvironmentObject var model: AppModel
+    @State private var snapshots: [String]?
+    @State private var queriedSnapshots = false
+    @State private var readingSnapshots = false
+
     var body: some View {
-        List(model.volumes) { v in
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Volumes", "Volumes"), symbol: "internaldrive") {
+                    if model.volumes.isEmpty {
+                        Text(L("Aguardando dados de volumes ou leitura indisponível.", "Waiting for volume information or query unavailable."))
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(model.volumes) { v in volume(v) }
+                }
+                Card(title: L("Snapshots locais do Time Machine", "Local Time Machine snapshots"), symbol: "clock.arrow.circlepath") {
+                    if let snapshots, !snapshots.isEmpty {
+                        ForEach(snapshots, id: \.self) { Text($0).font(.caption.monospaced()).textSelection(.enabled) }
+                    } else if queriedSnapshots {
+                        Text(snapshots == nil ? L("Leitura dos snapshots indisponível.", "Snapshot query unavailable.") :
+                             L("Nenhum snapshot local informado.", "No local snapshots reported."))
+                            .foregroundStyle(.secondary)
+                    }
+                    Button(L("Consultar snapshots", "Check snapshots")) { Task { await readSnapshots() } }
+                        .disabled(readingSnapshots)
+                }
+                CleanupPreviewView()
+            }
+            .padding(20)
+        }
+    }
+
+    private func volume(_ v: VolumeInfo) -> some View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(v.name).fontWeight(.semibold)
-                ProgressView(value: Double(v.total - v.available), total: Double(max(v.total, 1)))
-                Text(L("\(formatBytes(v.available)) livres de \(formatBytes(v.total))", "\(formatBytes(v.available)) free of \(formatBytes(v.total))"))
-                    .font(.caption).foregroundStyle(.secondary)
-                if let imp = v.availableForImportantUsage, imp > v.available {
-                    Text(L("O macOS pode liberar até \(formatBytes(imp - v.available)) a mais de caches purgáveis quando precisar.",
-                           "macOS can free up to \(formatBytes(imp - v.available)) more from purgeable caches when needed."))
+                if let available = v.available {
+                    ProgressView(value: Double(max(0, v.total - available)), total: Double(max(v.total, 1)))
+                    Text(L("\(formatBytes(available)) livres de \(formatBytes(v.total))", "\(formatBytes(available)) free of \(formatBytes(v.total))"))
                         .font(.caption).foregroundStyle(.secondary)
+                    if let important = v.availableForImportantUsage, important > available {
+                        Text(L("Espaço estimado pelo macOS para uso importante: \(formatBytes(important)).",
+                               "macOS estimates \(formatBytes(important)) available for important use."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                } else {
+                    Text(L("Espaço disponível desconhecido", "Available space unknown")).foregroundStyle(.secondary)
                 }
             }
             .padding(.vertical, 4)
-        }
-        .overlay { if model.volumes.isEmpty { LoadingOrEmpty(text: L("Lendo volumes…", "Reading volumes…")) } }
+    }
+
+    @MainActor
+    private func readSnapshots() async {
+        readingSnapshots = true
+        snapshots = await Task.detached(priority: .utility) { StorageProbe.localSnapshots() }.value
+        queriedSnapshots = true
+        readingSnapshots = false
     }
 }
 
 struct EnergyView: View {
     @EnvironmentObject var model: AppModel
-    @State private var assertions: [String] = []
+    @State private var assertions: [String]?
+    @State private var assertionReadFinished = false
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card(title: L("Bateria e energia", "Battery and power"), symbol: "battery.75percent") {
                     if let p = model.power {
-                        if p.hasBattery {
+                        if p.hasBattery == true {
                             HStack(spacing: 18) {
                                 if let pct = p.percentage { Metric(label: L("Carga", "Charge"), value: "\(pct)%") }
                                 if let c = p.cycleCount { Metric(label: L("Ciclos", "Cycles"), value: "\(c)") }
                                 if let h = p.healthPercent { Metric(label: L("Capacidade", "Capacity"), value: "\(h)%") }
                             }
                             if let cond = p.condition { Text(L("Condição: \(cond)", "Condition: \(cond)")).font(.caption) }
+                        } else if p.hasBattery == false {
+                            Text(L("Sem bateria interna detectada.", "No internal battery detected."))
                         } else {
-                            Text(L("Este Mac não tem bateria.", "This Mac has no battery."))
+                            Text(L("Dados da bateria indisponíveis.", "Battery data unavailable."))
                         }
                         Text(L("Modo de Pouca Energia: \(p.lowPowerMode ? "ligado" : "desligado") · Estado térmico: \(p.thermalState)",
                                "Low Power Mode: \(p.lowPowerMode ? "on" : "off") · Thermal state: \(p.thermalState)"))
@@ -168,11 +218,15 @@ struct EnergyView: View {
                     } else { LoadingOrEmpty(text: L("Lendo…", "Reading…")) }
                 }
                 Card(title: L("Apps impedindo o repouso", "Apps preventing sleep"), symbol: "moon.zzz") {
-                    if assertions.isEmpty {
-                        Text(L("Nenhuma asserção de repouso ativa encontrada.", "No active sleep assertions found.")).foregroundStyle(.secondary)
+                    if let assertions {
+                        if assertions.isEmpty {
+                            Text(L("Nenhuma asserção de repouso ativa encontrada.", "No active sleep assertions found.")).foregroundStyle(.secondary)
+                        }
+                        ForEach(assertions, id: \.self) { Text($0).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
+                    } else if assertionReadFinished {
+                        Text(L("Não foi possível ler as asserções.", "Could not read sleep assertions.")).foregroundStyle(.secondary)
                     }
-                    ForEach(assertions, id: \.self) { Text($0).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
-                    Button(L("Verificar de novo", "Check again")) { load() }.buttonStyle(.link)
+                    Button(L("Verificar asserções", "Check assertions")) { Task { await load() } }.buttonStyle(.link)
                 }
                 Text(L("O MacVeyra nunca altera proteções térmicas, da bateria ou de energia.",
                        "MacVeyra never changes thermal, battery or power protections."))
@@ -180,14 +234,15 @@ struct EnergyView: View {
             }
             .padding(20)
         }
-        .task { load() }
+        .task { await load() }
     }
 
-    func load() {
-        Task.detached {
-            let a = PowerProbe.sleepPreventingAssertions()
-            await MainActor.run { assertions = a }
-        }
+    @MainActor
+    func load() async {
+        let result = await Task.detached(priority: .utility) { PowerProbe.sleepPreventingAssertions() }.value
+        guard !Task.isCancelled else { return }
+        assertions = result
+        assertionReadFinished = true
     }
 }
 
