@@ -19,24 +19,9 @@ public enum LaunchdProbe {
     /// Rótulos definidos em cada domínio, lidos dos plists (o nome do arquivo
     /// nem sempre é o rótulo, então o campo `Label` é lido).
     public static func definedLabels() -> [LaunchdDomainKind: Set<String>] {
-        func scan(_ dirs: [String]) -> Set<String> {
-            var out = Set<String>()
-            for dir in dirs {
-                guard let files = try? FileManager.default.contentsOfDirectory(atPath: dir) else { continue }
-                for f in files where f.hasSuffix(".plist") {
-                    let path = (dir as NSString).appendingPathComponent(f)
-                    let url = URL(fileURLWithPath: path)
-                    if let data = try? Data(contentsOf: url),
-                       let d = (try? PropertyListSerialization.propertyList(from: data, format: nil)) as? [String: Any],
-                       let label = d["Label"] as? String, OperationValidator.isValidLabel(label) {
-                        out.insert(label)
-                    }
-                }
-            }
-            return out
+        PersistenceProbe.inventory().items.reduce(into: [:]) { labels, item in
+            labels[item.domain, default: []].insert(item.manifest.label)
         }
-        let userAgents = (NSHomeDirectory() as NSString).appendingPathComponent("Library/LaunchAgents")
-        return [.system: scan(daemonDirectories), .user: scan(agentDirectories + [userAgents])]
     }
 
     /// Saída de `launchctl print-disabled <domínio>`: rótulo → desativado.

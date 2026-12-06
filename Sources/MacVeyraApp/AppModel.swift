@@ -28,6 +28,7 @@ final class AppModel: ObservableObject {
     @Published var lastError: String?
     @Published var isBusy = false
     @Published private(set) var sampled = false
+    @Published private(set) var observationSample: ObservationSample?
 
     enum ServiceState: Equatable, Sendable { case active, disabled, mixed, absent, unknown }
 
@@ -93,6 +94,10 @@ final class AppModel: ObservableObject {
                 self.cpu = c
                 self.processes = procs
                 self.processCPU = self.cpuTracker.update(with: procs, at: uptime)
+                let ownPID = ProcessInfo.processInfo.processIdentifier
+                let own = procs.first { $0.pid == ownPID }
+                self.observationSample = ObservationSample(uptime: uptime, usedMemory: m?.used, swap: m?.swapUsed,
+                    memoryPressure: m?.pressure.rawValue, appFootprint: own?.footprintBytes, appCPU: self.processCPU[ownPID])
                 self.groups = groups
                 self.sampled = true
                 self.updateRecommendations()

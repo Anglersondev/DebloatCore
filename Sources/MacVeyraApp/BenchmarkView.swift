@@ -1,0 +1,89 @@
+import AppKit
+import MacVeyraCore
+import SwiftUI
+
+struct BenchmarkView: View {
+    @EnvironmentObject private var model: AppModel
+    @State private var run: ObservationRun?
+    @State private var previous: ObservationRun?
+    @State private var collecting = false
+    @State private var exportError: String?
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Observação de desempenho", "Performance observation"), symbol: "speedometer") {
+                    Text(L("Mantém a carga de trabalho atual e mede 60 segundos com a janela ativa. Inclui o consumo observado do MacVeyra durante a coleta.",
+                           "Measures 60 seconds of your current workload with the window active. Includes observed MacVeyra resource use during collection."))
+                        .font(.caption).foregroundStyle(.secondary)
+                    HStack {
+                        Button(L("Iniciar observação", "Start observation")) { start() }.disabled(collecting)
+                        if collecting { Button(L("Encerrar coleta", "Stop recording")) { collecting = false } }
+                        if let run, run.summary != nil {
+                            Button(L("Exportar JSON…", "Export JSON…")) { export(run) }.disabled(collecting)
+                        }
+                    }
+                    if collecting, run?.summary == nil {
+                        ProgressView(L("Aguardando amostras…", "Waiting for samples…"))
+                    }
+                    if let exportError { Text(exportError).font(.caption).foregroundStyle(.red) }
+                }
+                if let summary = run?.summary {
+                    Card(title: L("Observação atual", "Current observation"), symbol: "chart.bar") { metrics(summary) }
+                }
+                if let summary = previous?.summary {
+                    Card(title: L("Observação anterior nesta sessão", "Previous observation this session"), symbol: "clock.arrow.circlepath") {
+                        metrics(summary)
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .onChange(of: model.observationSample) { _, sample in
+            guard collecting, let sample else { return }
+            run?.append(sample)
+            if let summary = run?.summary, summary.duration >= 60 { collecting = false }
+        }
+        .onDisappear { collecting = false }
+    }
+
+    private func metrics(_ summary: ObservationRun.Summary) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(String(format: L("%.0f s · %d amostras", "%.0f s · %d samples"), summary.duration, summary.samples))
+            if !summary.continuous {
+                Text(L("A coleta teve pausas. Use a janela contínua para comparações de desempenho.",
+                       "Recording had gaps. Use a continuous session for performance comparisons."))
+                    .foregroundStyle(.secondary)
+            }
+            let unknown = L("Indisponível", "Unavailable")
+            Metric(label: L("Memória usada, pico observado", "Peak observed memory"),
+                   value: summary.peakMemory.map { formatBytes($0) } ?? unknown)
+            Metric(label: L("Variação de swap", "Swap change"),
+                   value: summary.swapChangeBytes.map { String(format: "%+.1f MiB", $0 / 1_048_576) } ?? unknown)
+            Metric(label: L("MacVeyra, pico de footprint", "MacVeyra peak footprint"),
+                   value: summary.peakAppFootprint.map { formatBytes($0) } ?? unknown)
+            Metric(label: L("MacVeyra, média de CPU por núcleo lógico", "MacVeyra mean CPU, relative to one core"),
+                   value: summary.meanAppCPU.map { String(format: "%.2f%%", $0) } ?? unknown)
+            Text(L("Amostras com pressão elevada: \(summary.pressureWarnings)", "Samples with elevated pressure: \(summary.pressureWarnings)"))
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func start() {
+        if let run, run.summary != nil { previous = run }
+        run = ObservationRun(macOS: model.info.macOS.description, build: model.info.build, machine: model.info.model)
+        collecting = true
+        exportError = nil
+    }
+
+    @MainActor
+    private func export(_ run: ObservationRun) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "MacVeyra-observacao.json"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try run.report().write(to: url, options: .atomic)
+            exportError = nil
+        } catch { exportError = error.localizedDescription }
+    }
+}

@@ -24,7 +24,8 @@ let package = Package(
         .target(
             name: "MacVeyraSystem",
             dependencies: ["MacVeyraCore"],
-            linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreGraphics"), .linkedFramework("SystemConfiguration")]
+            linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreGraphics"),
+                             .linkedFramework("SystemConfiguration"), .linkedFramework("Security")]
         ),
         .executableTarget(
             name: "macveyra-cli",

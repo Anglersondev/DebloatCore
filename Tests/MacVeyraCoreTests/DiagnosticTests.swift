@@ -2,6 +2,67 @@ import XCTest
 @testable import MacVeyraCore
 
 final class DiagnosticTests: XCTestCase {
+    func testLaunchdInventoryUsesDeclaredLabelAndProgram() throws {
+        let data = try PropertyListSerialization.data(fromPropertyList: [
+            "Label": "com.example.worker", "ProgramArguments": ["/usr/bin/true", "--unused"],
+            "RunAtLoad": true, "KeepAlive": ["SuccessfulExit": false],
+        ], format: .xml, options: 0)
+        let item = try XCTUnwrap(LaunchdManifest.parse(data))
+        XCTAssertEqual(item.label, "com.example.worker")
+        XCTAssertEqual(item.executable, "/usr/bin/true")
+        XCTAssertTrue(item.runAtLoad)
+        XCTAssertEqual(item.keepAlive, .conditional)
+    }
+
+    func testLaunchdInventoryDoesNotResolveRelativePrograms() throws {
+        let data = try PropertyListSerialization.data(fromPropertyList: [
+            "Label": "com.example.worker", "Program": "relative/program", "ProgramArguments": ["/usr/bin/true"],
+        ], format: .binary, options: 0)
+        let item = try XCTUnwrap(LaunchdManifest.parse(data))
+        XCTAssertNil(item.executable)
+        XCTAssertEqual(item.keepAlive, .absent)
+        XCTAssertNil(LaunchdManifest.parse(Data("inválido".utf8)))
+    }
+
+    func testBrowserHelperUsesParentBundleAndWebKitStaysUnassociated() {
+        XCTAssertEqual(WorkloadClassifier.browser(
+            executable: "/Applications/Google Chrome.app/Contents/Frameworks/Helper.app/Contents/MacOS/Helper",
+            appBundle: "/Applications/Google Chrome.app"
+        ), .chrome)
+        XCTAssertEqual(WorkloadClassifier.browser(
+            executable: "/System/Library/Frameworks/WebKit.framework/Versions/A/XPCServices/com.apple.WebKit.WebContent.xpc/Contents/MacOS/WebContent",
+            appBundle: nil
+        ), .webKit)
+        XCTAssertNil(WorkloadClassifier.browser(executable: "/tmp/Firefox", appBundle: nil))
+    }
+
+    func testDevelopmentToolsUseObservedExecutableWithoutProcessArguments() {
+        XCTAssertEqual(WorkloadClassifier.developer(executable: "/bin/claude", appBundle: nil), .claudeCode)
+        XCTAssertEqual(WorkloadClassifier.developer(executable: "/bin/python3.13", appBundle: nil), .python)
+        XCTAssertEqual(WorkloadClassifier.developer(executable: "/Xcode.app/Contents/Developer/usr/bin/swift-frontend",
+                                                   appBundle: "/Xcode.app"), .swift)
+        XCTAssertNil(WorkloadClassifier.developer(executable: "/tmp/not-codex", appBundle: nil))
+    }
+
+    func testObservationKeepsMissingCountersAndFlagsPauses() throws {
+        var run = ObservationRun(macOS: "26.4", build: "fixture", machine: "model")
+        func sample(_ uptime: TimeInterval, cpu: Double?, swap: UInt64?) -> ObservationSample {
+            .init(uptime: uptime, usedMemory: 10, swap: swap, memoryPressure: "warning", appFootprint: nil, appCPU: cpu)
+        }
+        XCTAssertTrue(run.append(sample(5, cpu: nil, swap: 10)))
+        XCTAssertTrue(run.append(sample(10, cpu: 4, swap: 12)))
+        XCTAssertFalse(run.append(sample(9, cpu: 100, swap: 12)))
+        XCTAssertTrue(run.append(sample(12, cpu: 10, swap: 14)))
+        XCTAssertTrue(run.append(sample(30, cpu: 500, swap: nil)))
+        let summary = try XCTUnwrap(run.summary)
+        XCTAssertFalse(summary.continuous)
+        XCTAssertNil(summary.swapChangeBytes)
+        XCTAssertNil(summary.peakAppFootprint)
+        XCTAssertEqual(try XCTUnwrap(summary.meanAppCPU), 40.0 / 7.0, accuracy: 0.001)
+        XCTAssertEqual(summary.pressureWarnings, 4)
+        XCTAssertTrue(String(decoding: try run.report(), as: UTF8.self).contains("schemaVersion"))
+    }
+
     func testIndexingParserKeepsVolumeAndUnknownState() {
         let result = SpotlightIndex.parse("""
         /:

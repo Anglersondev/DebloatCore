@@ -74,7 +74,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .history: return L("Histórico e restauração", "History and restore")
         case .updates: return L("Atualizações", "Updates")
         case .settings: return L("Ajustes", "Settings")
-        case .about: return L("Sobre e créditos", "About")
+        case .about: return L("Sobre", "About")
         }
     }
 
@@ -114,7 +114,8 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     var isImplemented: Bool {
         switch self {
         case .dashboard, .diagnosis, .optimize, .memory, .cpu, .debloat, .ai, .storage, .energy, .privacy,
-             .profiles, .mobileconfig, .history, .about, .graphics, .spotlight, .network, .health:
+             .profiles, .mobileconfig, .history, .about, .graphics, .spotlight, .network, .health,
+             .background, .developer, .browsers, .benchmarks:
             return true
         default:
             return false
@@ -201,6 +202,9 @@ struct ModuleView: View {
         case .debloat: DebloatView()
         case .ai, .mobileconfig: AIView()
         case .graphics: GraphicsView()
+        case .background: PersistenceView()
+        case .developer: WorkloadView(kind: .developer)
+        case .browsers: WorkloadView(kind: .browsers)
         case .storage: StorageView()
         case .spotlight: SpotlightView()
         case .energy: EnergyView()
@@ -208,6 +212,7 @@ struct ModuleView: View {
         case .privacy: PrivacyView()
         case .health: SystemHealthView()
         case .profiles: ProfilesView()
+        case .benchmarks: BenchmarkView()
         case .history: HistoryView()
         case .about: AboutView()
         default: PendingModuleView(module: module)
