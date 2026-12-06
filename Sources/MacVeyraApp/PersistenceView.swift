@@ -3,11 +3,11 @@ import MacVeyraSystem
 import SwiftUI
 
 struct PersistenceView: View {
-    @State private var report: PersistenceReport?
-    @State private var search = ""
-    @State private var showSystem = false
-    @State private var revision = 0
-    @State private var selected: LaunchdItem?
+    @ViewState private var report: PersistenceReport?
+    @ViewState private var search = ""
+    @ViewState private var showSystem = false
+    @ViewState private var revision = 0
+    @ViewState private var selected: LaunchdItem?
 
     private var visibleItems: [LaunchdItem] {
         (report?.items ?? []).filter {
@@ -71,8 +71,8 @@ struct PersistenceView: View {
 private struct PersistenceDetail: View {
     let item: LaunchdItem
     @Environment(\.dismiss) private var dismiss
-    @State private var signature: CodeSignatureStatus?
-    @State private var reading = false
+    @ViewState private var signature: CodeSignatureStatus?
+    @ViewState private var reading = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {

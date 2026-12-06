@@ -4,7 +4,7 @@ import SwiftUI
 
 struct WorkloadView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var search = ""
+    @ViewState private var search = ""
 
     let kind: Kind
 

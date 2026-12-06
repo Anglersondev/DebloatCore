@@ -1,6 +1,10 @@
 import MacVeyraCore
 import SwiftUI
 
+// Resolve the property wrapper explicitly. The macOS 27 SDK also exports a
+// macro named State, whose plugin is unavailable in Command Line Tools.
+typealias ViewState<Value> = SwiftUI.State<Value>
+
 struct Card<Content: View>: View {
     let title: String
     var symbol: String? = nil
@@ -86,7 +90,7 @@ struct PlanPreview: View {
     let plan: OperationPlan
     let onApply: () -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var confirmHighRisk = false
+    @ViewState private var confirmHighRisk = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

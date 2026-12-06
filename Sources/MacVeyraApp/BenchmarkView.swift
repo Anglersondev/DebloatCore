@@ -4,10 +4,10 @@ import SwiftUI
 
 struct BenchmarkView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var run: ObservationRun?
-    @State private var previous: ObservationRun?
-    @State private var collecting = false
-    @State private var exportError: String?
+    @ViewState private var run: ObservationRun?
+    @ViewState private var previous: ObservationRun?
+    @ViewState private var collecting = false
+    @ViewState private var exportError: String?
 
     var body: some View {
         ScrollView {

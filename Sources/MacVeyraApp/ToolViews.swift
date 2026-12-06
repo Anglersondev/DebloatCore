@@ -5,12 +5,12 @@ import UniformTypeIdentifiers
 
 struct ProfilesView: View {
     @EnvironmentObject var model: AppModel
-    @State private var selectedID: String? = "balanced"
-    @State private var planBox: PlanBox?
-    @State private var planning = false
-    @State private var compareWith: String = "safe"
-    @State private var message: String?
-    @State private var editing: OptimizationProfile?
+    @ViewState private var selectedID: String? = "balanced"
+    @ViewState private var planBox: PlanBox?
+    @ViewState private var planning = false
+    @ViewState private var compareWith: String = "safe"
+    @ViewState private var message: String?
+    @ViewState private var editing: OptimizationProfile?
 
     var selected: OptimizationProfile? { model.profiles.first { $0.id == selectedID } }
 
@@ -124,10 +124,10 @@ struct ProfilesView: View {
 
 struct ProfileEditor: View {
     @EnvironmentObject var model: AppModel
-    @State var profile: OptimizationProfile
+    @ViewState var profile: OptimizationProfile
     let onSave: (OptimizationProfile) -> Void
     @Environment(\.dismiss) private var dismiss
-    @State private var search = ""
+    @ViewState private var search = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -191,8 +191,8 @@ struct ProfileEditor: View {
 
 struct HistoryView: View {
     @EnvironmentObject var model: AppModel
-    @State private var selectedID: UUID?
-    @State private var confirmRestore = false
+    @ViewState private var selectedID: UUID?
+    @ViewState private var confirmRestore = false
 
     var selected: ChangeTransaction? { model.transactions.first { $0.id == selectedID } }
 

@@ -131,9 +131,9 @@ struct CPUView: View {
 
 struct StorageView: View {
     @EnvironmentObject var model: AppModel
-    @State private var snapshots: [String]?
-    @State private var queriedSnapshots = false
-    @State private var readingSnapshots = false
+    @ViewState private var snapshots: [String]?
+    @ViewState private var queriedSnapshots = false
+    @ViewState private var readingSnapshots = false
 
     var body: some View {
         ScrollView {
@@ -192,8 +192,8 @@ struct StorageView: View {
 
 struct EnergyView: View {
     @EnvironmentObject var model: AppModel
-    @State private var assertions: [String]?
-    @State private var assertionReadFinished = false
+    @ViewState private var assertions: [String]?
+    @ViewState private var assertionReadFinished = false
 
     var body: some View {
         ScrollView {

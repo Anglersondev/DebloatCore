@@ -5,9 +5,9 @@ import SwiftUI
 
 struct SpotlightView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var volumes: [SpotlightIndex]?
-    @State private var finished = false
-    @State private var refresh = 0
+    @ViewState private var volumes: [SpotlightIndex]?
+    @ViewState private var finished = false
+    @ViewState private var refresh = 0
 
     var body: some View {
         ScrollView {
@@ -68,9 +68,9 @@ struct SpotlightView: View {
 
 struct GraphicsView: View {
     @EnvironmentObject private var model: AppModel
-    @State private var displays: [DisplaySample]?
-    @State private var finished = false
-    @State private var refresh = 0
+    @ViewState private var displays: [DisplaySample]?
+    @ViewState private var finished = false
+    @ViewState private var refresh = 0
 
     var body: some View {
         ScrollView {
@@ -130,9 +130,9 @@ struct GraphicsView: View {
 }
 
 struct NetworkView: View {
-    @State private var snapshot: LocalNetworkStatus?
-    @State private var refresh = 0
-    @State private var loading = true
+    @ViewState private var snapshot: LocalNetworkStatus?
+    @ViewState private var refresh = 0
+    @ViewState private var loading = true
 
     var body: some View {
         ScrollView {
@@ -180,10 +180,10 @@ struct NetworkView: View {
 }
 
 struct SystemHealthView: View {
-    @State private var summary: IncidentSummary?
-    @State private var refresh = 0
-    @State private var loading = true
-    @State private var exportError: String?
+    @ViewState private var summary: IncidentSummary?
+    @ViewState private var refresh = 0
+    @ViewState private var loading = true
+    @ViewState private var exportError: String?
 
     var body: some View {
         ScrollView {

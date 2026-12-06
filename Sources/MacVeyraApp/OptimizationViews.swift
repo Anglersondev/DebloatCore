@@ -5,12 +5,12 @@ import UniformTypeIdentifiers
 
 struct DebloatView: View {
     @EnvironmentObject var model: AppModel
-    @State private var category: String? = "all"
-    @State private var search = ""
-    @State private var selected = Set<String>()
-    @State private var onlyActive = false
-    @State private var planBox: PlanBox?
-    @State private var planning = false
+    @ViewState private var category: String? = "all"
+    @ViewState private var search = ""
+    @ViewState private var selected = Set<String>()
+    @ViewState private var onlyActive = false
+    @ViewState private var planBox: PlanBox?
+    @ViewState private var planning = false
 
     var filtered: [ServiceEntry] {
         model.catalog.services.filter { s in
@@ -92,15 +92,15 @@ struct DebloatView: View {
 /// Apple Intelligence profile controls + MobileConfig Studio (seção 10).
 struct AIView: View {
     @EnvironmentObject var model: AppModel
-    @State private var disabled = Set<String>()
-    @State private var tweaks = Set<String>()
-    @State private var name = AppIdentity.name
-    @State private var slug = "ai-off"
-    @State private var blockDownloads = false
-    @State private var output: MobileConfigOutput?
-    @State private var generatedRequest: MobileConfigRequest?
-    @State private var error: String?
-    @State private var showXML = false
+    @ViewState private var disabled = Set<String>()
+    @ViewState private var tweaks = Set<String>()
+    @ViewState private var name = AppIdentity.name
+    @ViewState private var slug = "ai-off"
+    @ViewState private var blockDownloads = false
+    @ViewState private var output: MobileConfigOutput?
+    @ViewState private var generatedRequest: MobileConfigRequest?
+    @ViewState private var error: String?
+    @ViewState private var showXML = false
 
     var builder: MobileConfigBuilder { MobileConfigBuilder(catalog: model.catalog, macOS: model.info.macOS) }
     var request: MobileConfigRequest {

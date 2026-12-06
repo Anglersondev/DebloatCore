@@ -3,11 +3,11 @@ import MacVeyraCore
 import SwiftUI
 
 struct CleanupPreviewView: View {
-    @State private var directory: URL?
-    @State private var result: CleanupPreview?
-    @State private var failure: String?
-    @State private var loading = false
-    @State private var revision = 0
+    @ViewState private var directory: URL?
+    @ViewState private var result: CleanupPreview?
+    @ViewState private var failure: String?
+    @ViewState private var loading = false
+    @ViewState private var revision = 0
 
     private let cacheRoot = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches", isDirectory: true)
 

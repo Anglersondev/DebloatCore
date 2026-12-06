@@ -8,7 +8,7 @@ func L(_ pt: String, _ en: String) -> String { LocalizedText(ptBR: pt, en: en).l
 @main
 @MainActor
 struct MacVeyraApp: App {
-    @State private var launch: Result<AppModel, Error>
+    @ViewState private var launch: Result<AppModel, Error>
 
     init() {
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.

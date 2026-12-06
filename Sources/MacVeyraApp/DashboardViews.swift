@@ -125,9 +125,9 @@ struct RecommendationsList: View {
 /// Fluxo Analisar → Recomendar → Simular → Autorizar → Aplicar → Verificar (seção 24).
 struct OptimizeView: View {
     @EnvironmentObject var model: AppModel
-    @State private var selectedProfile = "balanced"
-    @State private var planBox: PlanBox?
-    @State private var planning = false
+    @ViewState private var selectedProfile = "balanced"
+    @ViewState private var planBox: PlanBox?
+    @ViewState private var planning = false
 
     var body: some View {
         ScrollView {
