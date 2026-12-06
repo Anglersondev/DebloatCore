@@ -91,6 +91,7 @@ struct PlanPreview: View {
     let onApply: () -> Void
     @Environment(\.dismiss) private var dismiss
     @ViewState private var confirmHighRisk = false
+    private var canApply: Bool { !plan.executable.isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -134,22 +135,21 @@ struct PlanPreview: View {
             }
             .frame(minHeight: 280)
             HStack {
-                if plan.executable.isEmpty {
-                    Text(L("Nenhuma alteração disponível. Confira os estados e motivos na lista.",
-                           "No changes are eligible. Check the states and reasons above."))
-                        .font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L("Fechar", "Close")) { dismiss() }.keyboardShortcut(.cancelAction)
-                } else {
-                    Text(L("Toda mudança fica registrada em Histórico e pode ser desfeita.",
-                           "Every change is recorded in History and can be undone.")).font(.caption).foregroundStyle(.secondary)
-                    Spacer()
-                    Button(L("Cancelar", "Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
-                    Button(L("Aplicar alterações (\(plan.executable.count))", "Apply changes (\(plan.executable.count))")) {
-                        if (plan.highestRisk ?? .low) >= .high { confirmHighRisk = true } else { onApply(); dismiss() }
-                    }
-                    .keyboardShortcut(.defaultAction)
+                Text(canApply
+                    ? L("Toda mudança fica registrada em Histórico e pode ser desfeita.",
+                        "Every change is recorded in History and can be undone.")
+                    : L("Nenhuma alteração disponível. Confira os estados e motivos na lista.",
+                        "No changes are eligible. Check the states and reasons above."))
+                    .font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Button(canApply ? L("Cancelar", "Cancel") : L("Fechar", "Close")) {
+                    dismiss()
+                }.keyboardShortcut(.cancelAction)
+                Button(canApply ? L("Aplicar (\(plan.executable.count))", "Apply (\(plan.executable.count))") : L("Aplicar", "Apply")) {
+                    if (plan.highestRisk ?? .low) >= .high { confirmHighRisk = true } else { onApply(); dismiss() }
                 }
+                .keyboardShortcut(.defaultAction)
+                .disabled(!canApply)
             }
         }
         .padding(20)
