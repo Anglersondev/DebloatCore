@@ -4,6 +4,7 @@ import SwiftUI
 
 struct BenchmarkView: View {
     @EnvironmentObject private var model: AppModel
+    @Environment(\.scenePhase) private var phase
     @ViewState private var run: ObservationRun?
     @ViewState private var previous: ObservationRun?
     @ViewState private var collecting = false
@@ -23,8 +24,18 @@ struct BenchmarkView: View {
                             Button(L("Exportar JSON…", "Export JSON…")) { export(run) }.disabled(collecting)
                         }
                     }
-                    if collecting, run?.summary == nil {
-                        ProgressView(L("Aguardando amostras…", "Waiting for samples…"))
+                    if collecting {
+                        if phase != .active {
+                            Text(L("Coleta pausada enquanto a janela estiver inativa.",
+                                   "Recording pauses while the window is inactive."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        } else if let summary = run?.summary {
+                            ProgressView(value: min(summary.duration, 60), total: 60) {
+                                Text(L("Observação em andamento", "Recording in progress"))
+                            }
+                        } else {
+                            ProgressView(L("Aguardando amostras…", "Waiting for samples…"))
+                        }
                     }
                     if let exportError { Text(exportError).font(.caption).foregroundStyle(.red) }
                 }

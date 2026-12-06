@@ -138,12 +138,35 @@ struct StorageView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                Card(title: L("Volumes", "Volumes"), symbol: "internaldrive") {
-                    if model.volumes.isEmpty {
-                        Text(L("Aguardando dados de volumes ou leitura indisponível.", "Waiting for volume information or query unavailable."))
+                Card(title: L("Disco de inicialização", "Startup disk"), symbol: "internaldrive") {
+                    if let root = model.volumes.first(where: \.isRoot) {
+                        LabeledContent(L("Volume", "Volume"), value: root.name)
+                        if let available = root.available {
+                            let used = max(0, root.total - available)
+                            ProgressView(value: min(Double(used), Double(root.total)), total: Double(max(root.total, 1))) {
+                                Text(L("Ocupação", "Space use"))
+                            }
+                            HStack(spacing: 28) {
+                                Metric(label: L("Disponível agora", "Available now"), value: formatBytes(available))
+                                Metric(label: L("Capacidade", "Capacity"), value: formatBytes(root.total))
+                            }
+                        }
+                        if let important = root.availableForImportantUsage, important != root.available {
+                            Text(L("Estimativa do macOS para uso importante: \(formatBytes(important)).",
+                                   "macOS estimate for important usage: \(formatBytes(important))."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Text(L("Não foi possível ler o disco de inicialização.", "Startup disk information is unavailable."))
                             .foregroundStyle(.secondary)
                     }
-                    ForEach(model.volumes) { v in volume(v) }
+                    Button(L("Atualizar volumes", "Refresh volumes")) { model.refreshAll() }
+                }
+                let otherVolumes = model.volumes.filter { !$0.isRoot }
+                if !otherVolumes.isEmpty {
+                    Card(title: L("Outros volumes", "Other volumes"), symbol: "externaldrive") {
+                        ForEach(otherVolumes) { v in volume(v) }
+                    }
                 }
                 Card(title: L("Snapshots locais do Time Machine", "Local Time Machine snapshots"), symbol: "clock.arrow.circlepath") {
                     if let snapshots, !snapshots.isEmpty {

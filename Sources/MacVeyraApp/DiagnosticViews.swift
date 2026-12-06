@@ -180,6 +180,7 @@ struct NetworkView: View {
 }
 
 struct SystemHealthView: View {
+    @EnvironmentObject private var model: AppModel
     @ViewState private var summary: IncidentSummary?
     @ViewState private var refresh = 0
     @ViewState private var loading = true
@@ -188,12 +189,25 @@ struct SystemHealthView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                Card(title: L("Sinais atuais", "Current signals"), symbol: "waveform.path") {
+                    let unavailable = L("Indisponível", "Unavailable")
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), alignment: .leading)], alignment: .leading) {
+                        Metric(label: L("Pressão de memória", "Memory pressure"),
+                               value: model.memory.map { MemoryPressureLevelText(raw: $0.pressure.rawValue).text } ?? unavailable)
+                        Metric(label: L("Estado térmico", "Thermal state"), value: model.power?.thermalState ?? unavailable)
+                        Metric(label: L("Espaço livre", "Free space"),
+                               value: model.volumes.first(where: \.isRoot)?.available.map { formatBytes($0) } ?? unavailable)
+                    }
+                }
                 Card(title: L("Relatórios dos últimos sete dias", "Reports from the last seven days"), symbol: "waveform.path.ecg") {
                     if let summary {
                         if summary.locationsRead == 0 {
                             Text(L("Pastas de diagnóstico indisponíveis.", "Diagnostic report folders unavailable."))
                         } else if summary.groups.isEmpty {
                             Text(L("Nenhum relatório recente nas pastas acessíveis.", "No recent reports in accessible folders."))
+                        } else {
+                            Metric(label: L("Relatórios detectados", "Reports found"),
+                                   value: summary.groups.reduce(0) { $0 + $1.count }.formatted())
                         }
                         ForEach(summary.groups) { group in
                             HStack {
