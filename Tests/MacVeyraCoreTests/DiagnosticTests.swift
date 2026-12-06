@@ -2,6 +2,30 @@ import XCTest
 @testable import MacVeyraCore
 
 final class DiagnosticTests: XCTestCase {
+    func testCleanupPreviewKeepsOnlyLargestFilesAndHonorsTimeLimit() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
+        defer { try? manager.removeItem(at: root) }
+        let cache = root.appendingPathComponent("Cache")
+        try manager.createDirectory(at: cache, withIntermediateDirectories: true)
+        for size in 1...150 {
+            try Data(repeating: 0, count: size).write(to: cache.appendingPathComponent("item-\(size)"))
+        }
+        try manager.createSymbolicLink(at: root.appendingPathComponent("Alias"), withDestinationURL: cache)
+
+        let scanner = CleanupPreviewScanner(cacheRoot: root)
+        XCTAssertEqual(try scanner.folders().map(\.lastPathComponent), ["Cache"])
+        let results = try scanner.scan(directory: cache)
+        XCTAssertEqual(results.items.count, 100)
+        XCTAssertEqual(results.items.first?.logicalBytes, 150)
+        XCTAssertEqual(results.items.last?.logicalBytes, 51)
+        XCTAssertEqual(results.inspected, 150)
+        let timedOut = try CleanupPreviewScanner(cacheRoot: root, timeLimit: .zero).scan(directory: cache)
+        XCTAssertTrue(timedOut.reachedLimit)
+        XCTAssertTrue(timedOut.items.isEmpty)
+        XCTAssertEqual(try manager.contentsOfDirectory(atPath: cache.path).count, 150)
+    }
+
     func testLaunchdInventoryUsesDeclaredLabelAndProgram() throws {
         let data = try PropertyListSerialization.data(fromPropertyList: [
             "Label": "com.example.worker", "ProgramArguments": ["/usr/bin/true", "--unused"],

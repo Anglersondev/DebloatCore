@@ -1,75 +1,109 @@
-import AppKit
 import MacVeyraCore
 import SwiftUI
 
 struct CleanupPreviewView: View {
+    private struct Scan: Identifiable {
+        let directory: URL
+        let id = UUID()
+    }
+
+    @ViewState private var folders: [URL] = []
     @ViewState private var directory: URL?
+    @ViewState private var scan: Scan?
     @ViewState private var result: CleanupPreview?
     @ViewState private var failure: String?
-    @ViewState private var loading = false
-    @ViewState private var revision = 0
+    @ViewState private var loadingFolders = true
 
-    private let cacheRoot = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches", isDirectory: true)
+    private var scanner: CleanupPreviewScanner {
+        let root = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Caches", isDirectory: true)
+        return CleanupPreviewScanner(cacheRoot: root)
+    }
 
     var body: some View {
         Card(title: L("Simulação de limpeza", "Cleanup preview"), symbol: "tray") {
-            Text(L("Escolha uma subpasta do cache do usuário. A prévia mostra os maiores arquivos pelo tamanho lógico.",
-                   "Choose a subfolder of your user cache. The preview lists the largest files by logical size."))
-                .font(.caption).foregroundStyle(.secondary)
-            Button(L("Escolher pasta de cache…", "Choose cache folder…")) { chooseDirectory() }.disabled(loading)
-            if let directory { Text(directory.lastPathComponent).textSelection(.enabled) }
-            if loading { ProgressView(L("Inspecionando arquivos…", "Inspecting files…")) }
+            Text(L("Escolha uma subpasta do cache. A simulação mostra os maiores arquivos e mantém todos no lugar.",
+                   "Choose a cache folder. The preview shows the largest files and leaves them in place."))
+                .font(.callout).foregroundStyle(.secondary)
+            if loadingFolders {
+                LoadingOrEmpty(text: L("Lendo pastas de cache…", "Reading cache folders…"))
+            } else if folders.isEmpty && failure == nil {
+                Text(L("Nenhuma pasta de cache disponível.", "No cache folders available.")).foregroundStyle(.secondary)
+            } else if !folders.isEmpty {
+                HStack {
+                    Picker(L("Pasta de cache", "Cache folder"), selection: $directory) {
+                        ForEach(folders, id: \.self) { folder in
+                            Text(folder.lastPathComponent).tag(Optional(folder))
+                        }
+                    }
+                    .disabled(scan != nil)
+                    if scan != nil {
+                        Button(L("Cancelar", "Cancel")) { scan = nil }
+                    } else {
+                        Button(L("Simular limpeza", "Preview cleanup")) {
+                            if let directory { scan = Scan(directory: directory) }
+                        }.disabled(directory == nil)
+                    }
+                }
+            }
+            if scan != nil { ProgressView(L("Inspecionando arquivos…", "Inspecting files…")) }
             if let failure { Text(failure).foregroundStyle(.red) }
             if let result {
-                Text(L("\(result.inspected) itens examinados · até 100 arquivos exibidos",
-                       "\(result.inspected) items scanned · up to 100 files shown")).font(.caption)
+                Text(L("\(result.inspected) itens examinados · tamanho lógico",
+                       "\(result.inspected) items scanned · logical size")).font(.caption)
                 if result.hadReadError || result.reachedLimit {
-                    Text(L("A leitura foi parcial por permissão ou pelo limite da inspeção.",
-                           "The scan was partial due to permissions or the scan limit.")).foregroundStyle(.secondary)
-                }
-                if result.items.isEmpty {
-                    Text(L("Nenhum arquivo regular com tamanho informado.", "No regular files with a reported size."))
+                    Text(L("Resultado parcial. A simulação limita o tempo e o tamanho da busca e pula itens inacessíveis.",
+                           "Partial results. The preview limits scan time and size and skips inaccessible items."))
                         .foregroundStyle(.secondary)
                 }
-                ForEach(result.items) { item in
-                    HStack {
-                        Text(item.relativePath).lineLimit(1).help(item.relativePath).textSelection(.enabled)
-                        Spacer()
-                        Text(formatBytes(item.logicalBytes)).monospacedDigit()
+                if result.items.isEmpty {
+                    Text(L("Nenhum arquivo regular encontrado.", "No regular files found.")).foregroundStyle(.secondary)
+                }
+                LazyVStack(alignment: .leading) {
+                    ForEach(result.items) { item in
+                        HStack {
+                            Text(item.relativePath).lineLimit(1).help(item.relativePath).textSelection(.enabled)
+                            Spacer()
+                            Text(formatBytes(item.logicalBytes)).monospacedDigit()
+                        }
                     }
                 }
             }
         }
-        .task(id: revision) {
-            guard let directory else { return }
+        .task {
+            let scanner = scanner
+            let task = Task.detached(priority: .utility) { try scanner.folders() }
+            do {
+                let result = try await withTaskCancellationHandler(operation: { try await task.value },
+                                                                    onCancel: { task.cancel() })
+                guard !Task.isCancelled else { return }
+                folders = result
+                directory = result.first
+            } catch {
+                guard !Task.isCancelled else { return }
+                failure = error.localizedDescription
+            }
+            loadingFolders = false
+        }
+        .onChange(of: directory) { _, _ in
+            result = nil
+            if !loadingFolders { failure = nil }
+        }
+        .task(id: scan?.id) {
+            guard let request = scan else { return }
             result = nil
             failure = nil
-            loading = true
-            let scanner = CleanupPreviewScanner(cacheRoot: cacheRoot)
-            let task = Task.detached(priority: .utility) { try scanner.scan(directory: directory) }
+            let scanner = scanner
+            let task = Task.detached(priority: .utility) { try scanner.scan(directory: request.directory) }
             do {
                 let preview = try await withTaskCancellationHandler(operation: { try await task.value },
                                                                     onCancel: { task.cancel() })
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, scan?.id == request.id else { return }
                 result = preview
             } catch {
-                if !Task.isCancelled { failure = String(describing: error) }
+                guard !Task.isCancelled, scan?.id == request.id else { return }
+                failure = error.localizedDescription
             }
-            if !Task.isCancelled { loading = false }
-        }
-    }
-
-    @MainActor
-    private func chooseDirectory() {
-        let panel = NSOpenPanel()
-        panel.directoryURL = cacheRoot
-        panel.canChooseFiles = false
-        panel.canChooseDirectories = true
-        panel.allowsMultipleSelection = false
-        panel.resolvesAliases = false
-        if panel.runModal() == .OK, let url = panel.url {
-            directory = url
-            revision += 1
+            scan = nil
         }
     }
 }
