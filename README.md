@@ -14,9 +14,13 @@ DebloatCore is a free, native macOS debloat tool for Apple silicon. Review macOS
 
 DebloatCore runs locally with no telemetry. It preserves SIP, FileVault and Gatekeeper. System-level changes require an administrative helper, which is still in development. See the [42-section status matrix](docs/STATUS.md), [compatibility record](COMPATIBILITY.json) and [validation guide](docs/VALIDACAO.md).
 
+## Language
+
+DebloatCore opens in English by default. To use Brazilian Portuguese, open **Settings** in the sidebar and set **App language** to **Português (Brasil)**.
+
 ## Build on Apple silicon
 
-Requires macOS 14 or later and Xcode 15.3 or a compatible Swift 5.10+ toolchain.
+Requires macOS 14 or later on Apple silicon and Xcode 15.3 or later, or a compatible Swift 5.10+ toolchain for builds. Run the XCTest suite with full Xcode.
 
 ```bash
 swift build
@@ -34,4 +38,4 @@ Existing scripts can keep using `swift run macveyra` and `swift run MacVeyraApp`
 
 ## Português
 
-O DebloatCore mede o uso de recursos do Mac, explica as recomendações e mostra a prévia de ajustes. O MobileConfig Studio gera perfis localmente para restringir recursos selecionados da Apple Intelligence. O efeito depende da versão do macOS, do dispositivo e do canal de implantação. A interface continua disponível em português brasileiro e inglês. [Validação e instalação](docs/VALIDACAO.md)
+O DebloatCore mede o uso de recursos do Mac, explica as recomendações e mostra a prévia de ajustes. O MobileConfig Studio gera perfis localmente para restringir recursos selecionados da Apple Intelligence. O efeito depende da versão do macOS, do dispositivo e do canal de implantação. O app abre em inglês. Para mudar, escolha Português (Brasil) em Settings → App language. [Validação e instalação](docs/VALIDACAO.md)

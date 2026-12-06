@@ -9,10 +9,12 @@ func L(_ pt: String, _ en: String) -> String { LocalizedText(ptBR: pt, en: en).l
 @MainActor
 struct MacVeyraApp: App {
     @ViewState private var launch: Result<AppModel, Error>
+    @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.english
 
     init() {
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.
         NSApplication.shared.setActivationPolicy(.regular)
+        UserDefaults.standard.register(defaults: [InterfaceLanguage.preferenceKey: InterfaceLanguage.english.rawValue])
         _launch = State(initialValue: Result { AppModel(catalog: try Catalog.loadBundled()) })
     }
 
@@ -21,6 +23,8 @@ struct MacVeyraApp: App {
             switch launch {
             case .success(let model):
                 RootView()
+                    .id(language)
+                    .environment(\.locale, Locale(identifier: language.rawValue))
                     .environmentObject(model)
                     .frame(minWidth: 900, minHeight: 580)
             case .failure(let error):
@@ -115,7 +119,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .dashboard, .diagnosis, .optimize, .memory, .cpu, .debloat, .ai, .storage, .energy, .privacy,
              .profiles, .mobileconfig, .history, .about, .graphics, .spotlight, .network, .health,
-             .background, .developer, .browsers, .benchmarks:
+             .background, .developer, .browsers, .benchmarks, .settings:
             return true
         default:
             return false
@@ -128,14 +132,16 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         var modules: [Module]
     }
 
-    static let groups: [ModuleGroup] = [
-        ModuleGroup(title: L("Visão geral", "Overview"), modules: [.dashboard, .diagnosis, .optimize]),
-        ModuleGroup(title: L("Desempenho", "Performance"), modules: [.memory, .cpu, .graphics, .energy, .network]),
-        ModuleGroup(title: L("Otimização", "Optimization"), modules: [.debloat, .ai, .background, .developer, .browsers, .spotlight]),
-        ModuleGroup(title: L("Manutenção", "Maintenance"), modules: [.storage, .uninstaller, .health, .privacy]),
-        ModuleGroup(title: L("Ferramentas", "Tools"), modules: [.profiles, .mobileconfig, .benchmarks, .lab, .history]),
-        ModuleGroup(title: AppIdentity.name, modules: [.updates, .settings, .about]),
-    ]
+    static var groups: [ModuleGroup] {
+        [
+            ModuleGroup(title: L("Visão geral", "Overview"), modules: [.dashboard, .diagnosis, .optimize]),
+            ModuleGroup(title: L("Desempenho", "Performance"), modules: [.memory, .cpu, .graphics, .energy, .network]),
+            ModuleGroup(title: L("Otimização", "Optimization"), modules: [.debloat, .ai, .background, .developer, .browsers, .spotlight]),
+            ModuleGroup(title: L("Manutenção", "Maintenance"), modules: [.storage, .uninstaller, .health, .privacy]),
+            ModuleGroup(title: L("Ferramentas", "Tools"), modules: [.profiles, .mobileconfig, .benchmarks, .lab, .history]),
+            ModuleGroup(title: AppIdentity.name, modules: [.updates, .settings, .about]),
+        ]
+    }
 }
 
 struct RootView: View {
@@ -214,9 +220,25 @@ struct ModuleView: View {
         case .profiles: ProfilesView()
         case .benchmarks: BenchmarkView()
         case .history: HistoryView()
+        case .settings: LanguageSettingsView()
         case .about: AboutView()
         default: PendingModuleView(module: module)
         }
+    }
+}
+
+struct LanguageSettingsView: View {
+    @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.english
+
+    var body: some View {
+        Form {
+            Picker(L("Idioma do aplicativo", "App language"), selection: $language) {
+                ForEach(InterfaceLanguage.allCases, id: \.self) { option in
+                    Text(option.title).tag(option)
+                }
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 

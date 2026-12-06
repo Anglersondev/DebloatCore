@@ -62,12 +62,12 @@ public enum MobileConfigError: Error, CustomStringConvertible, Equatable {
 
     public var description: String {
         switch self {
-        case .invalidSlug(let s): return "Identificador inválido: \(s). Use letras, números, ponto e hífen."
-        case .invalidName: return "Dê um nome ao perfil."
-        case .unknownFeature(let f): return "Recurso desconhecido: \(f)"
-        case .unknownTweak(let t): return "Ajuste desconhecido: \(t)"
-        case .conflictingPreference(let p): return "Ajustes selecionados pedem valores diferentes para \(p)."
-        case .empty: return "O perfil não tem nenhuma restrição. Escolha ao menos um item."
+        case .invalidSlug(let s): return LocalizedText(ptBR: "Identificador inválido: \(s). Use letras, números, ponto e hífen.", en: "Invalid identifier: \(s). Use letters, numbers, dots and hyphens.").localized
+        case .invalidName: return LocalizedText(ptBR: "Dê um nome ao perfil.", en: "Enter a profile name.").localized
+        case .unknownFeature(let f): return LocalizedText(ptBR: "Recurso desconhecido: \(f)", en: "Unknown feature: \(f)").localized
+        case .unknownTweak(let t): return LocalizedText(ptBR: "Ajuste desconhecido: \(t)", en: "Unknown adjustment: \(t)").localized
+        case .conflictingPreference(let p): return LocalizedText(ptBR: "Ajustes selecionados pedem valores diferentes para \(p).", en: "The selected adjustments require different values for \(p).").localized
+        case .empty: return LocalizedText(ptBR: "O perfil não tem nenhuma restrição. Escolha ao menos um item.", en: "The profile has no restrictions. Select at least one item.").localized
         }
     }
 }
@@ -111,11 +111,11 @@ public struct MobileConfigBuilder: Sendable {
 
         func addRestriction(_ key: String) {
             if key == "allowMailSmartReplies", macOS < MacOSVersion(15, 4) {
-                warnings.insert("\(key): requer macOS 15.4 ou posterior.")
+                warnings.insert(LocalizedText(ptBR: "\(key): requer macOS 15.4 ou posterior.", en: "\(key): requires macOS 15.4 or later.").localized)
                 return
             }
             if macOS >= MacOSVersion(26, 4), Self.replacedRestrictions.contains(key) {
-                warnings.insert("\(key): a Apple descontinuou esta restrição no payload tradicional a partir do macOS 26.4. Confirme o gerenciamento declarativo com o administrador.")
+                warnings.insert(LocalizedText(ptBR: "\(key): a Apple descontinuou esta restrição no payload tradicional a partir do macOS 26.4. Confirme o gerenciamento declarativo com o administrador.", en: "\(key): Apple deprecated this legacy restriction starting with macOS 26.4. Ask your administrator about declarative device management.").localized)
             }
             restrictions[key] = false
         }
@@ -139,7 +139,7 @@ public struct MobileConfigBuilder: Sendable {
             let block = catalog.aiDownloadBlock
             for set in catalog.modelSetsRemovable(keeping: kept, on: macOS) {
                 try addPreference(domain: block.domain, key: block.keyPrefix + set.assetType, value: .string(block.blockedURL))
-                summary.append("Bloquear download: \(set.title.localized) (experimental)")
+                summary.append(LocalizedText(ptBR: "Bloquear download: \(set.title.localized) (experimental)", en: "Download blocking: \(set.title.localized) (experimental)").localized)
             }
         }
         for id in req.tweaks.sorted() {

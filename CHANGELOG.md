@@ -2,6 +2,9 @@
 
 ## 0.1.0 — in development
 
+- Made English the default app language. Set Brazilian Portuguese in the sidebar's Settings.
+- Fixed native SwiftUI compilation with Command Line Tools and cache previews for macOS paths under `/var`.
+
 - Rebranded the app, public documentation and local distribution artifacts to DebloatCore.
 - Added the SwiftPM products `DebloatCoreApp` and `debloatcore`. Existing `MacVeyraApp` and `macveyra` commands remain available.
 - Retained the bundle ID, Application Support directory, profile identifiers, JSON formats and GitHub Releases endpoint.

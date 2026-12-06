@@ -8,7 +8,7 @@ DebloatCore's MobileConfig Studio creates a configuration profile for selected A
 4. Save the `.mobileconfig` file. For settings supported by manual installation, open the file and review the profile in System Settings before installing. For restrictions that require MDM or supervision, follow your organization's deployment procedure.
 5. Verify each restriction on the target Mac. For manually installed profiles, use System Settings to remove the profile and lift the restrictions it supplied. For managed deployment, ask your administrator to withdraw the profile.
 
-Validation in DebloatCore checks the file structure. Enforcement needs verification on the target macOS build and deployment channel. The optional download-blocking setting uses an undocumented preference and is experimental. Physical model removal is pending.
+Validation in DebloatCore checks the file structure. Enforcement needs verification on the target macOS build and deployment channel. The optional download-blocking setting uses an undocumented preference and is experimental. Apple deprecated legacy restrictions such as Writing Tools and Genmoji in macOS 26.4 and directs managed environments to its declarative Intelligence Settings configuration. That declaration is available for supervised macOS enrollment. Physical model removal is pending. [Apple legacy restrictions](https://developer.apple.com/documentation/devicemanagement/restrictions) · [Apple declarative Intelligence Settings](https://developer.apple.com/documentation/devicemanagement/intelligencesettings)
 
 ## Public page metadata
 

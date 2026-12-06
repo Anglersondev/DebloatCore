@@ -2,6 +2,14 @@ import XCTest
 @testable import MacVeyraCore
 
 final class CatalogTests: XCTestCase {
+    func testCatalogTextSupportsEnglishAndBrazilianPortuguese() throws {
+        let catalog = try Catalog.loadBundled()
+        let writingTools = try XCTUnwrap(catalog.aiFeature(id: "writing-tools"))
+        XCTAssertEqual(writingTools.title.resolved(preferredLanguages: [InterfaceLanguage.english.rawValue]), "Writing Tools")
+        XCTAssertEqual(writingTools.title.resolved(preferredLanguages: [InterfaceLanguage.brazilianPortuguese.rawValue]), "Ferramentas de Escrita")
+        XCTAssertEqual(writingTools.title.resolved(preferredLanguages: ["fr-FR"]), "Writing Tools")
+    }
+
     func testBundledCatalogLoadsAndValidates() throws {
         let c = try Catalog.loadBundled()
         XCTAssertGreaterThan(c.services.count, 250)

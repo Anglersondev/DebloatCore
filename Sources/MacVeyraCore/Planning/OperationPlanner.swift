@@ -21,14 +21,14 @@ public enum BlockReason: Hashable, Sendable, CustomStringConvertible {
 
     public var description: String {
         switch self {
-        case .invalid(let m): return "Parâmetros inválidos: \(m)"
-        case .protectedService: return "Serviço essencial protegido pelo DebloatCore."
-        case .serviceMissing: return "Serviço não existe nesta versão do macOS."
-        case .stateUnavailable: return "O estado atual não pôde ser confirmado com segurança."
-        case .requiresSIPDisabled: return "Com a Proteção da Integridade do Sistema ligada, o macOS reativa este serviço. O DebloatCore não desliga o SIP."
-        case .requiresPrivilege: return "Exige o componente administrativo, que ainda não está instalado."
-        case .incompatible(let m): return "Incompatível: \(m)"
-        case .conflict(let m): return "Conflito: \(m)"
+        case .invalid(let m): return LocalizedText(ptBR: "Parâmetros inválidos: \(m)", en: "Invalid parameters: \(m)").localized
+        case .protectedService: return LocalizedText(ptBR: "Serviço essencial protegido pelo DebloatCore.", en: "DebloatCore protects this essential service.").localized
+        case .serviceMissing: return LocalizedText(ptBR: "Serviço não existe nesta versão do macOS.", en: "This service is unavailable on this macOS version.").localized
+        case .stateUnavailable: return LocalizedText(ptBR: "O estado atual não pôde ser confirmado com segurança.", en: "DebloatCore could not reliably confirm the current state.").localized
+        case .requiresSIPDisabled: return LocalizedText(ptBR: "Com a Proteção da Integridade do Sistema ligada, o macOS reativa este serviço. O DebloatCore não desliga o SIP.", en: "macOS re-enables this service when System Integrity Protection is on. DebloatCore keeps SIP enabled.").localized
+        case .requiresPrivilege: return LocalizedText(ptBR: "Exige o componente administrativo, que ainda não está instalado.", en: "This change requires the administrative helper.").localized
+        case .incompatible(let m): return LocalizedText(ptBR: "Incompatível: \(m)", en: "Incompatible: \(m)").localized
+        case .conflict(let m): return LocalizedText(ptBR: "Conflito: \(m)", en: "Conflict: \(m)").localized
         }
     }
 }
@@ -92,7 +92,7 @@ public struct OperationPlanner: Sendable {
         var seen = Set<SystemOperation>()
         for (req, op) in zip(requests, operations) where seen.insert(op).inserted {
             let conflicts = Set(bySubject[op.subjectKey] ?? []).count > 1
-            let block = conflicts ? BlockReason.conflict("o plano pede mudanças incompatíveis para este item") : blockedOperations[req.operation]
+            let block = conflicts ? BlockReason.conflict(LocalizedText(ptBR: "o plano pede mudanças incompatíveis para este item", en: "the plan requests conflicting changes for this item").localized) : blockedOperations[req.operation]
             if let block {
                 steps.append(PlannedStep(operation: op, prior: .none, disposition: .blocked(block),
                                          risk: req.risk, explanation: block.description))
@@ -115,11 +115,11 @@ public struct OperationPlanner: Sendable {
             return blocked(.invalid(String(describing: error)))
         }
         if let s = service, let min = s.minimumMacOS, context.macOS.major < min {
-            return blocked(.incompatible("requer macOS \(min) ou posterior"))
+            return blocked(.incompatible(LocalizedText(ptBR: "requer macOS \(min) ou posterior", en: "requires macOS \(min) or later").localized))
         }
         if case .disableService = op, risk == .critical { return blocked(.protectedService) }
         if !context.isValidatedRelease && risk >= .high {
-            return blocked(.incompatible("macOS \(context.macOS) ainda não validado para ajustes de risco alto"))
+            return blocked(.incompatible(LocalizedText(ptBR: "macOS \(context.macOS) ainda não validado para ajustes de risco alto", en: "high-risk changes still need validation on macOS \(context.macOS)").localized))
         }
         switch op {
         case .disableService(let label, let domain), .enableService(let label, let domain):
@@ -142,7 +142,7 @@ public struct OperationPlanner: Sendable {
         case .setPreference(let target, let value):
             let current: PreferenceValue
             do { current = try backend.readPreference(target) } catch {
-                return blocked(.invalid("não foi possível ler \(target): \(error)"))
+                return blocked(.invalid(LocalizedText(ptBR: "não foi possível ler \(target): \(error)", en: "could not read \(target): \(error)").localized))
             }
             let prior = PriorState.preference(current)
             if current == value {
@@ -160,7 +160,7 @@ public struct OperationPlanner: Sendable {
             return PlannedStep(operation: op, prior: .file(existed: true), disposition: .change, risk: risk, explanation: nil)
         case .restoreFromQuarantine(_, let path):
             if backend.fileExists(atPath: path) {
-                return blocked(.conflict("já existe um item em \(path)"), prior: .file(existed: true))
+                return blocked(.conflict(LocalizedText(ptBR: "já existe um item em \(path)", en: "an item already exists at \(path)").localized), prior: .file(existed: true))
             }
             return PlannedStep(operation: op, prior: .file(existed: false), disposition: .change, risk: risk, explanation: nil)
         }
