@@ -31,6 +31,7 @@ public final class OperationExecutor: Sendable {
     public func apply(_ plan: OperationPlan, policy: FailurePolicy = .stopAndRollback,
                       isCancelled: () -> Bool = { false }) throws -> ExecutionReport {
         try journal.withExclusiveOperation {
+            try requireRecoveredJournal()
             var tx = ChangeTransaction(kind: .apply, title: plan.title, profileID: plan.profileID)
             for step in plan.skipped {
                 tx.entries.append(JournalEntry(operation: step.operation, prior: step.prior, status: .skipped,
@@ -169,6 +170,7 @@ public final class OperationExecutor: Sendable {
     @discardableResult
     public func restore(transactionID: UUID, onlyEntries: Set<UUID>? = nil) throws -> ExecutionReport {
         try journal.withExclusiveOperation {
+            try requireRecoveredJournal()
             var original = try journal.load(transactionID)
             guard original.kind == .apply, original.state != .open, original.state != .recoveryNeeded else {
                 throw BackendError.commandFailed("recupere a transação interrompida antes de solicitar restauração")
@@ -225,6 +227,12 @@ public final class OperationExecutor: Sendable {
                 return try completeRestore(&tx, original: &original)
             }
             return try rollback(&tx)
+        }
+    }
+
+    private func requireRecoveredJournal() throws {
+        guard journal.incompleteTransactions().isEmpty else {
+            throw BackendError.commandFailed("há transações interrompidas no Histórico. Conclua a recuperação primeiro")
         }
     }
 

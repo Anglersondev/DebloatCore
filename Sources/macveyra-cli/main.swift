@@ -26,6 +26,7 @@ func usage() {
       macveyra apply <perfil> --apply     aplica a parte do usuário de um perfil
       macveyra history                    transações registradas
       macveyra restore <id-transação>     desfaz uma transação
+      macveyra recover <id> --recover     recupera uma transação interrompida
       macveyra mobileconfig <perfil> <arquivo.mobileconfig>
     """)
 }
@@ -146,6 +147,17 @@ case "restore":
             .restore(transactionID: id)
         print("Restauração: \(r.verified) itens verificados, \(r.failed.count) falhas")
         if r.transaction.state != .committed { exit(1) }
+    } catch { fail("\(error)") }
+case "recover":
+    guard args.count == 3, let id = UUID(uuidString: args[1]), args[2] == "--recover" else {
+        fail("uso: macveyra recover <id-transação> --recover")
+    }
+    let (backend, planner) = backendAndPlanner()
+    do {
+        let executor = OperationExecutor(backend: backend, journal: try TransactionJournal.defaultJournal(), validator: planner.validator)
+        let result = try executor.recoverInterrupted(id)
+        print("Recuperação \(id.uuidString): \(result.transaction.state.rawValue)")
+        if result.transaction.state == .recoveryNeeded || result.transaction.state == .failed { exit(1) }
     } catch { fail("\(error)") }
 case "mobileconfig":
     guard args.count > 2 else { fail("uso: macveyra mobileconfig <perfil> <arquivo>") }

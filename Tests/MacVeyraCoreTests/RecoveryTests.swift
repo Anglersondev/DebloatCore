@@ -201,6 +201,19 @@ final class RecoveryTests: XCTestCase {
         XCTAssertNoThrow(try second.withExclusiveOperation {})
     }
 
+    func testNewApplyWaitsForInterruptedRecovery() throws {
+        let backend = makeBackend()
+        let operation = SystemOperation.setPreference(showRecents, .bool(false))
+        let plan = planner(backend).plan(title: "nova prévia", requests: [(operation, .low, nil)], backend: backend)
+        let interrupted = ChangeTransaction(kind: .apply, title: "interrompida")
+        try journal.save(interrupted)
+        let executor = OperationExecutor(backend: backend, journal: journal, validator: validator)
+        XCTAssertThrowsError(try executor.apply(plan))
+        XCTAssertTrue(backend.performed.isEmpty)
+        XCTAssertTrue(try executor.recoverInterrupted(interrupted.id).rolledBack)
+        XCTAssertEqual(try executor.apply(plan).verified, 1)
+    }
+
     func testCorruptJournalFileIsReportedNotFatal() throws {
         try Data("{".utf8).write(to: dir.appendingPathComponent("broken.json"))
         let r = journal.all()
