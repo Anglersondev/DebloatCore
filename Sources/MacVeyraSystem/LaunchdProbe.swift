@@ -19,8 +19,13 @@ public enum LaunchdProbe {
     /// Rótulos definidos em cada domínio, lidos dos plists (o nome do arquivo
     /// nem sempre é o rótulo, então o campo `Label` é lido).
     public static func definedLabels() -> [LaunchdDomainKind: Set<String>] {
-        PersistenceProbe.inventory().items.reduce(into: [:]) { labels, item in
-            labels[item.domain, default: []].insert(item.manifest.label)
+        declaredDefaults().mapValues { Set($0.keys) }
+    }
+
+    /// Rótulo → valores da chave `Disabled` encontrados nos plists de cada domínio.
+    public static func declaredDefaults() -> [LaunchdDomainKind: [String: Set<Bool>]] {
+        PersistenceProbe.inventory().items.reduce(into: [:]) { result, item in
+            result[item.domain, default: [:]][item.manifest.label, default: []].insert(item.manifest.disabledByDefault)
         }
     }
 
