@@ -1,7 +1,7 @@
 import Foundation
 import MacVeyraCore
 
-/// Pacotes instalados por .pkg e pelo Homebrew (ideias do Pearcleaner, Apache-2.0; implementação própria).
+/// Pacotes instalados por .pkg e pelo Homebrew (ideias do Pearcleaner, Apache + Commons Clause; implementação própria).
 public enum PackageInventory {
     public struct Receipt: Identifiable, Hashable, Sendable {
         public var id: String

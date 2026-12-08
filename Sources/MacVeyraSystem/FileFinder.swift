@@ -3,8 +3,8 @@ import CryptoKit
 import Foundation
 import MacVeyraCore
 
-/// Arquivos grandes, duplicados e sobras de apps removidos (ideias do PureMac e do Pearcleaner,
-/// MIT/Apache; implementação própria). Nada é selecionado ou apagado sozinho: arquivos pessoais
+/// Arquivos grandes, duplicados e sobras de apps removidos (ideias do PureMac, MIT, e do Pearcleaner,
+/// Apache + Commons Clause; implementação própria). Nada é selecionado ou apagado sozinho: arquivos pessoais
 /// vão para a Lixeira e sobras de apps para a quarentena do DebloatCore, ambas recuperáveis.
 public enum FileFinder {
     public struct File: Identifiable, Hashable, Sendable {

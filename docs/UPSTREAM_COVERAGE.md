@@ -1,6 +1,6 @@
 # Cobertura dos 14 projetos de referência no DebloatCore
 
-Revisão de 8 de dezembro de 2026, feita sobre a branch `claude/correcoes-revisao` (main 1.0.0 + correções) e os clones em `Research/upstreams`.
+Revisão de 8 de dezembro de 2026, atualizada depois de trazer as funções dos 14 projetos para a branch `claude/correcoes-revisao`. As seções de detalhe abaixo descrevem a situação antes dessa leva; a tabela de resumo é a atual.
 
 Legenda: **Usado** = já está no DebloatCore · **Parcial** = existe, mas falta parte · **Falta** = não existe ainda · **Não trazer** = recusado por segurança.
 
@@ -10,20 +10,20 @@ A licença decide *como* algo pode entrar. Projetos MIT podem ter código adapta
 
 | Projeto | Licença | Situação | Uso no DebloatCore |
 | --- | --- | --- | --- |
-| mac-os-debloat | MIT | Usado | Catálogo dos 307 serviços e presets |
-| RemoveMacAI | MIT | Parcial | 37 ajustes, recursos de IA e perfil .mobileconfig. Faltam remoção de modelos, itens de segundo plano e reaplicar após atualização |
-| PureMac | MIT | Parcial | Limpeza básica. Faltam órfãos, duplicados, arquivos grandes e caches de dev |
-| leftovers | MIT | Parcial | Agrupamento por app. Faltam sessões de agentes, MCP, vazamentos, Docker, modelos de IA |
-| machete | MIT | Parcial | Ideia de simulação. Faltam PluginKit, benchmarks de memória e ajustes extras |
-| Mole | GPL-3.0 | Parcial | Limpeza e desinstalação. Faltam analisador de disco e manutenção |
-| Pearcleaner | Apache + Commons Clause | Parcial | Desinstalador. Faltam busca de órfãos, Homebrew e pacotes .pkg |
-| KnockKnock | GPL-3.0 | Parcial | Inventário de plists launchd. Faltam login items, extensões e outras 12 categorias |
-| privacy.sexy | AGPL-3.0 | Parcial | Ajustes de privacidade vindos do RemoveMacAI. Catálogo próprio não usado |
-| AppWrangler | GPL-2.0 | Falta | Limite de CPU, núcleos de eficiência, congelar apps |
-| GreenRAM | Sem licença | Falta | Fechar apps ociosos, lista branca, barra de menus |
-| Desolarium | Sem licença | Falta | Reduzir Liquid Glass por app |
-| ProfileManifests | Sem licença | Parcial | Só as chaves de IA. Faltam os demais payloads e a validação |
-| macos-debloater | Sem licença | Falta | pmset, sysctl, Spotlight |
+| mac-os-debloat | MIT | Usado | Catálogo dos 307 serviços, presets e reaplicar no login (agente do usuário, sem root) |
+| RemoveMacAI | MIT | Usado | 40 ajustes, recursos de IA, perfil .mobileconfig, remoção de modelos (experimental), itens de segundo plano |
+| PureMac | MIT | Usado | Limpeza, caches de dev, órfãos, duplicados e arquivos grandes |
+| leftovers | MIT | Usado | Sessões de agentes, MCP repetidos, prováveis vazamentos (código adaptado com crédito). Fora: watchdog do fseventsd (exige helper) |
+| machete | MIT | Usado | Desligar extensões (PluginKit) com restauração. Fora: remover arquivos do sistema com SIP desligado |
+| Mole | GPL-3.0 | Usado (ideias) | Analisador de disco e manutenção sem senha, reimplementados |
+| Pearcleaner | Apache + Commons Clause | Usado (ideias) | Órfãos, Homebrew, recibos .pkg. Fora: lipo (quebra a assinatura) |
+| KnockKnock | GPL-3.0 | Usado (ideias) | Itens de terceiros, atualizadores, extensões e 11 categorias de inicialização. Fora: VirusTotal (enviaria dados) |
+| privacy.sexy | AGPL-3.0 | Parcial | Ajustes de privacidade vindos do RemoveMacAI. Catálogo próprio não usado (AGPL) |
+| AppWrangler | GPL-2.0 | Usado (ideias) | Núcleos de eficiência e congelar apps, reimplementados. Fora: limite de CPU por ciclos de SIGSTOP |
+| GreenRAM | Sem licença | Usado (ideias) | Fechar apps esquecidos com lista de exceções. Fora: barra de menus |
+| Desolarium | Sem licença | Não trazer | Exige injetar código com SIP desligado. Há um card com as opções da Apple |
+| ProfileManifests | Sem licença | Usado (consulta) | Chaves de IA e 3 restrições novas conferidas nos manifestos |
+| macos-debloater | Sem licença | Usado (ideias) | Ajustes de repouso do pmset (comando para colar, pede senha). Fora: térmico, swap, lowpri, buffers de rede |
 
 ## Detalhe por projeto
 
