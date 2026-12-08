@@ -27,7 +27,7 @@ trap 'rm -rf "$STAGE"' EXIT
 STAGED_APP="$STAGE/DebloatCore.app"
 mkdir -p "$STAGED_APP/Contents/"{MacOS,Helpers,Resources}
 cp "$BIN/DebloatCoreApp" "$STAGED_APP/Contents/MacOS/DebloatCoreApp"
-cp "$BIN/debloatcore" "$STAGED_APP/Contents/Helpers/debloatcore"
+cp "$BIN/debloatcore" "$STAGED_APP/Contents/Helpers/DebloatCore"
 cp "$BIN/macveyra" "$STAGED_APP/Contents/Helpers/macveyra"
 cp -R "$BIN/DebloatCore_MacVeyraCore.bundle" "$STAGED_APP/Contents/Resources/"
 ICONSET="$STAGE/AppIcon.iconset"
@@ -66,11 +66,11 @@ PLIST
 # Assinatura ad hoc (sem Developer ID). Para distribuir sem aviso do Gatekeeper
 # consulte docs/VALIDACAO.md sobre Developer ID e notarização.
 plutil -lint "$STAGED_APP/Contents/Info.plist"
-codesign --force --sign - "$STAGED_APP/Contents/Helpers/debloatcore"
+codesign --force --sign - "$STAGED_APP/Contents/Helpers/DebloatCore"
 codesign --force --sign - "$STAGED_APP/Contents/Helpers/macveyra"
 codesign --force --sign - "$STAGED_APP"
 codesign --verify --deep --strict "$STAGED_APP"
-"$STAGED_APP/Contents/Helpers/debloatcore" profiles > /dev/null
+"$STAGED_APP/Contents/Helpers/DebloatCore" profiles > /dev/null
 "$STAGED_APP/Contents/Helpers/macveyra" profiles > /dev/null
 rm -rf "$APP"
 mv "$STAGED_APP" "$APP"

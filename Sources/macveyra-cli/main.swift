@@ -230,7 +230,8 @@ case "reapply":
 case "keep-profile":
     switch args.dropFirst().first {
     case "on":
-        let helper = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        let helper = LoginAgent.bundledHelper()
+            ?? URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
         do { try LoginAgent.install(helper: helper); print("Ligado: \(LoginAgent.plistURL().path)") } catch { fail("\(error)") }
     case "off":
         do { try LoginAgent.uninstall(); print("Desligado.") } catch { fail("\(error)") }
@@ -238,6 +239,7 @@ case "keep-profile":
         switch LoginAgent.status() {
         case .notInstalled: print("Desligado.")
         case .installed(let h): print("Ligado (\(h)).")
+        case .needsUpdate: print("Rode `\(commandName) keep-profile on` para atualizar o item em segundo plano.")
         case .broken(let h): print("Quebrado: o helper \(h) não existe mais. Rode `\(commandName) keep-profile on` de novo.")
         }
         LoginAgent.recentLog(lines: 10).forEach { print("  \($0)") }

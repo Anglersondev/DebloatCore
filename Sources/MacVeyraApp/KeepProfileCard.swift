@@ -27,6 +27,10 @@ struct KeepProfileCard: View {
                 Label(L("O app mudou de lugar. Desligue e ligue de novo.", "The app was moved. Turn this off and on again."),
                       systemImage: "exclamationmark.triangle").foregroundStyle(.orange).font(.callout)
             }
+            if case .needsUpdate = status {
+                Button(L("Atualizar item em segundo plano", "Update background item")) { toggle(true) }
+                    .disabled(working)
+            }
             Text(L("\(pending) serviços do usuário registrados. Itens do sistema e os bloqueados pelo SIP não entram.",
                    "\(pending) user services recorded. System items and SIP-blocked ones are not included."))
                 .font(.caption).foregroundStyle(.secondary)

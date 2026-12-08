@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (build 6)
+
+- The optional login agent uses the DebloatCore name in macOS Login Items. Use **Update background item** to refresh an existing registration.
+
 ## 1.0.0 (build 5)
 
 - Uninstaller: quits the app first, asks macOS for authorization when the app belongs to the system (App Store or package installs), and removes the app's files found by its exact identifier. Folders matching only the app's name are listed unchecked.
