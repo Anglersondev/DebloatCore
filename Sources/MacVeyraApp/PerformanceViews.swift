@@ -9,6 +9,7 @@ struct MemoryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                LeaksCard()
                 if let m = model.memory {
                     Card(title: L("Composição da memória", "Memory breakdown"), symbol: "memorychip") {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140))], alignment: .leading, spacing: 12) {

@@ -30,6 +30,7 @@ func usage() {
       \(commandName) restore <id-transação>     desfaz uma transação
       \(commandName) recover <id> --recover     recupera uma transação interrompida
       \(commandName) mobileconfig <perfil> <arquivo.mobileconfig>
+      \(commandName) leaks                      agentes de IA abertos, MCP repetidos e prováveis vazamentos
       \(commandName) reapply [--apply]          reativa as desativações do usuário que o macOS desfez
       \(commandName) keep-profile [on|off]      liga/desliga a reaplicação automática ao iniciar sessão
     """)
@@ -191,6 +192,23 @@ case "mobileconfig":
         out.warnings.forEach { print("  ! \($0)") }
         print(MobileConfigBuilder.installInstructions.localized)
     } catch { fail("\(error)") }
+case "leaks":
+    var tracker = CPUUsageTracker()
+    _ = tracker.update(with: ProcessProbe.snapshot())
+    Thread.sleep(forTimeInterval: 1)
+    let snap = ProcessProbe.snapshot()
+    let facts = ProcessProbe.facts(snap, cpu: tracker.update(with: snap))
+    let sessions = LeakDetector.sessions(facts)
+    print("Agentes de IA abertos: \(sessions.count)")
+    for s in sessions {
+        print("  \(s.kind.rawValue) · \(s.project): \(s.members.count) processos, \(gb(s.totalFootprint))" + (s.toolServers.isEmpty ? "" : " · MCP: \(Set(s.toolServers.map(\.name)).sorted().joined(separator: ", "))"))
+    }
+    for d in LeakDetector.duplicatedToolServers(sessions) {
+        print("  MCP repetido: \(d.name) — \(d.processCount) cópias em \(d.sessionCount) sessões, \(gb(d.totalFootprint))")
+    }
+    let findings = LeakDetector.findings(facts, uid: getuid(), selfPID: getpid())
+    print("Prováveis vazamentos: \(findings.count)")
+    for f in findings { print("  \(f.process.name) (PID \(f.process.pid)) \(gb(f.process.footprint)): \(f.reason.explanation.localized)") }
 case "reapply":
     let (backend, planner) = backendAndPlanner()
     do {

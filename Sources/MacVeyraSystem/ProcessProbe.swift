@@ -1,3 +1,4 @@
+import MacVeyraCore
 import Darwin
 import Foundation
 
@@ -203,5 +204,65 @@ enum ResponsibleProcess {
         guard let fn else { return nil }
         let r = fn(pid)
         return r > 0 ? r : nil
+    }
+}
+
+extension ProcessProbe {
+    /// Argumentos de um processo da própria conta (KERN_PROCARGS2). Ficam só na memória.
+    public static func arguments(_ pid: Int32) -> [String]? {
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        var size = 0
+        guard sysctl(&mib, 3, nil, &size, nil, 0) == 0, size > 4 else { return nil }
+        var buf = [UInt8](repeating: 0, count: size)
+        guard sysctl(&mib, 3, &buf, &size, nil, 0) == 0, size > 4 else { return nil }
+        let argc = buf.withUnsafeBytes { $0.load(as: Int32.self) }
+        var i = 4
+        while i < size && buf[i] != 0 { i += 1 }
+        while i < size && buf[i] == 0 { i += 1 }
+        var args: [String] = []
+        while args.count < argc && i < size {
+            let start = i
+            while i < size && buf[i] != 0 { i += 1 }
+            args.append(String(decoding: buf[start..<i], as: UTF8.self))
+            i += 1
+        }
+        return args
+    }
+
+    /// Pasta de trabalho atual do processo.
+    public static func workingDirectory(_ pid: Int32) -> String? {
+        var info = proc_vnodepathinfo()
+        let size = Int32(MemoryLayout<proc_vnodepathinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDVNODEPATHINFO, 0, &info, size) == size else { return nil }
+        let s = withUnsafeBytes(of: info.pvi_cdir.vip_path) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        return s.isEmpty ? nil : s
+    }
+
+    /// Fatos para o detector de vazamentos, só dos processos da própria conta.
+    public static func facts(_ samples: [ProcessSample], cpu: [Int32: Double], now: Date = Date()) -> [ProcessFacts] {
+        let uid = getuid()
+        return samples.filter { $0.uid == uid }.map { s in
+            let path = s.path ?? ""
+            let inApp = s.appBundlePath != nil
+            let needsArgs = !inApp && !LeakDetector.isShippedWithMacOS(path)
+            return ProcessFacts(pid: s.pid, ppid: s.ppid, uid: s.uid, name: s.name, path: path, isAppBundle: inApp,
+                                footprint: s.footprintBytes ?? 0, resident: s.residentBytes ?? 0,
+                                age: s.startTime.map { now.timeIntervalSince($0) } ?? 0, cpuPercent: cpu[s.pid],
+                                workingDirectory: (LeakDetector.isDevRuntime(s.name) && !inApp) || AgentKind.detect(path: path, name: s.name, arguments: []) != nil ? workingDirectory(s.pid) : nil,
+                                arguments: needsArgs ? (arguments(s.pid) ?? []) : [])
+        }
+    }
+
+    /// Encerra (SIGTERM) um processo da própria conta, conferindo que é o mesmo processo
+    /// da amostra (mesmo início) para não atingir um PID reaproveitado.
+    public static func terminate(pid: Int32, startedAt: Date?) throws {
+        guard let current = sample(pid: pid) else { return }
+        guard current.uid == getuid(), pid > 1, pid != getpid() else {
+            throw BackendError.unsupported("processo de outro usuário ou protegido")
+        }
+        if let startedAt, let now = current.startTime, abs(now.timeIntervalSince(startedAt)) > 1 {
+            throw BackendError.commandFailed("o processo já foi encerrado e o número foi reaproveitado")
+        }
+        guard kill(pid, SIGTERM) == 0 else { throw BackendError.commandFailed(String(cString: strerror(errno))) }
     }
 }

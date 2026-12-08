@@ -199,7 +199,7 @@ struct ModuleView: View {
         case .ai, .mobileconfig: AIView()
         case .graphics: GraphicsView()
         case .background: PersistenceView()
-        case .developer: WorkloadView(kind: .developer)
+        case .developer: DeveloperView()
         case .browsers: WorkloadView(kind: .browsers)
         case .storage: StorageView()
         case .uninstaller: UninstallerView()

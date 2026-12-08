@@ -15,6 +15,10 @@ final class AppModel: ObservableObject {
     @Published var groups: [ProcessAnalysis.AppGroup] = []
     @Published var processCPU: [Int32: Double] = [:]
     @Published var processes: [ProcessSample] = []
+    /// Processos da própria conta com o necessário para achar vazamentos e sessões de agentes.
+    @Published var processFacts: [ProcessFacts] = []
+    @Published var memoryGrowth: [Int32: Double] = [:]
+    private var growthTracker = MemoryGrowthTracker()
     @Published var power: PowerStatus?
     @Published var security: SecurityStatus?
     @Published var volumes: [VolumeInfo] = []
@@ -113,6 +117,8 @@ final class AppModel: ObservableObject {
                 if let procs {
                     self.processes = procs
                     self.processCPU = self.cpuTracker.update(with: procs, at: uptime)
+                    self.processFacts = ProcessProbe.facts(procs, cpu: self.processCPU)
+                    self.memoryGrowth = self.growthTracker.update(self.processFacts)
                 }
                 self.observationSample = ObservationSample(uptime: uptime, usedMemory: m?.used, swap: m?.swapUsed,
                     memoryPressure: m?.pressure.rawValue, appFootprint: own?.footprintBytes, appCPU: self.processCPU[ownPID])
