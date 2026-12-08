@@ -13,7 +13,7 @@ func fail(_ m: String) -> Never { FileHandle.standardError.write(Data("erro: \(m
 
 func usage() {
     print("""
-    \(AppIdentity.name) \(AppIdentity.version) — \(AppIdentity.subtitle)
+    \(AppIdentity.name) \(AppIdentity.displayVersion) — \(AppIdentity.subtitle)
 
     Uso:
       \(commandName) info                       Mac, chip, memória e macOS

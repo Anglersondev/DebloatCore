@@ -413,7 +413,7 @@ struct AboutView: View {
             Text(AppIdentity.name).font(.largeTitle.bold())
             Text(AppIdentity.subtitle).font(.title3)
             Text(AppIdentity.slogan).italic().foregroundStyle(.secondary)
-            Text(L("Versão \(AppIdentity.version) (build \(AppIdentity.build))", "Version \(AppIdentity.version) (build \(AppIdentity.build))"))
+            Text(L("Versão \(AppIdentity.displayVersion)", "Version \(AppIdentity.displayVersion)"))
             Text(L("Desenvolvido por \(AppIdentity.developer)", "Developed by \(AppIdentity.developer)"))
             Link(L("Repositório e versões", "Repository and releases"), destination: AppIdentity.releasesURL)
             Text(L("Gratuito. Funciona localmente, sem telemetria e sem conexão obrigatória.",

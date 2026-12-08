@@ -72,7 +72,7 @@ struct UpdatesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card(title: L("Versão instalada", "Installed version"), symbol: "shippingbox") {
-                    LabeledContent(AppIdentity.name, value: "\(AppIdentity.version) (build \(AppIdentity.build))")
+                    LabeledContent(AppIdentity.name, value: AppIdentity.displayVersion)
                 }
                 Card(title: L("Releases no GitHub", "GitHub releases"), symbol: "arrow.down.circle") {
                     Text(message).foregroundStyle(.secondary)
@@ -137,7 +137,7 @@ struct UpdatesView: View {
                 }
                 let installedBuild = Int(AppIdentity.build) ?? 0
                 let isNewer = latest > installed || (latest == installed && latestBuild > installedBuild)
-                check = isNewer ? .newer(tag) : .current(tag)
+                check = isNewer ? .newer(latest.description) : .current(latest.description)
             default:
                 check = .unavailable
             }

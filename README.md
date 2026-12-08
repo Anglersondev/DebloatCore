@@ -2,9 +2,9 @@
 
 **Take control of your Mac.**
 
-**[Download DebloatCore 1.0.0 (build 6)](https://github.com/Anglersondev/DebloatCore/releases/latest)** · macOS 14+ on Apple silicon
+**[Download DebloatCore 1.0](https://github.com/Anglersondev/DebloatCore/releases/latest)** · macOS 14+ on Apple silicon
 
-DebloatCore is a free, native macOS debloat tool for Apple silicon. Review macOS background services and create configuration profiles to disable selected Apple Intelligence features on your Mac.
+DebloatCore is a free macOS debloat and cleanup app for Apple silicon. Review background services, free up storage, and create configuration profiles to disable selected Apple Intelligence features.
 
 ## Download
 
