@@ -19,6 +19,7 @@ final class AppModel: ObservableObject {
     @Published var processFacts: [ProcessFacts] = []
     @Published var memoryGrowth: [Int32: Double] = [:]
     private var growthTracker = MemoryGrowthTracker()
+    let activity = AppActivityTracker()
     @Published var power: PowerStatus?
     @Published var security: SecurityStatus?
     @Published var volumes: [VolumeInfo] = []
@@ -124,6 +125,7 @@ final class AppModel: ObservableObject {
                     memoryPressure: m?.pressure.rawValue, appFootprint: own?.footprintBytes, appCPU: self.processCPU[ownPID])
                 if let groups { self.groups = groups }
                 self.sampled = true
+                self.autoQuitIdleApps()
                 self.updateRecommendations()
             }
         }
@@ -346,6 +348,21 @@ final class AppModel: ObservableObject {
                 self?.reloadHistory()
                 self?.refreshServices()
             }
+        }
+    }
+
+    /// Fecha (pedido normal de "Encerrar") apps sem uso há mais tempo que o escolhido. Desligado por padrão.
+    private func autoQuitIdleApps() {
+        let hours = UserDefaults.standard.double(forKey: Preferences.autoQuitIdleHours)
+        guard hours > 0 else { return }
+        let exceptions = Set((UserDefaults.standard.string(forKey: Preferences.autoQuitExceptions) ?? "")
+            .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
+            let id = app.bundleIdentifier ?? ""
+            guard !exceptions.contains(id), !AppThrottle.neverTouch.contains(id), !AppThrottle.terminals.contains(id),
+                  app.bundleURL?.path.hasPrefix("/System/") != true,
+                  activity.idleTime(of: app) >= hours * 3600 else { continue }
+            app.terminate()
         }
     }
 

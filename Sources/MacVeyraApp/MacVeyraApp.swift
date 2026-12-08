@@ -1,5 +1,6 @@
 import AppKit
 import MacVeyraCore
+import MacVeyraSystem
 import SwiftUI
 
 /// Texto curto em pt-BR/inglês conforme o idioma do sistema.
@@ -17,6 +18,11 @@ struct MacVeyraApp: App {
         NSApplication.shared.setActivationPolicy(.regular)
         UserDefaults.standard.register(defaults: [InterfaceLanguage.preferenceKey: InterfaceLanguage.english.rawValue])
         _launch = State(initialValue: Result { AppModel(catalog: try Catalog.loadBundled()) })
+        // Apps congelados ou rebaixados só ficam assim enquanto o DebloatCore está aberto.
+        AppThrottle.shared.releaseAll()
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: nil) { _ in
+            AppThrottle.shared.releaseAll()
+        }
     }
 
     var body: some Scene {
@@ -223,6 +229,10 @@ enum Preferences {
     static let appearance = "appearance"
     static let startPage = "startPage"
     static let backupBeforeEditing = "backupBeforeEditing"
+    /// Horas sem uso para fechar apps sozinho (0 = desligado).
+    static let autoQuitIdleHours = "autoQuitIdleHours"
+    /// Identificadores de apps que nunca são fechados sozinhos, separados por vírgula.
+    static let autoQuitExceptions = "autoQuitExceptions"
 }
 
 enum AppAppearance: String, CaseIterable {
