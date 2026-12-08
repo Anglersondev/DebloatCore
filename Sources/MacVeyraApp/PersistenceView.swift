@@ -3,6 +3,28 @@ import MacVeyraSystem
 import SwiftUI
 
 struct PersistenceView: View {
+    @ViewState private var tab = 0
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $tab) {
+                Text(L("Iniciam sozinhos", "Start on their own")).tag(0)
+                Text(L("Extensões", "Extensions")).tag(1)
+                Text(L("Outros", "Other")).tag(2)
+                Text(L("Todos os serviços", "All services")).tag(3)
+            }
+            .pickerStyle(.segmented).labelsHidden().frame(maxWidth: 560).padding(.top, 12)
+            switch tab {
+            case 0: BackgroundItemsTab()
+            case 1: ExtensionsTab()
+            case 2: OtherStartupTab()
+            default: LaunchdInventoryView()
+            }
+        }
+    }
+}
+
+struct LaunchdInventoryView: View {
     @ViewState private var report: PersistenceReport?
     @ViewState private var search = ""
     @ViewState private var showSystem = false

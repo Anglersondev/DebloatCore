@@ -255,6 +255,19 @@ final class AppModel: ObservableObject {
         return await plan(for: p)
     }
 
+    /// Plano para operações avulsas (itens de segundo plano, extensões).
+    func plan(_ operations: [SystemOperation], title: String) async -> OperationPlan {
+        let planner = planner()
+        let backend = backend
+        return await withCheckedContinuation { continuation in
+            work.async {
+                backend.invalidateCaches()
+                let requests = operations.map { (operation: $0, risk: RiskLevel.low, service: ServiceEntry?.none) }
+                continuation.resume(returning: planner.plan(title: title, requests: requests, backend: backend))
+            }
+        }
+    }
+
     func planUninstall(path: String, identity: ApplicationIdentity, leftovers: [String] = [], title: String) async -> OperationPlan {
         let operation = SystemOperation.quarantineApplication(path: path, identity: identity)
         let planner = planner()

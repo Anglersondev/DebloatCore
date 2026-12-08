@@ -42,10 +42,13 @@ public protocol SystemBackend: AnyObject, Sendable {
     func perform(_ operation: SystemOperation, quarantineEntryID: String?) throws -> OperationResult
     func hasQuarantinedItem(id: String, originalPath: String) -> Bool
     func refreshObservedState()
+    /// Escolha atual de uma extensão do PluginKit; `nil` quando ela não existe.
+    func extensionElection(id: String) throws -> ExtensionElection?
 }
 
 public extension SystemBackend {
     func refreshObservedState() {}
+    func extensionElection(id: String) throws -> ExtensionElection? { nil }
 
     func perform(_ operation: SystemOperation) throws -> OperationResult {
         try perform(operation, quarantineEntryID: nil)
@@ -59,6 +62,7 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
     public var existingServices: Set<String>
     public var preferences: [String: PreferenceValue]
     public var files: Set<String>
+    public var extensions: [String: ExtensionElection] = [:]
     public var quarantine: [String: String] = [:]
     public var privileged: Bool
     /// Rótulos cuja operação deve falhar (testes de falha e rollback).
@@ -111,6 +115,11 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
         return quarantine[id] == originalPath
     }
 
+    public func extensionElection(id: String) throws -> ExtensionElection? {
+        lock.lock(); defer { lock.unlock() }
+        return extensions[id]
+    }
+
     public func perform(_ operation: SystemOperation, quarantineEntryID: String?) throws -> OperationResult {
         lock.lock(); defer { lock.unlock() }
         if operation.requiresPrivilege && !privileged { throw BackendError.privilegeRequired }
@@ -133,6 +142,9 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
             guard !files.contains(path) else { throw BackendError.commandFailed("já existe um item em \(path)") }
             quarantine.removeValue(forKey: id)
             files.insert(path)
+        case .setExtension(let id, let e):
+            guard extensions[id] != nil else { throw BackendError.notFound(id) }
+            extensions[id] = e
         }
         return OperationResult()
     }

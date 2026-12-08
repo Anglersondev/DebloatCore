@@ -38,3 +38,24 @@ final class ProfileGuardTests: XCTestCase {
         XCTAssertEqual(ProfileGuard.desiredDisabled(from: journal.all().transactions).map(\.label), ["b"])
     }
 }
+
+final class ExtensionElectionTests: XCTestCase {
+    func testDisablingAnExtensionIsJournaledAndRestoredToItsDefault() throws {
+        let backend = InMemoryBackend()
+        backend.extensions = ["x.y.ext": .default]
+        let journal = try TransactionJournal(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let validator = OperationValidator(pathPolicy: PathPolicy(home: "/Users/tester"))
+        let planner = OperationPlanner(validator: validator, context: SystemContext(macOS: MacOSVersion(26, 1), sipEnabled: true))
+        let plan = planner.plan(title: "ext", requests: [
+            (.setExtension(id: "x.y.ext", election: .ignore), .low, nil),
+            (.setExtension(id: "missing.ext", election: .ignore), .low, nil),
+        ], backend: backend)
+        XCTAssertEqual(plan.executable.count, 1)
+        XCTAssertEqual(plan.blocked.count, 1)
+        let executor = OperationExecutor(backend: backend, journal: journal, validator: validator)
+        let report = try executor.apply(plan)
+        XCTAssertEqual(backend.extensions["x.y.ext"], .ignore)
+        _ = try executor.restore(transactionID: report.transaction.id)
+        XCTAssertEqual(backend.extensions["x.y.ext"], .default)
+    }
+}

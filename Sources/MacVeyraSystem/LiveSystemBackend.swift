@@ -95,6 +95,10 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
 
     public var canPerformPrivilegedOperations: Bool { false }
 
+    public func extensionElection(id: String) throws -> ExtensionElection? {
+        try ExtensionProbe.election(id: id)
+    }
+
     public func hasQuarantinedItem(id: String, originalPath: String) -> Bool {
         quarantine.contains(id: id, originalPath: originalPath)
     }
@@ -126,6 +130,11 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
             return OperationResult(quarantineEntryID: id)
         case .restoreFromQuarantine(let id, let path):
             try quarantine.restore(id: id, to: path)
+        case .setExtension(let id, let election):
+            let out = try ProcessRunner.run("/usr/bin/pluginkit", ["-e", election.rawValue, "-i", id])
+            guard out.status == 0 else {
+                throw BackendError.commandFailed("pluginkit: \(out.stderr.trimmingCharacters(in: .whitespacesAndNewlines))")
+            }
         }
         return OperationResult()
     }

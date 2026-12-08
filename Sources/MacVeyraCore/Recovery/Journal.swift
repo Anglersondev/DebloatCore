@@ -12,6 +12,7 @@ public enum PriorState: Codable, Hashable, Sendable {
     case service(disabled: Bool?)
     case preference(PreferenceValue)
     case file(existed: Bool)
+    case extensionElection(ExtensionElection)
     case none
 }
 
@@ -58,6 +59,8 @@ public struct JournalEntry: Codable, Hashable, Sendable, Identifiable {
             return disabled == true ? .disableService(label: l, domain: d) : nil
         case (.setPreference(let t, _), .preference(let old)):
             return .setPreference(t, old)
+        case (.setExtension(let id, _), .extensionElection(let old)):
+            return .setExtension(id: id, election: old)
         case (.quarantine(let path), .file(existed: true)),
              (.quarantineApplication(let path, _), .file(existed: true)):
             guard let q = quarantineEntryID else { return nil }
