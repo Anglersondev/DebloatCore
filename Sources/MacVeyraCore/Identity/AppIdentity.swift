@@ -11,8 +11,8 @@ public enum AppIdentity {
     public static let bundleIdentifier = "com.anglersondev.macveyra"
     public static let helperBundleIdentifier = "com.anglersondev.macveyra.helper"
     public static let developer = "Anglerson (Anglersondev)"
-    public static let repositoryURL = URL(string: "https://github.com/Anglersondev/MacVeyra")!
-    public static let releasesURL = URL(string: "https://github.com/Anglersondev/MacVeyra/releases")!
+    public static let repositoryURL = URL(string: "https://github.com/Anglersondev/DebloatCore")!
+    public static let releasesURL = repositoryURL.appendingPathComponent("releases")
     public static let version = "0.1.0"
     public static let build = "2"
 

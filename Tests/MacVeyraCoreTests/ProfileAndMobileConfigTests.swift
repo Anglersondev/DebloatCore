@@ -137,12 +137,12 @@ final class ProfileAndMobileConfigTests: XCTestCase {
         XCTAssertEqual(restrictions["PayloadUUID"] as? String, "0C3C3800-67E2-5A46-9E33-BBC4A96E5D35")
     }
 
-    func testRebrandKeepsLocalDataAndReleaseEndpoints() {
+    func testRebrandKeepsLocalDataAndUsesCanonicalRepository() {
         XCTAssertEqual(AppIdentity.supportDirectory().lastPathComponent, "MacVeyra")
         XCTAssertEqual(AppIdentity.bundleIdentifier, "com.anglersondev.macveyra")
         XCTAssertEqual(AppIdentity.helperBundleIdentifier, "com.anglersondev.macveyra.helper")
-        XCTAssertEqual(AppIdentity.repositoryURL.absoluteString, "https://github.com/Anglersondev/MacVeyra")
-        XCTAssertEqual(AppIdentity.releasesURL.absoluteString, "https://github.com/Anglersondev/MacVeyra/releases")
+        XCTAssertEqual(AppIdentity.repositoryURL.absoluteString, "https://github.com/Anglersondev/DebloatCore")
+        XCTAssertEqual(AppIdentity.releasesURL.absoluteString, "https://github.com/Anglersondev/DebloatCore/releases")
     }
 
     func testMobileConfigRejectsBadInput() {
