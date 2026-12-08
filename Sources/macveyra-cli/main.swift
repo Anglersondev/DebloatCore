@@ -30,6 +30,8 @@ func usage() {
       \(commandName) restore <id-transação>     desfaz uma transação
       \(commandName) recover <id> --recover     recupera uma transação interrompida
       \(commandName) mobileconfig <perfil> <arquivo.mobileconfig>
+      \(commandName) reapply [--apply]          reativa as desativações do usuário que o macOS desfez
+      \(commandName) keep-profile [on|off]      liga/desliga a reaplicação automática ao iniciar sessão
     """)
 }
 
@@ -189,6 +191,39 @@ case "mobileconfig":
         out.warnings.forEach { print("  ! \($0)") }
         print(MobileConfigBuilder.installInstructions.localized)
     } catch { fail("\(error)") }
+case "reapply":
+    let (backend, planner) = backendAndPlanner()
+    do {
+        let journal = try TransactionJournal.defaultJournal()
+        // Mantém o registro do agente pequeno.
+        if let size = try? FileManager.default.attributesOfItem(atPath: LoginAgent.logURL.path)[.size] as? Int, size > 256_000 {
+            try? Data().write(to: LoginAgent.logURL)
+        }
+        let plan = ProfileGuard.plan(transactions: journal.all().transactions, catalog: catalog, planner: planner, backend: backend)
+        print("\(Date()) — \(plan.steps.count) desativações registradas, \(plan.skipped.count) continuam ativas, \(plan.executable.count) foram desfeitas pelo macOS, \(plan.blocked.count) bloqueadas")
+        for s in plan.executable { print("  reaplicar: \(s.operation.displayCommand)") }
+        for s in plan.blocked { print("  × \(s.operation.subjectKey): \(s.explanation ?? "")") }
+        guard !plan.executable.isEmpty else { exit(0) }
+        guard args.contains("--apply") else { print("Simulação apenas. Repita com --apply para reaplicar."); exit(0) }
+        let r = try OperationExecutor(backend: backend, journal: journal, validator: planner.validator)
+            .apply(plan, policy: .continueOnFailure)
+        print("Transação \(r.transaction.id.uuidString): \(r.verified) reaplicadas, \(r.failed.count) falhas")
+    } catch { fail("\(error)") }
+case "keep-profile":
+    switch args.dropFirst().first {
+    case "on":
+        let helper = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        do { try LoginAgent.install(helper: helper); print("Ligado: \(LoginAgent.plistURL().path)") } catch { fail("\(error)") }
+    case "off":
+        do { try LoginAgent.uninstall(); print("Desligado.") } catch { fail("\(error)") }
+    default:
+        switch LoginAgent.status() {
+        case .notInstalled: print("Desligado.")
+        case .installed(let h): print("Ligado (\(h)).")
+        case .broken(let h): print("Quebrado: o helper \(h) não existe mais. Rode `\(commandName) keep-profile on` de novo.")
+        }
+        LoginAgent.recentLog(lines: 10).forEach { print("  \($0)") }
+    }
 default:
     usage()
     exit(1)
