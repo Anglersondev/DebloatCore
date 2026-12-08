@@ -13,8 +13,8 @@ public enum AppIdentity {
     public static let developer = "Anglerson (Anglersondev)"
     public static let repositoryURL = URL(string: "https://github.com/Anglersondev/DebloatCore")!
     public static let releasesURL = repositoryURL.appendingPathComponent("releases")
-    public static let version = "1.0.0"
-    public static let build = "4"
+    public static let version = "1.1.0"
+    public static let build = "5"
 
     /// Prefixo usado em identificadores de perfis mobileconfig gerados pelo app.
     public static let profileIdentifierPrefix = "com.anglersondev.macveyra.profile"
