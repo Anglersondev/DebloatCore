@@ -52,12 +52,12 @@ Para a observação de desempenho, registre versão, build, hardware, carga de t
 scripts/build_app.sh
 codesign --verify --deep --strict dist/DebloatCore.app
 scripts/make_dmg.sh
-hdiutil verify dist/DebloatCore-0.1.0.dmg
+hdiutil verify dist/DebloatCore-0.1.1.dmg
 (cd dist && shasum -a 256 -c SHA256SUMS.txt)
 open dist/DebloatCore.app
 ```
 
-A assinatura ad hoc serve para validação local. O chaveiro consultado reportou zero identidades válidas para assinatura de código. A distribuição pública depende de Developer ID e notarização.
+A assinatura ad hoc serve para avaliação. O macOS pode exibir um aviso do Gatekeeper ao abrir o app publicado no GitHub. A assinatura com Developer ID e a notarização dependem de uma identidade de assinatura válida.
 
 
 ## Ícone do aplicativo

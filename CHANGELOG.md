@@ -1,6 +1,11 @@
 # Changelog
 
-## 0.1.0 — in development
+## 0.1.1
+
+- Published the first GitHub release with an Apple silicon DMG and SHA-256 checksum.
+- Updated in-app release checks and download links to use the DebloatCore repository.
+
+## 0.1.0 — local builds
 
 ### Local build 2
 
