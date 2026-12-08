@@ -72,6 +72,9 @@ public struct ForcedPreference: Codable, Hashable, Sendable {
 public struct AIModelSet: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var assetType: String
+    /// Nome do conjunto no serviço de assets (Unified Asset Framework); nem sempre igual ao tipo.
+    public var assetSet: String?
+    public var setName: String { assetSet ?? assetType }
     public var title: LocalizedText
 }
 
