@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Uninstaller: quits the app first, asks macOS for authorization when the app belongs to the system (App Store or package installs), and removes the app's files found by its exact identifier. Folders matching only the app's name are listed unchecked.
+- Cleanup: replaced the cache preview with one-click cleanup of app caches, old logs, Xcode, simulator, npm and pip caches. Caches of open apps are skipped. Apps removed by DebloatCore can be sent to the Trash from the same screen.
+- Dock, Finder and screenshot settings now take effect right away: the affected process restarts after applying or restoring.
+- Safari and other apps now include their WebKit and XPC helper processes in memory totals.
+- Lower idle cost: the full process list is read every 15 s instead of every 5 s, except on screens that show processes live.
+
 ## 1.0.0
 
 - Promoted the DebloatCore app and Apple silicon installer to version 1.0.0.

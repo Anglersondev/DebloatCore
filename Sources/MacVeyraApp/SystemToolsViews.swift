@@ -140,8 +140,11 @@ private struct InstalledApp: Identifiable, Sendable {
     let url: URL
     let name: String
     let bundleID: String
-    let identity: ApplicationIdentity?
+    let version: String?
     var id: URL { url }
+
+    /// Apps da Apple instalados com o macOS e apps sem identificador não são removidos.
+    var isRemovable: Bool { !bundleID.hasPrefix("com.apple.") }
 
     static func inventory() -> [InstalledApp] {
         let manager = FileManager.default
@@ -159,18 +162,14 @@ private struct InstalledApp: Identifiable, Sendable {
                 ?? bundle.object(forInfoDictionaryKey: "CFBundleName") as? String
                 ?? url.deletingPathExtension().lastPathComponent
             return InstalledApp(url: url, name: name, bundleID: id,
-                                identity: QuarantineStore.applicationIdentity(at: url))
+                                version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
         }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
+}
 
-    var associatedPaths: [URL] {
-        guard OperationValidator.isValidPreferenceDomain(bundleID),
-              !bundleID.hasPrefix("."), bundleID != "NSGlobalDomain" else { return [] }
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return ["Caches/\(bundleID)", "Logs/\(bundleID)", "Preferences/\(bundleID).plist", "Application Support/\(bundleID)"]
-            .map { home.appendingPathComponent("Library/\($0)") }
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
-    }
+private struct AppDetails: Sendable {
+    var appBytes: Int64
+    var leftovers: [AppRemovalSupport.Leftover]
 }
 
 struct UninstallerView: View {
@@ -180,18 +179,28 @@ struct UninstallerView: View {
     @ViewState private var search = ""
     @ViewState private var loading = true
     @ViewState private var refresh = 0
-    @ViewState private var planBox: PlanBox?
-    @ViewState private var planning = false
+    @ViewState private var details: AppDetails?
+    @ViewState private var excluded = Set<String>()
+    @ViewState private var confirming = false
+    @ViewState private var working: String?
+    @ViewState private var message: String?
 
     private var filtered: [InstalledApp] {
         apps.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
             || $0.bundleID.localizedCaseInsensitiveContains(search) }
     }
 
+    private var selected: InstalledApp? { apps.first { $0.id == selectedID } }
+
     var body: some View {
         HSplitView {
             List(filtered, selection: $selectedID) { app in
-                Text(app.name).tag(app.id)
+                HStack(spacing: 8) {
+                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path))
+                        .resizable().frame(width: 20, height: 20)
+                    Text(app.name)
+                }
+                .tag(app.id)
             }
             .frame(minWidth: 215, idealWidth: 240)
             .overlay {
@@ -201,63 +210,165 @@ struct UninstallerView: View {
                 }
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(L("Mova um app elegível para a quarentena. Você pode recuperá-lo pelo Histórico.",
-                           "Move an eligible app to quarantine. You can restore it from History."))
-                        .foregroundStyle(.secondary)
-                    Button(L("Atualizar inventário", "Refresh inventory")) { refresh += 1 }.disabled(loading)
-                    if let app = filtered.first(where: { $0.id == selectedID }) {
-                        Card(title: app.name, symbol: "app") {
-                            Text(app.bundleID).font(.caption.monospaced()).textSelection(.enabled)
-                            Text(app.url.path).textSelection(.enabled)
-                            Button(L("Revisar desinstalação", "Review uninstall")) {
-                                guard let identity = app.identity else { return }
-                                planning = true
-                                Task {
-                                    let title = L("Desinstalar \(app.name)", "Uninstall \(app.name)")
-                                    planBox = PlanBox(plan: await model.planUninstall(path: app.url.path, identity: identity, title: title))
-                                    planning = false
-                                }
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(app.identity == nil || model.isBusy || planning)
-                        }
-                        Card(title: L("Arquivos para revisar", "Files to review"), symbol: "folder") {
-                            let paths = app.associatedPaths
-                            if paths.isEmpty {
-                                Text(L("Nenhum arquivo com o identificador exato nas pastas consultadas.",
-                                       "No files with an exact bundle identifier match in the scanned folders."))
-                                    .foregroundStyle(.secondary)
-                            }
-                            ForEach(paths, id: \.self) { url in
-                                Text(url.path).font(.caption.monospaced()).textSelection(.enabled)
-                            }
-                            Text(L("Preferências, arquivos associados e dados do app permanecem no lugar.",
-                                   "Preferences, associated files and app data stay in place."))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                VStack(alignment: .leading, spacing: 16) {
+                    if let message {
+                        Label(message, systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
                     }
+                    if let app = selected { detail(app) }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
             }
-            .frame(minWidth: 300)
+            .frame(minWidth: 320)
         }
         .searchable(text: $search, prompt: L("Buscar app", "Search apps"))
-        .sheet(item: $planBox) { box in
-            PlanPreview(plan: box.plan, applyTitle: L("Mover para quarentena", "Move to quarantine")) {
-                model.apply(box.plan)
-            }
-        }
-        .onChange(of: model.isBusy) { old, busy in
-            if old && !busy { refresh += 1 }
-        }
         .task(id: refresh) {
             loading = true
             let result = await Task.detached(priority: .utility) { InstalledApp.inventory() }.value
             guard !Task.isCancelled else { return }
             apps = result
-            if !result.contains(where: { $0.id == selectedID }) { selectedID = result.first?.id }
+            if !result.contains(where: { $0.id == selectedID }) { selectedID = result.first(where: \.isRemovable)?.id }
             loading = false
+        }
+        .task(id: selectedID) {
+            details = nil
+            excluded = []
+            guard let app = selected else { return }
+            let path = app.url.path, id = app.bundleID, name = app.name
+            let d = await Task.detached(priority: .utility) {
+                AppDetails(appBytes: CacheCleaner.allocatedSize(path), leftovers: AppRemovalSupport.leftovers(bundleID: id, appName: name))
+            }.value
+            guard !Task.isCancelled else { return }
+            details = d
+            excluded = Set(d.leftovers.filter(\.byNameOnly).map(\.path))
+        }
+    }
+
+    @ViewBuilder private func detail(_ app: InstalledApp) -> some View {
+        HStack(spacing: 14) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable().frame(width: 64, height: 64)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.name).font(.title2.weight(.semibold))
+                if let v = app.version { Text(L("Versão \(v)", "Version \(v)")).foregroundStyle(.secondary) }
+                if let d = details { Text(formatBytes(d.appBytes)).foregroundStyle(.secondary) }
+            }
+        }
+        if !app.isRemovable {
+            Text(L("Este app faz parte do macOS e não pode ser removido.", "This app is part of macOS and can't be removed."))
+                .foregroundStyle(.secondary)
+        } else if let d = details {
+            let chosen = d.leftovers.filter { !excluded.contains($0.path) }
+            let total = d.appBytes + chosen.reduce(0) { $0 + $1.bytes }
+            Card(title: L("Também será removido", "Also removed"), symbol: "folder") {
+                if d.leftovers.isEmpty {
+                    Text(L("Nenhum arquivo deste app foi encontrado na sua pasta Biblioteca.",
+                           "No files from this app were found in your Library folder."))
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(d.leftovers, id: \.path) { item in
+                    Toggle(isOn: Binding(get: { !excluded.contains(item.path) },
+                                         set: { if $0 { excluded.remove(item.path) } else { excluded.insert(item.path) } })) {
+                        HStack {
+                            Text(friendlyName(item.path)).help(item.path)
+                            if item.byNameOnly {
+                                Text(L("pelo nome", "by name")).font(.caption)
+                                    .padding(.horizontal, 5).background(.quaternary, in: Capsule())
+                                    .help(L("Pasta com o mesmo nome do app, sem o identificador. Confira antes de marcar.",
+                                            "Folder with the app's name but not its identifier. Check before selecting."))
+                            }
+                            Spacer()
+                            Text(formatBytes(item.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                }
+                Text(L("Marcados: arquivos com o identificador exato do app (\(app.bundleID)). Os marcados \"pelo nome\" ficam de fora até você marcar. Documentos e projetos nunca são tocados.",
+                       "Selected: files with the app's exact identifier (\(app.bundleID)). Items found \"by name\" stay out until you select them. Documents and projects are never touched."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            HStack {
+                if let working { ProgressView().controlSize(.small); Text(working).foregroundStyle(.secondary) }
+                Spacer()
+                Button(role: .destructive) { confirming = true } label: {
+                    Text(L("Desinstalar (\(formatBytes(total)))", "Uninstall (\(formatBytes(total)))")).frame(minWidth: 160)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(.red)
+                .controlSize(.large)
+                .disabled(working != nil || model.isBusy)
+            }
+            .confirmationDialog(L("Desinstalar \(app.name)?", "Uninstall \(app.name)?"), isPresented: $confirming) {
+                Button(L("Desinstalar", "Uninstall"), role: .destructive) {
+                    Task { await uninstall(app, leftovers: chosen.map(\.path)) }
+                }
+            } message: {
+                Text(L("O app\(isRunning(app) ? " será fechado e" : "") vai para a quarentena do DebloatCore junto com \(chosen.count) arquivo(s). Dá para recuperar pelo Histórico. Para liberar o espaço de vez, use Limpar em Armazenamento.",
+                       "The app\(isRunning(app) ? " will quit and" : "") goes to DebloatCore's quarantine with \(chosen.count) file(s). You can restore it from History. To free the space for good, use Clean in Storage."))
+            }
+        } else {
+            ProgressView(L("Procurando arquivos do app…", "Looking for the app's files…"))
+        }
+    }
+
+    private func friendlyName(_ path: String) -> String {
+        let lib = NSHomeDirectory() + "/Library/"
+        let rel = path.hasPrefix(lib) ? String(path.dropFirst(lib.count)) : path
+        let folder = rel.split(separator: "/").first.map(String.init) ?? rel
+        switch folder {
+        case "Caches": return L("Cache", "Cache")
+        case "Logs": return L("Registros", "Logs")
+        case "Preferences": return L("Preferências", "Preferences")
+        case "Application Support": return L("Dados do app", "App data")
+        case "Containers": return L("Dados do app (contêiner)", "App data (container)")
+        case "Saved Application State": return L("Estado das janelas", "Window state")
+        case "HTTPStorages", "WebKit": return L("Dados da web do app", "App web data")
+        default: return rel
+        }
+    }
+
+    private func isRunning(_ app: InstalledApp) -> Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty
+    }
+
+    private func uninstall(_ app: InstalledApp, leftovers: [String]) async {
+        message = nil
+        defer { working = nil }
+        if isRunning(app) {
+            working = L("Fechando \(app.name)…", "Quitting \(app.name)…")
+            guard await AppRemovalSupport.quit(bundleID: app.bundleID) else {
+                model.lastError = L("\(app.name) não fechou. Salve o que estiver aberto nele, feche o app e tente de novo.",
+                                    "\(app.name) didn't quit. Save your work in it, quit the app and try again.")
+                return
+            }
+        }
+        if AppRemovalSupport.needsOwnership(app.url.path) {
+            working = L("Aguardando sua autorização…", "Waiting for your authorization…")
+            do { try await AppRemovalSupport.takeOwnership(of: app.url.path) } catch {
+                model.lastError = L("Sem autorização, o app não pode ser removido. Você também pode arrastá-lo para a Lixeira no Finder.",
+                                    "Without authorization the app can't be removed. You can also drag it to the Trash in Finder.")
+                return
+            }
+        }
+        guard let identity = QuarantineStore.applicationIdentity(at: app.url) else {
+            model.lastError = L("Não foi possível ler o app.", "Couldn't read the app.")
+            return
+        }
+        working = L("Removendo…", "Removing…")
+        let plan = await model.planUninstall(path: app.url.path, identity: identity, leftovers: leftovers,
+                                             title: L("Desinstalar \(app.name)", "Uninstall \(app.name)"))
+        if let blocked = plan.blocked.first(where: { if case .quarantineApplication = $0.operation { return true }; return false }) {
+            model.lastError = blocked.explanation ?? L("O app não pode ser removido agora.", "The app can't be removed right now.")
+            return
+        }
+        let report: ExecutionReport? = await withCheckedContinuation { cont in
+            model.apply(plan, policy: .continueOnFailure) { cont.resume(returning: $0) }
+        }
+        if let report, report.transaction.entries.contains(where: {
+            if case .quarantineApplication = $0.operation { return $0.status == .verified }; return false
+        }) {
+            message = L("\(app.name) foi desinstalado.", "\(app.name) was uninstalled.")
+            refresh += 1
         }
     }
 }

@@ -179,7 +179,7 @@ struct StorageView: View {
                     Button(L("Consultar snapshots", "Check snapshots")) { Task { await readSnapshots() } }
                         .disabled(readingSnapshots)
                 }
-                CleanupPreviewView()
+                CleanupView()
             }
             .padding(20)
         }

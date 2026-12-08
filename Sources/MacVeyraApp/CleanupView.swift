@@ -1,0 +1,88 @@
+import MacVeyraCore
+import MacVeyraSystem
+import SwiftUI
+
+/// Limpeza em um clique: mostra quanto cada tipo de arquivo temporário ocupa e apaga
+/// o que estiver marcado, depois de uma confirmação.
+struct CleanupView: View {
+    @ViewState private var groups: [CacheCleaner.Group] = []
+    @ViewState private var unchecked = Set<CacheCleaner.Category>()
+    @ViewState private var scanning = false
+    @ViewState private var cleaning = false
+    @ViewState private var confirming = false
+    @ViewState private var result: CacheCleaner.Result?
+    @ViewState private var scanID = 0
+
+    private var chosen: [CacheCleaner.Group] { groups.filter { !unchecked.contains($0.category) } }
+    private var chosenBytes: Int64 { chosen.reduce(0) { $0 + $1.bytes } }
+
+    var body: some View {
+        Card(title: L("Limpeza", "Cleanup"), symbol: "sparkles") {
+            Text(L("Apaga arquivos temporários que os apps recriam sozinhos. Seus documentos, fotos, senhas e históricos nunca entram.",
+                   "Deletes temporary files that apps recreate on their own. Your documents, photos, passwords and history are never included."))
+                .font(.callout).foregroundStyle(.secondary)
+            if let result {
+                Label(L("Pronto: \(formatBytes(result.removedBytes)) liberados.", "Done: \(formatBytes(result.removedBytes)) freed."),
+                      systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green).font(.headline)
+                if !result.skipped.isEmpty {
+                    Text(L("\(result.skipped.count) item(ns) em uso ou protegidos pelo macOS ficaram no lugar.",
+                           "\(result.skipped.count) item(s) in use or protected by macOS were left in place."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if scanning {
+                ProgressView(L("Calculando o espaço…", "Measuring space…"))
+            } else if groups.isEmpty {
+                Text(L("Nada para limpar agora.", "Nothing to clean right now.")).foregroundStyle(.secondary)
+            } else {
+                ForEach(groups) { group in
+                    Toggle(isOn: Binding(get: { !unchecked.contains(group.category) },
+                                         set: { if $0 { unchecked.remove(group.category) } else { unchecked.insert(group.category) } })) {
+                        HStack(alignment: .firstTextBaseline) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(group.category.title.localized)
+                                Text(group.category.detail.localized).font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Text(formatBytes(group.bytes)).monospacedDigit().fontWeight(.medium)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                    .disabled(cleaning)
+                }
+                HStack {
+                    Button(L("Calcular de novo", "Measure again")) { scanID += 1 }.disabled(cleaning)
+                    Spacer()
+                    if cleaning { ProgressView().controlSize(.small) }
+                    Button(L("Limpar \(formatBytes(chosenBytes))", "Clean \(formatBytes(chosenBytes))")) { confirming = true }
+                        .buttonStyle(.borderedProminent)
+                        .controlSize(.large)
+                        .disabled(chosen.isEmpty || cleaning)
+                }
+            }
+        }
+        .confirmationDialog(L("Limpar \(formatBytes(chosenBytes))?", "Clean \(formatBytes(chosenBytes))?"), isPresented: $confirming) {
+            Button(L("Limpar", "Clean"), role: .destructive) { Task { await clean() } }
+        } message: {
+            Text(L("Os arquivos são apagados de vez. Os apps recriam o que precisarem; alguns podem abrir um pouco mais devagar na primeira vez.",
+                   "Files are deleted permanently. Apps recreate what they need; some may open a bit slower the first time."))
+        }
+        .task(id: scanID) {
+            scanning = true
+            let found = await Task.detached(priority: .utility) { CacheCleaner.scan() }.value
+            guard !Task.isCancelled else { return }
+            groups = found
+            unchecked = Set(found.map(\.category).filter { !$0.selectedByDefault })
+            scanning = false
+        }
+    }
+
+    private func clean() async {
+        cleaning = true
+        let selected = chosen
+        result = await Task.detached(priority: .userInitiated) { CacheCleaner.clean(selected) }.value
+        cleaning = false
+        scanID += 1
+    }
+}

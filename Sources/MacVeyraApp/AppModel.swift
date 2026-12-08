@@ -48,6 +48,7 @@ final class AppModel: ObservableObject {
     private let work = DispatchQueue(label: "macveyra.probes", qos: .utility)
     private let samplingQueue = DispatchQueue(label: "macveyra.sampling", qos: .utility)
     private var samplingInFlight = false
+    private var sampleTick = 0
     private var refreshInFlight = false
     private var serviceRefreshInFlight = false
 
@@ -89,12 +90,19 @@ final class AppModel: ObservableObject {
         guard timer != nil, !samplingInFlight else { return }
         samplingInFlight = true
         let probe = cpuProbe
+        // Ler todos os processos é a parte cara da coleta. Só a cada 3 ciclos (15 s), a não ser
+        // nas telas que mostram processos ao vivo. Memória e CPU totais continuam a cada 5 s.
+        sampleTick += 1
+        let liveModules: Set<Module> = [.memory, .cpu, .developer, .browsers, .benchmarks]
+        let wantsProcesses = processes.isEmpty || sampleTick % 3 == 0 || selection.map(liveModules.contains) == true
+        let ownPID = ProcessInfo.processInfo.processIdentifier
         samplingQueue.async { [weak self] in
             let m = MemoryProbe.snapshot()
             let c = probe.sample()
-            let procs = ProcessProbe.snapshot()
+            let procs: [ProcessSample]? = wantsProcesses ? ProcessProbe.snapshot() : nil
+            let own = procs?.first { $0.pid == ownPID } ?? ProcessProbe.sample(pid: ownPID)
             let uptime = ProcessInfo.processInfo.systemUptime
-            let groups = ProcessAnalysis(processes: procs).groups
+            let groups = procs.map { ProcessAnalysis(processes: $0).groups }
             Task { @MainActor in
                 guard let self else { return }
                 self.samplingInFlight = false
@@ -102,13 +110,13 @@ final class AppModel: ObservableObject {
                 self.memory = m
                 if let m { self.memoryHistory.append(m) }
                 self.cpu = c
-                self.processes = procs
-                self.processCPU = self.cpuTracker.update(with: procs, at: uptime)
-                let ownPID = ProcessInfo.processInfo.processIdentifier
-                let own = procs.first { $0.pid == ownPID }
+                if let procs {
+                    self.processes = procs
+                    self.processCPU = self.cpuTracker.update(with: procs, at: uptime)
+                }
                 self.observationSample = ObservationSample(uptime: uptime, usedMemory: m?.used, swap: m?.swapUsed,
                     memoryPressure: m?.pressure.rawValue, appFootprint: own?.footprintBytes, appCPU: self.processCPU[ownPID])
-                self.groups = groups
+                if let groups { self.groups = groups }
                 self.sampled = true
                 self.updateRecommendations()
             }
@@ -239,7 +247,7 @@ final class AppModel: ObservableObject {
         return await plan(for: p)
     }
 
-    func planUninstall(path: String, identity: ApplicationIdentity, title: String) async -> OperationPlan {
+    func planUninstall(path: String, identity: ApplicationIdentity, leftovers: [String] = [], title: String) async -> OperationPlan {
         let operation = SystemOperation.quarantineApplication(path: path, identity: identity)
         let planner = planner()
         let backend = backend
@@ -251,19 +259,24 @@ final class AppModel: ObservableObject {
                 } catch {
                     blocked[operation] = .invalid(String(describing: error))
                 }
-                continuation.resume(returning: planner.plan(title: title, requests: [(operation, .medium, nil)],
+                let requests: [(operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?)] =
+                    [(operation, .medium, nil)] + leftovers.map { (SystemOperation.quarantine(path: $0), RiskLevel.low, nil) }
+                continuation.resume(returning: planner.plan(title: title, requests: requests,
                                                              blockedOperations: blocked, backend: backend))
             }
         }
     }
 
-    func apply(_ plan: OperationPlan) {
-        guard !isBusy, !plan.executable.isEmpty else { return }
-        guard let journal else { lastError = L("Não foi possível abrir o diário de transações.", "Could not open the transaction journal."); return }
+    func apply(_ plan: OperationPlan, policy: FailurePolicy = .stopAndRollback, completion: ((ExecutionReport?) -> Void)? = nil) {
+        guard !isBusy, !plan.executable.isEmpty else { completion?(nil); return }
+        guard let journal else { lastError = L("Não foi possível abrir o diário de transações.", "Could not open the transaction journal."); completion?(nil); return }
         isBusy = true
         let executor = OperationExecutor(backend: backend, journal: journal, validator: planner().validator)
         work.async { [weak self] in
-            let result = Result { try executor.apply(plan) }
+            let result = Result { try executor.apply(plan, policy: policy) }
+            if case .success(let r) = result {
+                SettingsRelauncher.relaunch(SettingsRelauncher.processes(for: r.transaction.entries.filter { $0.status == .verified }.map(\.operation)))
+            }
             Task { @MainActor in
                 guard let self else { return }
                 self.isBusy = false
@@ -283,6 +296,7 @@ final class AppModel: ObservableObject {
                 }
                 self.reloadHistory()
                 self.refreshServices()
+                completion?(try? result.get())
             }
         }
     }
@@ -293,6 +307,9 @@ final class AppModel: ObservableObject {
         isBusy = true
         work.async { [weak self] in
             let result = Result { try executor.restore(transactionID: t.id, onlyEntries: entries) }
+            if case .success(let r) = result {
+                SettingsRelauncher.relaunch(SettingsRelauncher.processes(for: r.transaction.entries.filter { $0.status == .verified }.map(\.operation)))
+            }
             Task { @MainActor in
                 self?.isBusy = false
                 if case .failure(let e) = result { self?.lastError = String(describing: e) }

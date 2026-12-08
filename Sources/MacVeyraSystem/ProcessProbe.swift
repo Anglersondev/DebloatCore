@@ -20,6 +20,8 @@ public struct ProcessSample: Sendable, Codable, Identifiable, Hashable {
     /// Despertares do processador (idle wakeups), indicador de consumo em repouso.
     public var idleWakeups: UInt64?
     public var startTime: Date?
+    /// Processo "responsável" segundo o macOS (ex.: o Safari para as abas WebKit), quando difere do próprio.
+    public var responsiblePID: Int32? = nil
 
     /// Bundle `.app` mais externo que contém o executável, se houver.
     public var appBundlePath: String? {
@@ -78,7 +80,8 @@ public enum ProcessProbe {
             cpuTimeNanos: cpuTime,
             threads: hasTask ? task.pti_threadnum : nil,
             idleWakeups: hasUsage ? usage.ri_pkg_idle_wkups : nil,
-            startTime: bsd.pbi_start_tvsec > 0 ? start : nil)
+            startTime: bsd.pbi_start_tvsec > 0 ? start : nil,
+            responsiblePID: ResponsibleProcess.pid(for: pid).flatMap { $0 == pid ? nil : $0 })
     }
 
     public static func snapshot() -> [ProcessSample] {
@@ -128,9 +131,16 @@ public struct ProcessAnalysis: Sendable {
     public init(processes: [ProcessSample]) { self.processes = processes }
 
     public var groups: [AppGroup] {
-        let byKey = Dictionary(grouping: processes) { $0.appBundlePath ?? $0.path ?? "pid:\($0.pid)" }
+        let byPID = Dictionary(processes.map { ($0.pid, $0) }, uniquingKeysWith: { a, _ in a })
+        // Serviços XPC sem app próprio (abas WebKit, por exemplo) contam para o app responsável.
+        func key(_ p: ProcessSample) -> String {
+            if p.appBundlePath == nil, let r = p.responsiblePID, let owner = byPID[r]?.appBundlePath { return owner }
+            return p.appBundlePath ?? p.path ?? "pid:\(p.pid)"
+        }
+        let byKey = Dictionary(grouping: processes, by: key)
         return byKey.map { key, procs in
-            AppGroup(key: key, name: procs[0].appName, bundlePath: procs[0].appBundlePath, processes: procs)
+            let owner = procs.first { $0.appBundlePath == key } ?? procs[0]
+            return AppGroup(key: key, name: owner.appName, bundlePath: owner.appBundlePath, processes: procs)
         }.sorted { ($0.footprint ?? 0, $0.key) > ($1.footprint ?? 0, $1.key) }
     }
 
@@ -178,4 +188,20 @@ public struct CPUUsageTracker: Sendable {
         return out
     }
 
+}
+
+/// `responsibility_get_pid_responsible_for_pid` não é API pública: é resolvida em tempo de execução
+/// e, se não existir, o agrupamento volta a usar só o caminho do executável.
+enum ResponsibleProcess {
+    private typealias Fn = @convention(c) (pid_t) -> pid_t
+    private static let fn: Fn? = {
+        guard let sym = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "responsibility_get_pid_responsible_for_pid") else { return nil }
+        return unsafeBitCast(sym, to: Fn.self)
+    }()
+
+    static func pid(for pid: Int32) -> Int32? {
+        guard let fn else { return nil }
+        let r = fn(pid)
+        return r > 0 ? r : nil
+    }
 }
