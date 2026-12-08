@@ -189,6 +189,7 @@ struct SystemHealthView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                MaintenanceCard()
                 Card(title: L("Sinais atuais", "Current signals"), symbol: "waveform.path") {
                     let unavailable = L("Indisponível", "Unavailable")
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), alignment: .leading)], alignment: .leading) {

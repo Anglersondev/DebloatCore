@@ -182,6 +182,7 @@ struct StorageView: View {
                         .disabled(readingSnapshots)
                 }
                 CleanupView()
+                DiskAnalyzerCard()
                 TrashCard()
                 OrphansCard()
                 LargeFilesCard()

@@ -1,0 +1,115 @@
+import AppKit
+import MacVeyraCore
+import MacVeyraSystem
+import SwiftUI
+
+struct MaintenanceCard: View {
+    @ViewState private var running: Maintenance.Task?
+    @ViewState private var done: [Maintenance.Task: String] = [:]
+
+    var body: some View {
+        Card(title: L("Manutenção", "Maintenance"), symbol: "wrench.and.screwdriver") {
+            Text(L("Consertos rápidos que não pedem senha e não mexem nos seus arquivos.",
+                   "Quick fixes that don't need a password and don't touch your files."))
+                .font(.callout).foregroundStyle(.secondary)
+            ForEach(Maintenance.Task.allCases) { task in
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(task.title.localized)
+                        Text(task.detail.localized).font(.caption).foregroundStyle(.secondary)
+                        if let r = done[task] { Text(r).font(.caption).foregroundStyle(.green) }
+                    }
+                    Spacer()
+                    if running == task { ProgressView().controlSize(.small) }
+                    Button(L("Fazer", "Run")) { run(task) }.disabled(running != nil)
+                }
+                Divider()
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Limpar o cache de DNS (sites que não abrem depois de mudar de rede)", "Flush the DNS cache (sites that won't load after changing networks)"))
+                Text(L("Exige senha de administrador, então o DebloatCore não roda: copie e cole no Terminal.",
+                       "Needs an administrator password, so DebloatCore doesn't run it: copy and paste it into Terminal."))
+                    .font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text(Maintenance.dnsFlushCommand).font(.caption.monospaced()).textSelection(.enabled)
+                    Button(L("Copiar", "Copy")) {
+                        NSPasteboard.general.clearContents()
+                        NSPasteboard.general.setString(Maintenance.dnsFlushCommand, forType: .string)
+                    }.controlSize(.small)
+                }
+            }
+        }
+    }
+
+    private func run(_ task: Maintenance.Task) {
+        running = task
+        Task {
+            let error = await Task.detached(priority: .userInitiated) { () -> String? in
+                do { try Maintenance.run(task); return nil } catch { return "\(error)" }
+            }.value
+            done[task] = error ?? L("Feito.", "Done.")
+            running = nil
+        }
+    }
+}
+
+/// Navega pelas pastas mostrando o que ocupa espaço.
+struct DiskAnalyzerCard: View {
+    @ViewState private var path: [String] = []
+    @ViewState private var entries: [DiskAnalyzer.Entry]?
+    @ViewState private var loading = false
+    @ViewState private var started = false
+
+    private var current: String { path.last ?? NSHomeDirectory() }
+
+    var body: some View {
+        Card(title: L("O que ocupa espaço", "What's using space"), symbol: "chart.bar.doc.horizontal") {
+            if !started {
+                Text(L("Mede cada pasta da sua conta. Clique numa pasta para entrar nela.", "Measures each folder in your account. Click a folder to open it."))
+                    .font(.callout).foregroundStyle(.secondary)
+                Button(L("Analisar minha pasta pessoal", "Analyze my home folder")) { started = true; Task { await load() } }
+            } else {
+                HStack {
+                    Button { path.removeLast(); Task { await load() } } label: { Image(systemName: "chevron.left") }
+                        .disabled(path.isEmpty || loading)
+                    Text(current.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(.caption.monospaced()).lineLimit(1)
+                    Spacer()
+                    if loading { ProgressView().controlSize(.small) }
+                    Button { NSWorkspace.shared.open(URL(fileURLWithPath: current)) } label: { Image(systemName: "folder") }
+                        .help(L("Abrir no Finder", "Open in Finder"))
+                }
+                if let entries {
+                    let top = max(entries.first?.bytes ?? 1, 1)
+                    ForEach(entries.prefix(40)) { e in
+                        Button {
+                            guard e.isDirectory, !e.isCloud, !loading else { return }
+                            path.append(e.path)
+                            Task { await load() }
+                        } label: {
+                            HStack {
+                                Image(systemName: e.isDirectory ? "folder.fill" : "doc").foregroundStyle(.secondary).frame(width: 18)
+                                Text(e.name).lineLimit(1)
+                                Spacer()
+                                GeometryReader { g in
+                                    RoundedRectangle(cornerRadius: 3).fill(Color.accentColor.opacity(0.5))
+                                        .frame(width: g.size.width * CGFloat(Double(e.bytes) / Double(top)))
+                                }
+                                .frame(width: 120, height: 8)
+                                Text(e.isCloud ? L("na nuvem", "in the cloud") : formatBytes(e.bytes)).monospacedDigit().frame(width: 80, alignment: .trailing)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+
+    private func load() async {
+        loading = true
+        let folder = current
+        entries = await Task.detached(priority: .userInitiated) { DiskAnalyzer.children(of: folder) }.value
+        loading = false
+    }
+}

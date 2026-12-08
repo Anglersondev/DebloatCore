@@ -212,7 +212,7 @@ public enum CacheCleaner {
     }
 
     /// Tamanho ocupado em disco, sem seguir links simbólicos.
-    public static func allocatedSize(_ path: String) -> Int64 {
+    public static func allocatedSize(_ path: String, deadline: Date = .distantFuture) -> Int64 {
         var info = stat()
         guard lstat(path, &info) == 0 else { return 0 }
         if info.st_mode & S_IFMT != S_IFDIR { return Int64(info.st_blocks) * 512 }
@@ -220,7 +220,10 @@ public enum CacheCleaner {
         guard let e = FileManager.default.enumerator(at: URL(fileURLWithPath: path),
                                                      includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isSymbolicLinkKey],
                                                      options: [], errorHandler: { _, _ in true }) else { return 0 }
+        var count = 0
         for case let url as URL in e {
+            count += 1
+            if count % 2048 == 0, Date() > deadline { break }
             let v = try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .isSymbolicLinkKey])
             if v?.isSymbolicLink == true { continue }
             total += Int64(v?.totalFileAllocatedSize ?? 0)
