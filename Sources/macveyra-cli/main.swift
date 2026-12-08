@@ -20,6 +20,7 @@ func usage() {
       \(commandName) memory                     memória detalhada e pressão
       \(commandName) top [n]                    apps que mais usam memória
       \(commandName) security                   SIP, FileVault e Gatekeeper
+      \(commandName) sip-guide [disable|enable] passos para desligar ou religar o SIP (o app nunca altera o SIP)
       \(commandName) recommend                  recomendações a partir de medições
       \(commandName) catalog [categoria]        serviços do catálogo e estado atual
       \(commandName) profiles                   perfis disponíveis
@@ -78,6 +79,20 @@ case "top":
 case "security":
     let s = SecurityProbe.read()
     print("SIP: \(s.sip.rawValue) · FileVault: \(s.fileVault.rawValue) · Gatekeeper: \(s.gatekeeper.rawValue)")
+case "sip-guide":
+    let dir = SIPGuide.Direction(rawValue: args.dropFirst().first ?? "disable") ?? { fail("use disable ou enable") }()
+    if dir == .disable {
+        print("O que muda com o SIP desligado:")
+        for r in SIPGuide.risks { print("  ! \(r.ptBR)") }
+        print("")
+    }
+    print("Passos (modo de recuperação):")
+    for (i, s) in SIPGuide.steps(dir).enumerated() { print("  \(i + 1). \(s.ptBR)") }
+    print("\nObservações:")
+    for n in SIPGuide.notes { print("  - \(n.ptBR)") }
+    let sip = SecurityProbe.sip()
+    print("\nSIP agora: \(sip.rawValue)")
+
 case "recommend":
     let m = MemoryProbe.snapshot()
     let processes = ProcessProbe.snapshot()

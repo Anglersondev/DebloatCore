@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Added a SIP guide in Deep Debloat. After the user accepts the risks, it shows the Recovery steps to turn SIP off or back on. DebloatCore never runs `csrutil` itself; services that require SIP off unlock only when `csrutil status` reports SIP disabled.
+- Added `macveyra sip-guide [disable|enable]` to the CLI.
+
 ## 1.0.0
 
 - Promoted the DebloatCore app and Apple silicon installer to version 1.0.0.

@@ -130,6 +130,30 @@ final class RecoveryTests: XCTestCase {
         XCTAssertTrue(plan.executable.isEmpty)
     }
 
+    func testSIPServicesUnlockOnlyWhenSIPIsConfirmedOff() {
+        let b = InMemoryBackend(disabledServices: ["user/com.apple.sip.agent": false],
+                                existingServices: ["user/com.apple.sip.agent"])
+        let sipService = ServiceEntry(id: "svc.com.apple.sip.agent", label: "com.apple.sip.agent", category: "misc",
+                                      risk: .medium, requiresSIPDisabled: true, minimumMacOS: nil, autoProfilesAllowed: true)
+        let request = [(operation: SystemOperation.disableService(label: "com.apple.sip.agent", domain: .user),
+                        risk: RiskLevel.medium, service: Optional(sipService))]
+        for sip in [true, nil] as [Bool?] {
+            let plan = planner(b, sip: sip).plan(title: "t", requests: request, backend: b)
+            XCTAssertTrue(plan.executable.isEmpty, "SIP \(String(describing: sip)) deveria bloquear")
+        }
+        let off = planner(b, sip: false).plan(title: "t", requests: request, backend: b)
+        XCTAssertEqual(off.executable.count, 1)
+    }
+
+    func testSIPGuideNeverRunsAndShowsRecoveryCommand() {
+        XCTAssertEqual(SIPGuide.recoveryCommand(.disable), "csrutil disable")
+        XCTAssertEqual(SIPGuide.recoveryCommand(.enable), "csrutil enable")
+        for d in SIPGuide.Direction.allCases {
+            XCTAssertTrue(SIPGuide.steps(d).contains { $0.ptBR.contains(SIPGuide.recoveryCommand(d)) && $0.en.contains(SIPGuide.recoveryCommand(d)) })
+        }
+        XCTAssertFalse(SIPGuide.risks.isEmpty)
+    }
+
     func testUnvalidatedMacOSBlocksHighRisk() {
         let b = makeBackend()
         let plan = planner(b, macOS: MacOSVersion(99, 0)).plan(title: "t", requests: [
