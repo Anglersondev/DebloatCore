@@ -75,6 +75,7 @@ struct GraphicsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                LiquidGlassCard()
                 Card(title: "WindowServer", symbol: "macwindow") {
                     if let proc = GraphicsProbe.windowServer(in: model.processes) {
                         Text("PID \(proc.pid)")

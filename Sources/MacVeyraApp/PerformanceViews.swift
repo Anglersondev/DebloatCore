@@ -257,6 +257,7 @@ struct EnergyView: View {
                     }
                     Button(L("Verificar asserções", "Check assertions")) { Task { await load() } }.buttonStyle(.link)
                 }
+                SleepSettingsCard()
                 Text(L("O DebloatCore nunca altera proteções térmicas, da bateria ou de energia.",
                        "DebloatCore never changes thermal, battery or power protections."))
                     .font(.caption).foregroundStyle(.secondary)
