@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0
+## 1.0.0 (build 5)
 
 - Uninstaller: quits the app first, asks macOS for authorization when the app belongs to the system (App Store or package installs), and removes the app's files found by its exact identifier. Folders matching only the app's name are listed unchecked.
 - Cleanup: replaced the cache preview with one-click cleanup of app caches, old logs, Xcode, simulator, npm and pip caches. Caches of open apps are skipped. Apps removed by DebloatCore can be sent to the Trash from the same screen.
