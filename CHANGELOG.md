@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0
+
+- Promoted the DebloatCore app and Apple silicon installer to version 1.0.0.
+- Added a prominent download link on the repository home page.
+
 ## 0.1.1
 
 - Published the first GitHub release with an Apple silicon DMG and SHA-256 checksum.

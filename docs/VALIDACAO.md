@@ -52,7 +52,7 @@ Para a observação de desempenho, registre versão, build, hardware, carga de t
 scripts/build_app.sh
 codesign --verify --deep --strict dist/DebloatCore.app
 scripts/make_dmg.sh
-hdiutil verify dist/DebloatCore-0.1.1.dmg
+hdiutil verify dist/DebloatCore-1.0.0.dmg
 (cd dist && shasum -a 256 -c SHA256SUMS.txt)
 open dist/DebloatCore.app
 ```
