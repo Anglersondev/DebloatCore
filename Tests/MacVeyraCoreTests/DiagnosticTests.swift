@@ -48,6 +48,21 @@ final class DiagnosticTests: XCTestCase {
         XCTAssertNil(LaunchdManifest.parse(Data("inválido".utf8)))
     }
 
+    func testLaunchdStateFallsBackToDeclaredDefault() throws {
+        let data = try PropertyListSerialization.data(fromPropertyList: [
+            "Label": "com.example.worker", "Program": "/usr/bin/true", "Disabled": true,
+        ], format: .xml, options: 0)
+        XCTAssertEqual(try XCTUnwrap(LaunchdManifest.parse(data)).disabledByDefault, true)
+        // Sem override, vale o plist.
+        XCTAssertEqual(LaunchdServiceState.effectiveDisabled(override: nil, declaredDefaults: [false]), false)
+        XCTAssertEqual(LaunchdServiceState.effectiveDisabled(override: nil, declaredDefaults: [true]), true)
+        // O override vence o plist.
+        XCTAssertEqual(LaunchdServiceState.effectiveDisabled(override: false, declaredDefaults: [true]), false)
+        // Plists divergentes ou ausentes: desconhecido.
+        XCTAssertNil(LaunchdServiceState.effectiveDisabled(override: nil, declaredDefaults: [true, false]))
+        XCTAssertNil(LaunchdServiceState.effectiveDisabled(override: nil, declaredDefaults: []))
+    }
+
     func testBrowserHelperUsesParentBundleAndWebKitStaysUnassociated() {
         XCTAssertEqual(WorkloadClassifier.browser(
             executable: "/Applications/Google Chrome.app/Contents/Frameworks/Helper.app/Contents/MacOS/Helper",

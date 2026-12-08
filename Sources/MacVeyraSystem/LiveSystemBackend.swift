@@ -9,7 +9,7 @@ import MacVeyraCore
 /// e por isso são recusadas com `helperUnavailable` em vez de pedir senha.
 public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
     private let lock = NSLock()
-    private var definedCache: [LaunchdDomainKind: Set<String>]?
+    private var definedCache: [LaunchdDomainKind: [String: Set<Bool>]]?
     private enum DisabledSnapshot {
         case observed([String: Bool])
         case unavailable
@@ -29,10 +29,10 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
 
     public func refreshObservedState() { invalidateCaches() }
 
-    private func defined() -> [LaunchdDomainKind: Set<String>] {
+    private func defined() -> [LaunchdDomainKind: [String: Set<Bool>]] {
         lock.lock(); defer { lock.unlock() }
         if let c = definedCache { return c }
-        let c = LaunchdProbe.definedLabels()
+        let c = LaunchdProbe.declaredDefaults()
         definedCache = c
         return c
     }
@@ -46,19 +46,21 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
             snapshot = LaunchdProbe.disabledMap(domain: domain).map(DisabledSnapshot.observed) ?? .unavailable
             lock.lock(); disabledCache[domain] = snapshot; lock.unlock()
         }
-        // Sem override, o estado efetivo depende do plist e do sistema.
-        // O launchctl não oferece remoção seletiva de um override na restauração.
+        // Sem override, vale a chave `Disabled` do plist. A maioria dos serviços não tem
+        // override, e tratá-los como desconhecidos bloqueava quase todo o catálogo.
+        // A restauração grava um override explícito (`enable`), com o mesmo efeito.
         guard case .observed(let map) = snapshot else { return nil }
-        return map[label]
+        return LaunchdServiceState.effectiveDisabled(override: map[label],
+                                                     declaredDefaults: defined()[domain]?[label] ?? [])
     }
 
     public func serviceExists(label: String, domain: LaunchdDomainKind) -> Bool {
-        defined()[domain]?.contains(label) ?? false
+        defined()[domain]?[label] != nil
     }
 
     public func serviceDomains(label: String) -> [LaunchdDomainKind] {
         let d = defined()
-        return LaunchdDomainKind.allCases.filter { d[$0]?.contains(label) ?? false }
+        return LaunchdDomainKind.allCases.filter { d[$0]?[label] != nil }
     }
 
     public func readPreference(_ t: PreferenceTarget) throws -> PreferenceValue {
