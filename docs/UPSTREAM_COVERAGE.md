@@ -11,7 +11,7 @@ A licença decide *como* algo pode entrar. Projetos MIT podem ter código adapta
 | Projeto | Licença | Situação | Uso no DebloatCore |
 | --- | --- | --- | --- |
 | mac-os-debloat | MIT | Usado | Catálogo dos 307 serviços, presets e reaplicar no login (agente do usuário, sem root) |
-| RemoveMacAI | MIT | Usado | 40 ajustes, recursos de IA, perfil .mobileconfig, remoção de modelos (experimental), itens de segundo plano |
+| RemoveMacAI | MIT | Usado | 40 ajustes, recursos de IA, perfil .mobileconfig de restrições, itens de segundo plano. Fora, por escolha: remover modelos baixados (interface privada) |
 | PureMac | MIT | Usado | Limpeza, caches de dev, órfãos, duplicados e arquivos grandes |
 | leftovers | MIT | Usado | Sessões de agentes, MCP repetidos, prováveis vazamentos (código adaptado com crédito). Fora: watchdog do fseventsd (exige helper) |
 | machete | MIT | Usado | Desligar extensões (PluginKit) com restauração. Fora: remover arquivos do sistema com SIP desligado |

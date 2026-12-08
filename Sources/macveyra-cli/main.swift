@@ -30,7 +30,6 @@ func usage() {
       \(commandName) restore <id-transação>     desfaz uma transação
       \(commandName) recover <id> --recover     recupera uma transação interrompida
       \(commandName) mobileconfig <perfil> <arquivo.mobileconfig>
-      \(commandName) ai-models [--remove <id>...] modelos da Apple Intelligence baixados (EXPERIMENTAL)
       \(commandName) leaks                      agentes de IA abertos, MCP repetidos e prováveis vazamentos
       \(commandName) reapply [--apply]          reativa as desativações do usuário que o macOS desfez
       \(commandName) keep-profile [on|off]      liga/desliga a reaplicação automática ao iniciar sessão
@@ -193,17 +192,6 @@ case "mobileconfig":
         out.warnings.forEach { print("  ! \($0)") }
         print(MobileConfigBuilder.installInstructions.localized)
     } catch { fail("\(error)") }
-case "ai-models":
-    print("EXPERIMENTAL: usa uma interface privada da Apple. Serviço disponível: \(AIModelStore.isAvailable ? "sim" : "não")")
-    for s in AIModelStore.status(catalog) {
-        print("  \(s.modelSet.id): \(s.modelSet.title.localized) — \(s.bytes.map { gb(UInt64($0)) } ?? "tamanho não informado")")
-    }
-    if let i = args.firstIndex(of: "--remove") {
-        let ids = Array(args[(i + 1)...])
-        let known = Set(catalog.aiModelSets.map(\.id))
-        guard !ids.isEmpty, ids.allSatisfy(known.contains) else { fail("informe ids do catálogo: \(known.sorted().joined(separator: ", "))") }
-        do { try AIModelStore.remove(catalog.aiModelSets.filter { ids.contains($0.id) }); print("Pedido enviado. O macOS apaga os arquivos no próprio ritmo.") } catch { fail("\(error)") }
-    }
 case "leaks":
     var tracker = CPUUsageTracker()
     _ = tracker.update(with: ProcessProbe.snapshot())

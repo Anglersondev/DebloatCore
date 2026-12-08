@@ -238,7 +238,6 @@ struct AIView: View {
                 Text(L("Selecione os recursos que deseja restringir. O DebloatCore gera um perfil (.mobileconfig) localmente. Ao remover o perfil, o macOS deixa de gerenciar as restrições que vieram dele.",
                        "Select the features you want to restrict. DebloatCore builds the .mobileconfig profile locally. Removing the profile lifts the restrictions it delivered."))
                     .foregroundStyle(.secondary)
-                AIModelsCard()
                 Card(title: "Apple Intelligence", symbol: "sparkles") {
                     HStack {
                         Button(L("Selecionar tudo", "Select all")) {
