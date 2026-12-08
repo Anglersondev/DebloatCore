@@ -208,7 +208,7 @@ struct ModuleView: View {
         case .developer: DeveloperView()
         case .browsers: WorkloadView(kind: .browsers)
         case .storage: StorageView()
-        case .uninstaller: UninstallerView()
+        case .uninstaller: UninstallerModule()
         case .spotlight: SpotlightView()
         case .energy: EnergyView()
         case .network: NetworkView()
