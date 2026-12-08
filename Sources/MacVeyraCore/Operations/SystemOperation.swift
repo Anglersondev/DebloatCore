@@ -60,6 +60,16 @@ public struct ApplicationIdentity: Codable, Hashable, Sendable {
     }
 }
 
+/// Escolha do usuário para uma extensão do PluginKit (`pluginkit -e`).
+public enum ExtensionElection: String, Codable, Hashable, Sendable {
+    /// Ligada explicitamente.
+    case use
+    /// Desligada pelo usuário.
+    case ignore
+    /// Sem escolha: vale o padrão do app.
+    case `default`
+}
+
 /// Lista fechada de ações que o DebloatCore sabe executar (seção 30).
 /// Catálogos, perfis importados e respostas de rede só conseguem produzir
 /// valores deste tipo; nenhum deles carrega comandos shell.
@@ -74,13 +84,15 @@ public enum SystemOperation: Codable, Hashable, Sendable {
     case quarantineApplication(path: String, identity: ApplicationIdentity)
     /// Devolve um item da quarentena para o caminho original.
     case restoreFromQuarantine(entryID: String, originalPath: String)
+    /// Liga, desliga ou devolve ao padrão uma extensão (Finder, Safari, compartilhamento etc.).
+    case setExtension(id: String, election: ExtensionElection)
 
     /// Se a operação precisa de privilégio administrativo (helper XPC).
     public var requiresPrivilege: Bool {
         switch self {
         case .disableService(_, let d), .enableService(_, let d): return d == .system
         case .setPreference(let t, _): return t.scope == .system
-        case .quarantine, .quarantineApplication, .restoreFromQuarantine: return false
+        case .quarantine, .quarantineApplication, .restoreFromQuarantine, .setExtension: return false
         }
     }
 
@@ -103,6 +115,8 @@ public enum SystemOperation: Codable, Hashable, Sendable {
             return "file:\(p)"
         case .restoreFromQuarantine(_, let p):
             return "file:\(p)"
+        case .setExtension(let id, _):
+            return "pluginkit:\(id)"
         }
     }
 
@@ -128,6 +142,8 @@ public enum SystemOperation: Codable, Hashable, Sendable {
             return LocalizedText(ptBR: "Mover para quarentena: \(path)", en: "Move to quarantine: \(path)").localized
         case .restoreFromQuarantine(_, let p):
             return "restaurar da quarentena para \(p)"
+        case .setExtension(let id, let e):
+            return "pluginkit -e \(e.rawValue) -i \(id)"
         }
     }
 

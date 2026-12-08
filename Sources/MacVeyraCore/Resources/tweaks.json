@@ -1045,6 +1045,69 @@
     "pt-BR": "Acentos passam a ser digitados com Option ou pelo Visualizador de Caracteres.",
     "en": "Type accents with Option or the Character Viewer."
    }
+  },
+  {
+   "id": "desktop.universal-control",
+   "category": "desktop",
+   "title": {
+    "pt-BR": "Desligar o Controle Universal",
+    "en": "Turn off Universal Control"
+   },
+   "summary": {
+    "pt-BR": "Impede usar o teclado e o mouse deste Mac em iPads e outros Macs próximos.",
+    "en": "Stops using this Mac's keyboard and mouse on nearby iPads and Macs."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowUniversalControl"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "13.0",
+   "source": "ProfileManifests (com.apple.applicationaccess-macOS), só como referência de chaves"
+  },
+  {
+   "id": "desktop.handoff",
+   "category": "desktop",
+   "title": {
+    "pt-BR": "Desligar o Handoff",
+    "en": "Turn off Handoff"
+   },
+   "summary": {
+    "pt-BR": "Para de continuar no Mac o que você fazia no iPhone ou iPad (e vice-versa).",
+    "en": "Stops continuing on this Mac what you were doing on iPhone or iPad (and vice versa)."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowActivityContinuation"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "10.15",
+   "source": "ProfileManifests (com.apple.applicationaccess-macOS), só como referência de chaves"
+  },
+  {
+   "id": "desktop.airplay-receiver",
+   "category": "desktop",
+   "title": {
+    "pt-BR": "Não receber AirPlay",
+    "en": "Don't receive AirPlay"
+   },
+   "summary": {
+    "pt-BR": "Outros aparelhos deixam de espelhar a tela ou tocar áudio neste Mac.",
+    "en": "Other devices can no longer mirror or play audio to this Mac."
+   },
+   "changes": [
+    {
+     "kind": "restriction",
+     "key": "allowAirPlayIncomingRequests"
+    }
+   ],
+   "restartProcesses": [],
+   "since": "12.3",
+   "source": "ProfileManifests (com.apple.applicationaccess-macOS), só como referência de chaves"
   }
  ]
 }

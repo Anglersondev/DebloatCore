@@ -166,6 +166,13 @@ public struct OperationPlanner: Sendable {
                 return PlannedStep(operation: op, prior: .file(existed: false), disposition: .alreadyApplied, risk: risk, explanation: nil)
             }
             return PlannedStep(operation: op, prior: .file(existed: true), disposition: .change, risk: risk, explanation: nil)
+        case .setExtension(let id, let election):
+            guard let current = (try? backend.extensionElection(id: id)) ?? nil else { return blocked(.serviceMissing) }
+            let prior = PriorState.extensionElection(current)
+            if current == election {
+                return PlannedStep(operation: op, prior: prior, disposition: .alreadyApplied, risk: risk, explanation: nil)
+            }
+            return PlannedStep(operation: op, prior: prior, disposition: .change, risk: risk, explanation: nil)
         case .restoreFromQuarantine(_, let path):
             if backend.fileExists(atPath: path) {
                 return blocked(.conflict(LocalizedText(ptBR: "já existe um item em \(path)", en: "an item already exists at \(path)").localized), prior: .file(existed: true))

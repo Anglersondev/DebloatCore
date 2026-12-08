@@ -118,6 +118,8 @@ public final class OperationExecutor: Sendable {
             return !backend.fileExists(atPath: path) && backend.hasQuarantinedItem(id: quarantineID, originalPath: path)
         case .restoreFromQuarantine(let id, let path):
             return backend.fileExists(atPath: path) && !backend.hasQuarantinedItem(id: id, originalPath: path)
+        case .setExtension(let id, let e):
+            return try backend.extensionElection(id: id) == e
         }
     }
 
@@ -247,6 +249,11 @@ public final class OperationExecutor: Sendable {
             return .preference(try backend.readPreference(t))
         case .quarantine(let p), .quarantineApplication(let p, _), .restoreFromQuarantine(_, let p):
             return .file(existed: backend.fileExists(atPath: p))
+        case .setExtension(let id, _):
+            guard let current = try backend.extensionElection(id: id) else {
+                throw BackendError.notFound(id)
+            }
+            return .extensionElection(current)
         }
     }
 }

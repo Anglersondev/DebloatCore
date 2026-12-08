@@ -79,6 +79,8 @@ public struct OperationValidator: Sendable {
                 throw ValidationError.invalidValue("app protegido: \(identity.bundleIdentifier)")
             }
             return .quarantineApplication(path: try pathPolicy.validateForApplicationRemoval(path), identity: identity)
+        case .setExtension(let id, _):
+            guard Self.isValidLabel(id) else { throw ValidationError.invalidLabel(id) }
         case .restoreFromQuarantine(let id, let path):
             guard let uuid = UUID(uuidString: id) else { throw ValidationError.invalidValue("id de quarentena") }
             return .restoreFromQuarantine(entryID: uuid.uuidString, originalPath: try pathPolicy.validateForRestore(path))

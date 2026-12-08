@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.0.0 (build 5)
+
+- Uninstaller: quits the app first, asks macOS for authorization when the app belongs to the system (App Store or package installs), and removes the app's files found by its exact identifier. Folders matching only the app's name are listed unchecked.
+- Cleanup: replaced the cache preview with one-click cleanup of app caches, old logs, Xcode, simulator, npm and pip caches. Caches of open apps are skipped. Apps removed by DebloatCore can be sent to the Trash from the same screen.
+- Dock, Finder and screenshot settings now take effect right away: the affected process restarts after applying or restoring.
+- Safari and other apps now include their WebKit and XPC helper processes in memory totals.
+- Lower idle cost: the full process list is read every 15 s instead of every 5 s, except on screens that show processes live.
+- Added a SIP guide in Deep Debloat. After the user accepts the risks, it shows the Recovery steps to turn SIP off or back on. DebloatCore never runs `csrutil` itself; services that require SIP off unlock only when `csrutil status` reports SIP disabled.
+- Added `macveyra sip-guide [disable|enable]` to the CLI.
+- Keep profile after restart: optional login agent (`~/Library/LaunchAgents`, runs as you) that re-disables user services macOS turned back on. Every reapply goes to History. CLI: `reapply`, `keep-profile on|off`.
+- Developer: open AI agent sessions (Claude Code, Codex, Gemini CLI, Cursor Agent, Aider, OpenCode), their MCP servers and MCP servers duplicated across sessions. Likely leaks (deleted project folder, orphaned dev runtimes, idle memory hogs, steady growth) with a confirmed quit. Adapted from Leftovers (MIT). CLI: `leaks`.
+- Open apps: send an app to efficiency cores, freeze/resume it, quit it, or quit forgotten apps automatically after 1–8 h (off by default, with an exception list). Everything is undone when DebloatCore quits, and recovered if it crashes.
+- Background items: third-party launch agents and updaters can be turned off and back on through the plan and History; app extensions (Finder, Safari, Share, widgets) can be turned off per user with a new typed, restorable operation (`pluginkit -e`). Read-only list of other startup locations (app login items, system/kernel extensions, Spotlight and Quick Look plug-ins, privileged helpers, periodic scripts, shell files, Chromium extensions).
+- Storage: new cleanup categories (pnpm, Bun, uv, Poetry, Gradle, Cargo, Go, Xcode device support, .ipsw, macOS installers), Empty Trash via Finder, leftovers of removed apps (to quarantine), large and duplicate files (SHA-256, to the Trash), and a disk analyzer that skips cloud folders.
+- System health: maintenance without a password (Quick Look, "Open With", Dock/Finder restart, user font cache); DNS flush shows the command only.
+- Uninstaller: Homebrew packages (sizes, `brew cleanup`, uninstall) and .pkg receipts whose app is gone.
+- Energy: Power Nap, TCP keepalive, wake for network and proximity wake, with the `pmset` command to paste (needs a password). Interface: Liquid Glass card explaining Apple's system-wide options.
+- Profiles: three new configuration-profile restrictions (Universal Control, Handoff, AirPlay receiver).
+- Added THIRD_PARTY_NOTICES.md.
+
+
 ## 1.0.0
 
 - Promoted the DebloatCore app and Apple silicon installer to version 1.0.0.

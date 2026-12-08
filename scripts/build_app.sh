@@ -57,6 +57,7 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
   <key>NSHighResolutionCapable</key><true/>
+  <key>NSAppleEventsUsageDescription</key><string>O DebloatCore pede ao Finder para esvaziar a Lixeira quando você manda.</string>
   <key>NSHumanReadableCopyright</key><string>© Anglersondev</string>
 </dict>
 </plist>

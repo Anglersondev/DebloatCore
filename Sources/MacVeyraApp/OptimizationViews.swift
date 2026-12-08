@@ -16,6 +16,7 @@ struct DebloatView: View {
     @ViewState private var inspectedID: String?
     @ViewState private var planBox: PlanBox?
     @ViewState private var planning = false
+    @ViewState private var sipGuide: SIPGuide.Direction?
 
     private var matching: [ServiceEntry] {
         model.catalog.services.filter { service in
@@ -71,8 +72,15 @@ struct DebloatView: View {
                 Label(sipStatus, systemImage: model.sipEnabled == false ? "lock.open" : "lock.shield")
                     .foregroundStyle(model.sipEnabled == false ? Color.orange : Color.secondary)
                     .font(.callout.weight(.semibold))
-                Link(L("Sobre o SIP", "About SIP"), destination: URL(string: "https://support.apple.com/102149")!)
-                    .font(.callout)
+                if model.sipEnabled == false {
+                    Button(L("Religar o SIP…", "Turn SIP back on…")) { sipGuide = .enable }
+                        .font(.callout)
+                } else {
+                    Button(L("Liberar itens do SIP…", "Unlock SIP items…")) { sipGuide = .disable }
+                        .font(.callout)
+                        .help(L("Mostra como desligar o SIP pelo modo de recuperação, depois de aceitar os riscos.",
+                                "Shows how to turn SIP off from Recovery, after you accept the risks."))
+                }
                 Spacer()
                 Picker(L("Categoria", "Category"), selection: $category) {
                     Text(L("Todas as categorias", "All categories")).tag("all")
@@ -187,7 +195,21 @@ struct DebloatView: View {
             selected.formIntersection(model.catalog.services.filter { current[$0.label] == .available }.map(\.id))
         }
         .sheet(item: $planBox) { box in PlanPreview(plan: box.plan) { model.apply(box.plan) } }
+        .sheet(item: $sipGuide) { direction in
+            SIPGuideView(direction: direction, blockedCount: sipBlockedCount)
+        }
     }
+
+    private var sipBlockedCount: Int {
+        model.catalog.services.filter { service in
+            if case .blocked(.requiresSIPDisabled) = model.serviceAvailability[service.label] { return true }
+            return false
+        }.count
+    }
+}
+
+extension SIPGuide.Direction: Identifiable {
+    public var id: String { rawValue }
 }
 
 /// Apple Intelligence profile controls + MobileConfig Studio (seção 10).

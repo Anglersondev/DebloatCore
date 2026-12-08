@@ -20,6 +20,7 @@ func usage() {
       \(commandName) memory                     memória detalhada e pressão
       \(commandName) top [n]                    apps que mais usam memória
       \(commandName) security                   SIP, FileVault e Gatekeeper
+      \(commandName) sip-guide [disable|enable] passos para desligar ou religar o SIP (o app nunca altera o SIP)
       \(commandName) recommend                  recomendações a partir de medições
       \(commandName) catalog [categoria]        serviços do catálogo e estado atual
       \(commandName) profiles                   perfis disponíveis
@@ -29,6 +30,9 @@ func usage() {
       \(commandName) restore <id-transação>     desfaz uma transação
       \(commandName) recover <id> --recover     recupera uma transação interrompida
       \(commandName) mobileconfig <perfil> <arquivo.mobileconfig>
+      \(commandName) leaks                      agentes de IA abertos, MCP repetidos e prováveis vazamentos
+      \(commandName) reapply [--apply]          reativa as desativações do usuário que o macOS desfez
+      \(commandName) keep-profile [on|off]      liga/desliga a reaplicação automática ao iniciar sessão
     """)
 }
 
@@ -78,6 +82,20 @@ case "top":
 case "security":
     let s = SecurityProbe.read()
     print("SIP: \(s.sip.rawValue) · FileVault: \(s.fileVault.rawValue) · Gatekeeper: \(s.gatekeeper.rawValue)")
+case "sip-guide":
+    let dir = SIPGuide.Direction(rawValue: args.dropFirst().first ?? "disable") ?? { fail("use disable ou enable") }()
+    if dir == .disable {
+        print("O que muda com o SIP desligado:")
+        for r in SIPGuide.risks { print("  ! \(r.ptBR)") }
+        print("")
+    }
+    print("Passos (modo de recuperação):")
+    for (i, s) in SIPGuide.steps(dir).enumerated() { print("  \(i + 1). \(s.ptBR)") }
+    print("\nObservações:")
+    for n in SIPGuide.notes { print("  - \(n.ptBR)") }
+    let sip = SecurityProbe.sip()
+    print("\nSIP agora: \(sip.rawValue)")
+
 case "recommend":
     let m = MemoryProbe.snapshot()
     let processes = ProcessProbe.snapshot()
@@ -174,6 +192,56 @@ case "mobileconfig":
         out.warnings.forEach { print("  ! \($0)") }
         print(MobileConfigBuilder.installInstructions.localized)
     } catch { fail("\(error)") }
+case "leaks":
+    var tracker = CPUUsageTracker()
+    _ = tracker.update(with: ProcessProbe.snapshot())
+    Thread.sleep(forTimeInterval: 1)
+    let snap = ProcessProbe.snapshot()
+    let facts = ProcessProbe.facts(snap, cpu: tracker.update(with: snap))
+    let sessions = LeakDetector.sessions(facts)
+    print("Agentes de IA abertos: \(sessions.count)")
+    for s in sessions {
+        print("  \(s.kind.rawValue) · \(s.project): \(s.members.count) processos, \(gb(s.totalFootprint))" + (s.toolServers.isEmpty ? "" : " · MCP: \(Set(s.toolServers.map(\.name)).sorted().joined(separator: ", "))"))
+    }
+    for d in LeakDetector.duplicatedToolServers(sessions) {
+        print("  MCP repetido: \(d.name) — \(d.processCount) cópias em \(d.sessionCount) sessões, \(gb(d.totalFootprint))")
+    }
+    let findings = LeakDetector.findings(facts, uid: getuid(), selfPID: getpid())
+    print("Prováveis vazamentos: \(findings.count)")
+    for f in findings { print("  \(f.process.name) (PID \(f.process.pid)) \(gb(f.process.footprint)): \(f.reason.explanation.localized)") }
+case "reapply":
+    let (backend, planner) = backendAndPlanner()
+    do {
+        let journal = try TransactionJournal.defaultJournal()
+        // Mantém o registro do agente pequeno.
+        if let size = try? FileManager.default.attributesOfItem(atPath: LoginAgent.logURL.path)[.size] as? Int, size > 256_000 {
+            try? Data().write(to: LoginAgent.logURL)
+        }
+        let plan = ProfileGuard.plan(transactions: journal.all().transactions, catalog: catalog, planner: planner, backend: backend)
+        print("\(Date()) — \(plan.steps.count) desativações registradas, \(plan.skipped.count) continuam ativas, \(plan.executable.count) foram desfeitas pelo macOS, \(plan.blocked.count) bloqueadas")
+        for s in plan.executable { print("  reaplicar: \(s.operation.displayCommand)") }
+        for s in plan.blocked { print("  × \(s.operation.subjectKey): \(s.explanation ?? "")") }
+        guard !plan.executable.isEmpty else { exit(0) }
+        guard args.contains("--apply") else { print("Simulação apenas. Repita com --apply para reaplicar."); exit(0) }
+        let r = try OperationExecutor(backend: backend, journal: journal, validator: planner.validator)
+            .apply(plan, policy: .continueOnFailure)
+        print("Transação \(r.transaction.id.uuidString): \(r.verified) reaplicadas, \(r.failed.count) falhas")
+    } catch { fail("\(error)") }
+case "keep-profile":
+    switch args.dropFirst().first {
+    case "on":
+        let helper = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        do { try LoginAgent.install(helper: helper); print("Ligado: \(LoginAgent.plistURL().path)") } catch { fail("\(error)") }
+    case "off":
+        do { try LoginAgent.uninstall(); print("Desligado.") } catch { fail("\(error)") }
+    default:
+        switch LoginAgent.status() {
+        case .notInstalled: print("Desligado.")
+        case .installed(let h): print("Ligado (\(h)).")
+        case .broken(let h): print("Quebrado: o helper \(h) não existe mais. Rode `\(commandName) keep-profile on` de novo.")
+        }
+        LoginAgent.recentLog(lines: 10).forEach { print("  \($0)") }
+    }
 default:
     usage()
     exit(1)

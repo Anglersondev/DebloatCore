@@ -7,14 +7,14 @@ public enum AppIdentity {
     public static let slogan = "Take control of your Mac."
 
     // Keep these values stable so existing installations retain their state.
-    static let supportDirectoryName = "MacVeyra"
+    public static let supportDirectoryName = "MacVeyra"
     public static let bundleIdentifier = "com.anglersondev.macveyra"
     public static let helperBundleIdentifier = "com.anglersondev.macveyra.helper"
     public static let developer = "Anglerson (Anglersondev)"
     public static let repositoryURL = URL(string: "https://github.com/Anglersondev/DebloatCore")!
     public static let releasesURL = repositoryURL.appendingPathComponent("releases")
     public static let version = "1.0.0"
-    public static let build = "4"
+    public static let build = "5"
 
     /// Prefixo usado em identificadores de perfis mobileconfig gerados pelo app.
     public static let profileIdentifierPrefix = "com.anglersondev.macveyra.profile"

@@ -9,6 +9,8 @@ struct MemoryView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                LeaksCard()
+                OpenAppsCard()
                 if let m = model.memory {
                     Card(title: L("Composição da memória", "Memory breakdown"), symbol: "memorychip") {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140))], alignment: .leading, spacing: 12) {
@@ -179,7 +181,11 @@ struct StorageView: View {
                     Button(L("Consultar snapshots", "Check snapshots")) { Task { await readSnapshots() } }
                         .disabled(readingSnapshots)
                 }
-                CleanupPreviewView()
+                CleanupView()
+                DiskAnalyzerCard()
+                TrashCard()
+                OrphansCard()
+                LargeFilesCard()
             }
             .padding(20)
         }
@@ -251,6 +257,7 @@ struct EnergyView: View {
                     }
                     Button(L("Verificar asserções", "Check assertions")) { Task { await load() } }.buttonStyle(.link)
                 }
+                SleepSettingsCard()
                 Text(L("O DebloatCore nunca altera proteções térmicas, da bateria ou de energia.",
                        "DebloatCore never changes thermal, battery or power protections."))
                     .font(.caption).foregroundStyle(.secondary)

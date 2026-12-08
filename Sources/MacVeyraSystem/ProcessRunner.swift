@@ -12,6 +12,9 @@ public enum ProcessRunner {
     public static let allowedExecutables: Set<String> = [
         "/bin/launchctl", "/usr/bin/csrutil", "/usr/bin/fdesetup", "/usr/sbin/spctl",
         "/usr/bin/pmset", "/usr/bin/mdutil", "/usr/bin/tmutil",
+        "/usr/bin/pluginkit", "/usr/bin/qlmanage", "/usr/bin/atsutil", "/usr/sbin/pkgutil",
+        "/opt/homebrew/bin/brew", "/usr/local/bin/brew",
+        "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
     ]
 
     public static func run(_ executable: String, _ arguments: [String], timeout: TimeInterval = 10) throws -> Output {
