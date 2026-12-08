@@ -10,6 +10,7 @@
   {
    "id": "foundation",
    "assetType": "com.apple.MobileAsset.UAF.FM.GenerativeModels",
+   "assetSet": "com.apple.modelcatalog",
    "title": {
     "pt-BR": "Modelos base da Apple Intelligence",
     "en": "Apple Intelligence foundation models"
@@ -18,6 +19,7 @@
   {
    "id": "visual",
    "assetType": "com.apple.MobileAsset.UAF.FM.Visual",
+   "assetSet": "com.apple.MobileAsset.UAF.FM.Visual",
    "title": {
     "pt-BR": "Modelos de imagem e Genmoji",
     "en": "Image and Genmoji models"
@@ -26,6 +28,7 @@
   {
    "id": "spatial",
    "assetType": "com.apple.MobileAsset.UAF.Photos.SpatialPhotosRelive",
+   "assetSet": "com.apple.MobileAsset.UAF.Photos.SpatialPhotosRelive",
    "title": {
     "pt-BR": "Modelos de Fotos espaciais",
     "en": "Spatial Photos models"
@@ -34,6 +37,7 @@
   {
    "id": "cleanup",
    "assetType": "com.apple.MobileAsset.UAF.Photos.MagicCleanup",
+   "assetSet": "com.apple.MobileAsset.UAF.Photos.MagicCleanup",
    "title": {
     "pt-BR": "Modelos do Limpar do Fotos",
     "en": "Photos Clean Up models"
@@ -42,6 +46,7 @@
   {
    "id": "code",
    "assetType": "com.apple.MobileAsset.UAF.FM.CodeLM",
+   "assetSet": "com.apple.MobileAsset.UAF.FM.CodeLM",
    "title": {
     "pt-BR": "Modelos de autocompletar do Xcode",
     "en": "Xcode code completion models"
