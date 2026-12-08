@@ -7,6 +7,9 @@
 - Dock, Finder and screenshot settings now take effect right away: the affected process restarts after applying or restoring.
 - Safari and other apps now include their WebKit and XPC helper processes in memory totals.
 - Lower idle cost: the full process list is read every 15 s instead of every 5 s, except on screens that show processes live.
+- Added a SIP guide in Deep Debloat. After the user accepts the risks, it shows the Recovery steps to turn SIP off or back on. DebloatCore never runs `csrutil` itself; services that require SIP off unlock only when `csrutil status` reports SIP disabled.
+- Added `macveyra sip-guide [disable|enable]` to the CLI.
+
 
 ## 1.0.0
 
