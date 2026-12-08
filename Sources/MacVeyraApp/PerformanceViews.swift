@@ -182,6 +182,9 @@ struct StorageView: View {
                         .disabled(readingSnapshots)
                 }
                 CleanupView()
+                TrashCard()
+                OrphansCard()
+                LargeFilesCard()
             }
             .padding(20)
         }

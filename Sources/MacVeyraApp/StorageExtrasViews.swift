@@ -1,0 +1,192 @@
+import AppKit
+import MacVeyraCore
+import MacVeyraSystem
+import SwiftUI
+
+/// Esvaziar a Lixeira pelo próprio Finder (o macOS pede permissão de automação na primeira vez).
+struct TrashCard: View {
+    @ViewState private var confirm = false
+    @ViewState private var message: String?
+
+    var body: some View {
+        Card(title: L("Lixeira", "Trash"), symbol: "trash") {
+            Text(L("Esvaziar apaga de vez o que está na Lixeira. Quem faz é o Finder; na primeira vez o macOS pergunta se o DebloatCore pode controlá-lo.",
+                   "Emptying permanently deletes what's in the Trash. Finder does it; the first time macOS asks whether DebloatCore may control it."))
+                .font(.callout).foregroundStyle(.secondary)
+            HStack {
+                Button(L("Esvaziar Lixeira…", "Empty Trash…"), role: .destructive) { confirm = true }
+                Button(L("Abrir Lixeira", "Open Trash")) {
+                    NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash"))
+                }
+            }
+            if let message { Text(message).font(.caption) }
+        }
+        .confirmationDialog(L("Esvaziar a Lixeira?", "Empty the Trash?"), isPresented: $confirm) {
+            Button(L("Esvaziar", "Empty"), role: .destructive) { empty() }
+        } message: {
+            Text(L("Os itens não poderão ser recuperados.", "Items can't be recovered."))
+        }
+    }
+
+    private func empty() {
+        var error: NSDictionary?
+        NSAppleScript(source: "tell application \"Finder\" to empty trash")?.executeAndReturnError(&error)
+        if let error {
+            message = L("O Finder não esvaziou: \(error[NSAppleScript.errorMessage] ?? "permissão negada"). Confira Ajustes do Sistema › Privacidade › Automação.",
+                        "Finder didn't empty it: \(error[NSAppleScript.errorMessage] ?? "permission denied"). Check System Settings › Privacy › Automation.")
+        } else {
+            message = L("Lixeira esvaziada.", "Trash emptied.")
+        }
+    }
+}
+
+/// Arquivos grandes e duplicados nas pastas pessoais. Só lista; mover para a Lixeira é escolha item a item.
+struct LargeFilesCard: View {
+    @ViewState private var large: [FileFinder.File]?
+    @ViewState private var dups: [FileFinder.DuplicateSet]?
+    @ViewState private var selected = Set<String>()
+    @ViewState private var scanning = false
+    @ViewState private var message: String?
+    @ViewState private var confirm = false
+
+    private var selectedBytes: Int64 {
+        let all = (large ?? []) + (dups ?? []).flatMap(\.files)
+        var seen = Set<String>()
+        return all.filter { selected.contains($0.path) && seen.insert($0.path).inserted }.reduce(0) { $0 + $1.bytes }
+    }
+
+    var body: some View {
+        Card(title: L("Arquivos grandes e duplicados", "Large and duplicate files"), symbol: "doc.on.doc") {
+            Text(L("Procura em Downloads, Mesa, Documentos, Filmes, Música e Imagens. Nada vem marcado; o que você escolher vai para a Lixeira e pode voltar pelo Finder.",
+                   "Looks in Downloads, Desktop, Documents, Movies, Music and Pictures. Nothing is preselected; what you choose goes to the Trash and can be put back from Finder."))
+                .font(.callout).foregroundStyle(.secondary)
+            HStack {
+                Button(large == nil ? L("Procurar", "Search") : L("Procurar de novo", "Search again")) { Task { await scan() } }
+                    .disabled(scanning)
+                if scanning { ProgressView().controlSize(.small); Text(L("Pode levar alguns minutos…", "This may take a few minutes…")).font(.caption) }
+            }
+            if let dups, !dups.isEmpty {
+                Text(L("Duplicados (\(dups.count) grupos, \(formatBytes(dups.reduce(0) { $0 + $1.wasted })) repetidos)",
+                       "Duplicates (\(dups.count) groups, \(formatBytes(dups.reduce(0) { $0 + $1.wasted })) repeated)"))
+                    .font(.subheadline.weight(.semibold))
+                Button(L("Marcar as cópias (mantém a mais antiga)", "Select copies (keep the oldest)")) {
+                    for set in dups { for f in set.files.dropFirst() { selected.insert(f.path) } }
+                }.controlSize(.small)
+                ForEach(dups.prefix(50)) { set in
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(set.files) { f in fileRow(f) }
+                    }
+                    Divider()
+                }
+            }
+            if let large, !large.isEmpty {
+                Text(L("Maiores que 500 MB", "Larger than 500 MB")).font(.subheadline.weight(.semibold))
+                ForEach(large) { f in fileRow(f) }
+            } else if large != nil, dups?.isEmpty ?? true {
+                Text(L("Nada grande ou repetido encontrado.", "Nothing large or duplicated found.")).foregroundStyle(.secondary)
+            }
+            if !selected.isEmpty {
+                Button(L("Mover \(selected.count) para a Lixeira (\(formatBytes(selectedBytes)))", "Move \(selected.count) to Trash (\(formatBytes(selectedBytes)))")) { confirm = true }
+                    .buttonStyle(.borderedProminent)
+            }
+            if let message { Text(message).font(.caption) }
+        }
+        .confirmationDialog(L("Mover \(selected.count) arquivos para a Lixeira?", "Move \(selected.count) files to the Trash?"), isPresented: $confirm) {
+            Button(L("Mover para a Lixeira", "Move to Trash"), role: .destructive) { trash() }
+        }
+    }
+
+    private func fileRow(_ f: FileFinder.File) -> some View {
+        Toggle(isOn: Binding(get: { selected.contains(f.path) }, set: { if $0 { selected.insert(f.path) } else { selected.remove(f.path) } })) {
+            HStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text((f.path as NSString).lastPathComponent).lineLimit(1)
+                    Text((f.path as NSString).deletingLastPathComponent.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                Text(formatBytes(f.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: f.path)]) } label: { Image(systemName: "magnifyingglass") }
+                    .buttonStyle(.borderless).help(L("Mostrar no Finder", "Show in Finder"))
+            }
+        }
+        .toggleStyle(.checkbox)
+    }
+
+    private func scan() async {
+        scanning = true
+        message = nil
+        selected = []
+        let (l, d) = await Task.detached(priority: .utility) { (FileFinder.largeFiles(), FileFinder.duplicates()) }.value
+        large = l
+        dups = d
+        scanning = false
+    }
+
+    private func trash() {
+        let paths = Array(selected)
+        let r = FileFinder.moveToTrash(paths)
+        message = L("\(formatBytes(r.moved)) foram para a Lixeira.", "\(formatBytes(r.moved)) moved to the Trash.")
+            + (r.failed.isEmpty ? "" : L(" \(r.failed.count) não puderam ser movidos.", " \(r.failed.count) couldn't be moved."))
+        selected = []
+        let gone = Set(paths).subtracting(r.failed)
+        large = large?.filter { !gone.contains($0.path) }
+        dups = dups?.map { var s = $0; s.files.removeAll { gone.contains($0.path) }; return s }.filter { $0.files.count > 1 }
+    }
+}
+
+/// Sobras de apps que não estão mais instalados. Vão para a quarentena (desfazível no Histórico).
+struct OrphansCard: View {
+    @EnvironmentObject private var model: AppModel
+    @ViewState private var orphans: [OrphanFinder.Orphan]?
+    @ViewState private var selected = Set<String>()
+    @ViewState private var revision = 0
+    @ViewState private var message: String?
+
+    var body: some View {
+        Card(title: L("Sobras de apps removidos", "Leftovers from removed apps"), symbol: "shippingbox") {
+            Text(L("Ajustes e pastas com o identificador de um app que não está mais no Mac. Confira antes: um app instalado fora de Aplicativos também aparece aqui. Vão para a quarentena e podem voltar pelo Histórico.",
+                   "Settings and folders named after an app that's no longer on this Mac. Check first: an app installed outside Applications also shows here. They go to quarantine and can come back from History."))
+                .font(.callout).foregroundStyle(.secondary)
+            if let orphans {
+                if orphans.isEmpty { Text(L("Nenhuma sobra encontrada.", "No leftovers found.")).foregroundStyle(.secondary) }
+                ForEach(orphans) { o in
+                    Toggle(isOn: Binding(get: { selected.contains(o.path) }, set: { if $0 { selected.insert(o.path) } else { selected.remove(o.path) } })) {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text(o.bundleID)
+                                Text(o.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Text(formatBytes(o.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                    .toggleStyle(.checkbox)
+                }
+                if !selected.isEmpty {
+                    Button(L("Mover \(selected.count) para a quarentena", "Move \(selected.count) to quarantine")) { quarantine() }
+                        .buttonStyle(.borderedProminent).disabled(model.isBusy)
+                }
+            } else {
+                ProgressView()
+            }
+            if let message { Text(message).font(.caption) }
+        }
+        .task(id: revision) {
+            orphans = await Task.detached(priority: .utility) { OrphanFinder.scan() }.value
+            selected = []
+        }
+    }
+
+    private func quarantine() {
+        let paths = Array(selected).sorted()
+        Task {
+            let plan = await model.plan(paths.map { .quarantine(path: $0) }, title: L("Sobras de apps removidos", "Leftovers from removed apps"))
+            guard !plan.executable.isEmpty else { message = plan.blocked.first?.explanation; return }
+            model.apply(plan, policy: .continueOnFailure) { report in
+                message = report.map { L("\($0.verified) itens na quarentena.", "\($0.verified) items quarantined.") }
+                revision += 1
+            }
+        }
+    }
+}

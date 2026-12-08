@@ -8,7 +8,8 @@ import MacVeyraCore
 /// links simbólicos são removidos sem seguir o destino e caches de apps abertos são pulados.
 public enum CacheCleaner {
     public enum Category: String, CaseIterable, Sendable, Identifiable {
-        case appCaches, oldLogs, xcodeDerivedData, simulatorCaches, npmCache, pipCache, removedApps
+        case appCaches, oldLogs, xcodeDerivedData, simulatorCaches, npmCache, pipCache, devToolCaches,
+             deviceSupport, iosUpdates, macOSInstallers, removedApps
         public var id: String { rawValue }
 
         public var title: LocalizedText {
@@ -19,6 +20,10 @@ public enum CacheCleaner {
             case .simulatorCaches: return LocalizedText(ptBR: "Cache dos simuladores", en: "Simulator caches")
             case .npmCache: return LocalizedText(ptBR: "Cache do npm", en: "npm cache")
             case .pipCache: return LocalizedText(ptBR: "Cache do pip", en: "pip cache")
+            case .devToolCaches: return LocalizedText(ptBR: "Outros caches de desenvolvimento", en: "Other developer caches")
+            case .deviceSupport: return LocalizedText(ptBR: "Suporte a aparelhos do Xcode", en: "Xcode device support")
+            case .iosUpdates: return LocalizedText(ptBR: "Atualizações baixadas de iPhone e iPad", en: "Downloaded iPhone and iPad updates")
+            case .macOSInstallers: return LocalizedText(ptBR: "Instaladores do macOS", en: "macOS installers")
             case .removedApps: return LocalizedText(ptBR: "Apps removidos pelo DebloatCore", en: "Apps removed by DebloatCore")
             }
         }
@@ -40,6 +45,18 @@ public enum CacheCleaner {
                 return LocalizedText(ptBR: "Pacotes baixados de novo quando um projeto precisar.", en: "Packages download again when a project needs them.")
             case .pipCache:
                 return LocalizedText(ptBR: "Pacotes Python baixados de novo quando necessário.", en: "Python packages download again when needed.")
+            case .devToolCaches:
+                return LocalizedText(ptBR: "pnpm, Bun, uv, Poetry, Gradle, Cargo e Go. Baixados de novo quando um projeto precisar.",
+                                     en: "pnpm, Bun, uv, Poetry, Gradle, Cargo and Go. Downloaded again when a project needs them.")
+            case .deviceSupport:
+                return LocalizedText(ptBR: "Arquivos que o Xcode copia de cada iPhone/iPad conectado. Voltam ao conectar de novo.",
+                                     en: "Files Xcode copies from each connected iPhone/iPad. They come back when you connect again.")
+            case .iosUpdates:
+                return LocalizedText(ptBR: "Arquivos .ipsw já usados para atualizar aparelhos. Backups nunca entram aqui.",
+                                     en: ".ipsw files already used to update devices. Backups are never included.")
+            case .macOSInstallers:
+                return LocalizedText(ptBR: "Apps \"Instalar macOS\" que sobram depois de atualizar. Vão para a Lixeira.",
+                                     en: "\"Install macOS\" apps left after updating. They go to the Trash.")
             case .removedApps:
                 return LocalizedText(ptBR: "Apps que você desinstalou pelo DebloatCore e ainda dava para recuperar. Vão para a Lixeira.",
                                      en: "Apps you uninstalled with DebloatCore that could still be restored. They go to the Trash.")
@@ -47,10 +64,31 @@ public enum CacheCleaner {
         }
 
         /// Selecionadas por padrão: só o que é recriado sem perda.
-        public var selectedByDefault: Bool { self != .removedApps }
+        public var selectedByDefault: Bool { self != .removedApps && self != .macOSInstallers }
+
+        /// Vão para a Lixeira em vez de serem apagados.
+        var movesToTrash: Bool { self == .removedApps || self == .macOSInstallers }
+
+        func roots(home: String) -> [String] {
+            switch self {
+            case .devToolCaches:
+                return [home + "/Library/pnpm/store", home + "/.bun/install/cache", home + "/.cache/uv",
+                        home + "/Library/Caches/pypoetry", home + "/.gradle/caches", home + "/.cargo/registry/cache",
+                        home + "/go/pkg/mod/cache/download"]
+            case .deviceSupport:
+                return ["iOS", "watchOS", "tvOS", "visionOS"].map { home + "/Library/Developer/Xcode/\($0) DeviceSupport" }
+            case .iosUpdates:
+                return ["iPhone", "iPad", "iPod"].map { home + "/Library/iTunes/\($0) Software Updates" }
+            case .macOSInstallers:
+                return ["/Applications"]
+            default:
+                return [root(home: home)]
+            }
+        }
 
         func root(home: String) -> String {
             switch self {
+            case .devToolCaches, .deviceSupport, .iosUpdates, .macOSInstallers: return roots(home: home)[0]
             case .appCaches: return home + "/Library/Caches"
             case .oldLogs: return home + "/Library/Logs"
             case .xcodeDerivedData: return home + "/Library/Developer/Xcode/DerivedData"
@@ -93,9 +131,9 @@ public enum CacheCleaner {
         var groups: [Group] = []
         for category in Category.allCases {
             if isCancelled() { break }
-            let root = category.root(home: home)
-            guard let names = try? fm.contentsOfDirectory(atPath: root) else { continue }
             var items: [Item] = []
+            for root in category.roots(home: home) {
+            guard let names = try? fm.contentsOfDirectory(atPath: root) else { continue }
             for name in names where name != ".DS_Store" {
                 if isCancelled() { break }
                 let path = root + "/" + name
@@ -107,16 +145,29 @@ public enum CacheCleaner {
                           date < weekAgo else { continue }
                 case .removedApps:
                     guard UUID(uuidString: name) != nil else { continue }
+                case .macOSInstallers:
+                    guard isMacOSInstaller(path) else { continue }
+                case .iosUpdates:
+                    guard name.hasSuffix(".ipsw") else { continue }
                 default: break
                 }
                 let size = allocatedSize(path)
                 if size > 0 { items.append(Item(path: path, bytes: size)) }
+            }
             }
             if !items.isEmpty {
                 groups.append(Group(category: category, items: items.sorted { $0.bytes > $1.bytes }))
             }
         }
         return groups
+    }
+
+    /// Só apps "Instalar macOS" da Apple, conferidos pelo identificador do pacote.
+    static func isMacOSInstaller(_ path: String) -> Bool {
+        let name = (path as NSString).lastPathComponent
+        guard name.hasPrefix("Install macOS"), name.hasSuffix(".app"),
+              let id = Bundle(path: path)?.bundleIdentifier else { return false }
+        return id.hasPrefix("com.apple.InstallAssistant")
     }
 
     public static func runningBundleIDs() -> Set<String> {
@@ -126,16 +177,26 @@ public enum CacheCleaner {
     /// Apaga os itens. Apps removidos vão para a Lixeira em vez de serem apagados.
     public static func clean(_ groups: [Group], home: String = NSHomeDirectory()) -> Result {
         let fm = FileManager.default
-        let policy = PathPolicy(home: home, allowedRoots: Category.allCases.map { $0.root(home: home) })
+        let policy = PathPolicy(home: home, allowedRoots: Category.allCases.filter { $0 != .macOSInstallers }.flatMap { $0.roots(home: home) })
         var result = Result(removedBytes: 0, removedItems: 0, skipped: [])
         for group in groups {
             for item in group.items {
                 do {
+                    if group.category == .macOSInstallers {
+                        // Fora da pasta pessoal: só o instalador conferido, e para a Lixeira.
+                        guard isMacOSInstaller(item.path), (item.path as NSString).deletingLastPathComponent == "/Applications" else {
+                            throw CocoaError(.fileWriteNoPermission)
+                        }
+                        try fm.trashItem(at: URL(fileURLWithPath: item.path), resultingItemURL: nil)
+                        result.removedBytes += item.bytes
+                        result.removedItems += 1
+                        continue
+                    }
                     let path = try policy.validateForRemoval(item.path)
                     var info = stat()
                     guard lstat(path, &info) == 0 else { continue }
                     guard info.st_uid == geteuid() else { throw CocoaError(.fileWriteNoPermission) }
-                    if group.category == .removedApps {
+                    if group.category.movesToTrash {
                         try fm.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)
                     } else {
                         try fm.removeItem(atPath: path)

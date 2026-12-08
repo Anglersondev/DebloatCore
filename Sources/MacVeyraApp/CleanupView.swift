@@ -65,8 +65,8 @@ struct CleanupView: View {
         .confirmationDialog(L("Limpar \(formatBytes(chosenBytes))?", "Clean \(formatBytes(chosenBytes))?"), isPresented: $confirming) {
             Button(L("Limpar", "Clean"), role: .destructive) { Task { await clean() } }
         } message: {
-            Text(L("Os arquivos são apagados de vez. Os apps recriam o que precisarem; alguns podem abrir um pouco mais devagar na primeira vez.",
-                   "Files are deleted permanently. Apps recreate what they need; some may open a bit slower the first time."))
+            Text(L("Arquivos temporários são apagados de vez (instaladores e apps removidos vão para a Lixeira). Os apps recriam o que precisarem; alguns podem abrir um pouco mais devagar na primeira vez.",
+                   "Temporary files are deleted permanently (installers and removed apps go to the Trash). Apps recreate what they need; some may open a bit slower the first time."))
         }
         .task(id: scanID) {
             scanning = true
