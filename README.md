@@ -1,51 +1,111 @@
-# DebloatCore — macOS Debloat & Apple Intelligence Controls
+<p align="center">
+  <img src="Assets/AppIcon.png" width="128" height="128" alt="DebloatCore app icon">
+</p>
 
-**Take control of your Mac.**
+<h1 align="center">DebloatCore: free Mac cleaner and macOS debloat tool</h1>
 
-**[Download DebloatCore 1.0](https://github.com/Anglersondev/DebloatCore/releases/latest)** · macOS 14+ on Apple silicon
+<p align="center">
+  <strong>Speed up your Mac, turn off Apple Intelligence, remove unwanted background services and free up disk space.</strong><br>
+  Native app for Apple silicon (M1, M2, M3, M4) · macOS 14 Sonoma and later · Free
+</p>
 
-DebloatCore is a free macOS debloat and cleanup app for Apple silicon. Review background services, free up storage, and create configuration profiles to disable selected Apple Intelligence features.
+<p align="center">
+  <a href="https://github.com/Anglersondev/DebloatCore/releases/latest"><strong>⬇ Download DebloatCore 1.0 (DMG)</strong></a>
+</p>
 
-## Download
+---
 
-Get the DMG from the [latest GitHub release](https://github.com/Anglersondev/DebloatCore/releases/latest). Open the disk image and drag DebloatCore into Applications. The app requires macOS 14 or later on Apple silicon.
+DebloatCore is a free, native macOS app that helps you **debloat macOS**, **clean up storage** and **stop background processes** you don't need. It shows what is using memory, CPU and disk on your Mac, lets you preview every change before applying it, and keeps a history so you can undo anything later.
 
-The current DMG contains an ad hoc signed build for evaluation. macOS may show a Gatekeeper warning. The release includes a SHA-256 checksum so you can verify the download.
+No account, no subscription, no telemetry. Everything runs locally on your Mac.
 
-## What you can do
+## Features
 
-- **Diagnose resource use.** Inspect memory pressure, swap, file cache, CPU, storage and power. See what developers' tools, browsers and other processes use. Recommendations cite local measurements.
-- **Preview changes.** Browse 307 launchd labels in 26 categories, check individual services, then select **Review and apply** to check eligibility. A lock indicates a SIP requirement. Services without a lock still need an observable state and a safe way to restore it. The catalog includes entries that still need validation for specific macOS builds.
-- **Build a configuration profile.** Select Apple Intelligence features and privacy restrictions, then generate, inspect, validate and export a local `.mobileconfig`. The effect depends on the macOS version, device and deployment channel. Some restrictions require MDM or supervision. [How to Disable Apple Intelligence Features on Mac](docs/APPLE_INTELLIGENCE.md)
-- **Manage optimization profiles.** Use or duplicate any of 13 built-in profiles, including Safe, Balanced, AI Free and a heavy multitasking profile for Codex, Claude, Canva and browsers. Import and export typed JSON profiles, save local backups and restore earlier versions.
-- **Uninstall with recovery.** Move eligible third-party apps to private quarantine and restore them from History. Associated settings and files stay in place.
-- **Return to previous settings.** The **System defaults** option opens History and restore to undo changes recorded by DebloatCore.
-- **Review and restore changes.** The transaction journal records prior state before any change and verifies the result. The Recovery Center detects interrupted transactions and exposes recovery options.
+### Debloat macOS
+- **Disable background services (launchd).** Browse 307 macOS services in 26 categories, with plain-language descriptions such as "Sends usage and crash data to Apple" or "Siri suggestions from the internet".
+- **13 ready-made profiles:** Safe, Balanced, AI Free, Maximum Privacy, Battery Saver, Workstation and more. Preview exactly what changes before you apply.
+- **Check after restart.** See which services macOS turned back on after a reboot or update, and turn them off again in one click.
+- **Keep your profile after restarting** with an optional login item that runs as your user, never as root.
+- **SIP-aware.** DebloatCore never disables System Integrity Protection. Services that need SIP off are clearly marked, with a guide that explains the risks first.
 
-DebloatCore runs locally with no telemetry. It preserves SIP, FileVault and Gatekeeper. System-level changes require an administrative helper, which is still in development. See the [42-section status matrix](docs/STATUS.md), [compatibility record](COMPATIBILITY.json) and [validation guide](docs/VALIDACAO.md).
+### Turn off Apple Intelligence
+- **Generate a `.mobileconfig` profile** to disable selected Apple Intelligence features: Siri, ChatGPT extensions, Writing Tools, Genmoji, Image Playground, notification summaries and more. [How to disable Apple Intelligence on Mac](docs/APPLE_INTELLIGENCE.md)
+- **Remove downloaded AI models** to reclaim several GB of storage (experimental).
 
-## Language
+### Mac cleaner and storage
+- **One-click cleanup** of app caches, old logs, Xcode DerivedData, simulator caches, npm, pip, pnpm, Bun, Gradle, Cargo and Go caches, old iOS updates and leftover macOS installers.
+- **Shows what gets removed before cleaning**, and how much free space you gained.
+- **Disk analyzer**, **large file finder** and **duplicate file finder**.
+- **Optional Apple apps:** remove GarageBand and its sound library, iMovie, Keynote, Pages and Numbers. Restore them anytime with Put Back or from the App Store.
 
-DebloatCore opens in English by default. To use Brazilian Portuguese, open **Settings** in the sidebar and set **App language** to **Português (Brasil)**.
+### App uninstaller
+- **Uninstall Mac apps completely**, including caches, preferences and app data, with recoverable quarantine.
+- Removes App Store apps and package installs through Finder, with Put Back support.
+- Homebrew packages and `.pkg` receipts.
 
-## Build on Apple silicon
+### Performance and monitoring
+- Memory pressure, swap, CPU, energy and battery.
+- **Open apps manager:** send an app to efficiency cores, freeze it temporarily, or quit forgotten apps automatically.
+- **Developer tools:** AI agent sessions (Claude Code, Codex, Gemini CLI, Cursor), duplicated MCP servers and likely memory leaks.
+- **Background items audit:** login items, launch agents, app extensions and privileged helpers.
+- CPU, GPU and SSD benchmarks.
 
-Requires macOS 14 or later on Apple silicon and Xcode 15.3 or later, or a compatible Swift 5.10+ toolchain for builds. Run the XCTest suite with full Xcode.
+### Safe by design
+- Every change is recorded in a transaction journal with the previous state, so you can **undo it from History**.
+- Commands that need an administrator password are shown for you to copy, never run silently.
+- SIP, FileVault and Gatekeeper stay on.
+
+## Download and install
+
+1. Download `DebloatCore-1.0.dmg` from the [latest release](https://github.com/Anglersondev/DebloatCore/releases/latest).
+2. Open the DMG and drag **DebloatCore** to **Applications**.
+3. The first time, right-click the app and choose **Open**. The current build is signed locally, so macOS shows a Gatekeeper warning.
+4. Optional: verify the download with `shasum -a 256 -c SHA256SUMS.txt`.
+
+**Requirements:** a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later.
+
+The app follows your system language (English or Brazilian Portuguese). You can change it in **Settings › App language**.
+
+## FAQ
+
+**Is it safe to debloat macOS?**
+DebloatCore shows a preview of every change, blocks protected system services, never turns off SIP and keeps a history you can restore from. Start with the Safe or Balanced profile.
+
+**How do I turn off Apple Intelligence on my Mac?**
+Open **Apple Intelligence** in DebloatCore, select the features to disable and export the configuration profile. Then install it from System Settings › General › Device Management. Removing the profile turns the features back on.
+
+**How do I free up space on my Mac?**
+Use **Storage › Cleanup** to remove caches and leftovers that apps recreate on their own, then check **Large files**, **Duplicates** and **Optional Apple apps**.
+
+**How do I uninstall an app completely on Mac?**
+Open **Uninstaller**, pick the app and review the related files DebloatCore found. The app and its files go to a recoverable quarantine or to the Trash.
+
+**Does DebloatCore collect data?**
+No. There is no telemetry and no account. Everything runs on your Mac.
+
+## Command line
+
+The app bundle includes a `debloatcore` command-line tool:
+
+```bash
+debloatcore memory            # memory pressure and top apps
+debloatcore plan balanced     # preview a profile (changes nothing)
+debloatcore leaks             # AI agent sessions and likely leaks
+debloatcore reapply           # services macOS turned back on
+```
+
+## Build from source
+
+Requires macOS 14 or later on Apple silicon and Swift 5.10 or later (Command Line Tools are enough to build).
 
 ```bash
 swift build
-swift test
-swift run DebloatCoreApp
-swift run debloatcore memory
-swift run debloatcore plan balanced
-scripts/build_app.sh
-scripts/make_dmg.sh
+scripts/build_app.sh   # creates dist/DebloatCore.app (ad hoc signed)
+scripts/make_dmg.sh    # creates dist/DebloatCore-1.0.dmg and SHA256SUMS.txt
 ```
 
-The scripts create an ad hoc signed `DebloatCore.app`, a `DebloatCore-<version>.dmg` disk image and `SHA256SUMS.txt` in `dist/`. Developer ID and notarization are required for a signed, notarized public distribution.
+More details: [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [validation guide](docs/VALIDACAO.md), [changelog](CHANGELOG.md).
 
-Existing scripts can keep using `swift run macveyra` and `swift run MacVeyraApp`. The existing bundle identifier, local data directory and profile identifiers stay in use.
+## Keywords
 
-## Português
-
-O DebloatCore mede o uso de recursos do Mac, explica as recomendações e mostra a prévia de ajustes. O MobileConfig Studio gera perfis localmente para restringir recursos selecionados da Apple Intelligence. O efeito depende da versão do macOS, do dispositivo e do canal de implantação. O app abre em inglês. Para mudar, escolha Português (Brasil) em Settings → App language. [Validação e instalação](docs/VALIDACAO.md)
+Mac cleaner · macOS debloat · debloat Mac · disable Apple Intelligence · turn off Siri · Mac optimizer · speed up Mac · free up disk space on Mac · clear cache Mac · app uninstaller for Mac · remove launch agents · disable background processes macOS · Apple silicon optimization · macOS Sequoia · macOS Tahoe · Sonoma
