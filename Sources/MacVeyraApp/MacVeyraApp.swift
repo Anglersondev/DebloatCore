@@ -10,13 +10,13 @@ func L(_ pt: String, _ en: String) -> String { LocalizedText(ptBR: pt, en: en).l
 @MainActor
 struct MacVeyraApp: App {
     @ViewState private var launch: Result<AppModel, Error>
-    @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.english
+    @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.system
     @AppStorage(Preferences.appearance) private var appearance = AppAppearance.system
 
     init() {
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.
         NSApplication.shared.setActivationPolicy(.regular)
-        UserDefaults.standard.register(defaults: [InterfaceLanguage.preferenceKey: InterfaceLanguage.english.rawValue])
+        UserDefaults.standard.register(defaults: [InterfaceLanguage.preferenceKey: InterfaceLanguage.system.rawValue])
         _launch = State(initialValue: Result { AppModel(catalog: try Catalog.loadBundled()) })
         // Apps congelados ou rebaixados só ficam assim enquanto o DebloatCore está aberto.
         AppThrottle.shared.releaseAll()
@@ -47,6 +47,7 @@ struct MacVeyraApp: App {
             CommandGroup(after: .toolbar) {
                 Button(L("Atualizar dados", "Refresh data")) { (try? launch.get())?.refreshAll() }
                     .keyboardShortcut("r", modifiers: .command)
+                Button(L("Voltar apps congelados ao normal", "Set frozen apps back to normal")) { AppThrottle.shared.releaseAll() }
             }
         }
     }
@@ -256,7 +257,7 @@ enum AppAppearance: String, CaseIterable {
 }
 
 struct AppSettingsView: View {
-    @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.english
+    @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.system
     @AppStorage(Preferences.appearance) private var appearance = AppAppearance.system
     @AppStorage(Preferences.startPage) private var startPage = Module.dashboard.rawValue
     @AppStorage(Preferences.backupBeforeEditing) private var backupBeforeEditing = true

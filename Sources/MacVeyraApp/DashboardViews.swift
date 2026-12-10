@@ -149,7 +149,7 @@ struct DiagnosisView: View {
     }
 }
 
-/// Fluxo Analisar → Recomendar → Simular → Autorizar → Aplicar → Verificar (seção 24).
+/// Fluxo Analisar → Recomendar → Ver o que muda → Autorizar → Aplicar → Verificar (seção 24).
 struct OptimizeView: View {
     @EnvironmentObject var model: AppModel
     @ViewState private var selectedProfile = "balanced"
@@ -172,7 +172,7 @@ struct OptimizeView: View {
                             .buttonStyle(.borderedProminent)
                     } else if let p = model.profiles.first(where: { $0.id == selectedProfile }) {
                         Text(p.summary.localized).font(.callout).foregroundStyle(.secondary)
-                        Button(L("Simular perfil", "Simulate profile")) {
+                        Button(L("Ver o que muda", "Preview changes")) {
                             planning = true
                             Task {
                                 planBox = PlanBox(plan: await model.plan(for: p))

@@ -89,6 +89,27 @@ public final class AppThrottle: @unchecked Sendable {
             case .frozen: _ = kill(p.pid, SIGSTOP)
             }
         }
+        if mode == .frozen { scheduleThaw(pid: pid, start: start) }
+    }
+
+    /// Um app congelado não consegue responder ao clique no Dock, então nem sempre dá para
+    /// perceber que ele foi aberto de novo. Por segurança, ele volta sozinho depois deste tempo.
+    public static let maximumFreeze: TimeInterval = 30 * 60
+
+    private func scheduleThaw(pid: Int32, start: Date?) {
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + Self.maximumFreeze) { [weak self] in
+            guard let self else { return }
+            self.lock.lock()
+            let stillFrozen = self.records.contains { $0.pid == pid && $0.mode == .frozen && $0.start == start }
+            self.lock.unlock()
+            if stillFrozen { self.release(pid: pid) }
+        }
+    }
+
+    /// `true` quando há algum app congelado agora.
+    public var hasFrozenApps: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return records.contains { $0.mode == .frozen }
     }
 
     public func release(pid: Int32) {

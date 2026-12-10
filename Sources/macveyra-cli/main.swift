@@ -3,7 +3,7 @@ import MacVeyraCore
 import MacVeyraSystem
 
 // Interface de linha de comando do DebloatCore.
-// Leituras e simulações são livres; aplicar exige --apply explícito.
+// Leituras e prévias são livres; aplicar exige --apply explícito.
 
 let args = Array(CommandLine.arguments.dropFirst())
 let commandName = URL(fileURLWithPath: CommandLine.arguments[0]).lastPathComponent
@@ -24,7 +24,7 @@ func usage() {
       \(commandName) recommend                  recomendações a partir de medições
       \(commandName) catalog [categoria]        serviços do catálogo e estado atual
       \(commandName) profiles                   perfis disponíveis
-      \(commandName) plan <perfil>              simula um perfil (nada é alterado)
+      \(commandName) plan <perfil>              mostra o que um perfil muda (nada é alterado)
       \(commandName) apply <perfil> --apply     aplica a parte do usuário de um perfil
       \(commandName) history                    transações registradas
       \(commandName) restore <id-transação>     desfaz uma transação
@@ -143,7 +143,7 @@ case "plan", "apply":
         print("  Perfil de configuração: \(mc.disabledAIFeatures.count) recursos de IA e \(mc.tweaks.count) ajustes (exporte com `\(commandName) mobileconfig \(p.id) arquivo.mobileconfig`)")
     }
     if cmd == "apply" {
-        guard args.contains("--apply") else { print("Simulação apenas. Repita com --apply para executar."); exit(0) }
+        guard args.contains("--apply") else { print("Nada foi alterado. Repita com --apply para executar."); exit(0) }
         if p.id.hasPrefix("extreme") { print("Atenção: perfil Extremo. Revise a lista acima.") }
         do {
             let exec = OperationExecutor(backend: backend, journal: try TransactionJournal.defaultJournal(), validator: planner.validator)
@@ -234,7 +234,7 @@ case "reapply":
         for s in plan.executable { print("  reaplicar: \(s.operation.displayCommand)") }
         for s in plan.blocked { print("  × \(s.operation.subjectKey): \(s.explanation ?? "")") }
         guard !plan.executable.isEmpty else { exit(0) }
-        guard args.contains("--apply") else { print("Simulação apenas. Repita com --apply para reaplicar."); exit(0) }
+        guard args.contains("--apply") else { print("Nada foi alterado. Repita com --apply para reaplicar."); exit(0) }
         let r = try OperationExecutor(backend: backend, journal: journal, validator: planner.validator)
             .apply(plan, policy: .continueOnFailure)
         print("Transação \(r.transaction.id.uuidString): \(r.verified) reaplicadas, \(r.failed.count) falhas")

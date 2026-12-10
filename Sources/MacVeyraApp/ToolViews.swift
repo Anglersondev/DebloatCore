@@ -52,7 +52,7 @@ struct ProfilesView: View {
                             }
                         }
                         HStack {
-                            Button(L("Simular", "Simulate")) {
+                            Button(L("Ver o que muda", "Preview changes")) {
                                 planning = true
                                 Task {
                                     planBox = PlanBox(plan: await model.plan(for: p))

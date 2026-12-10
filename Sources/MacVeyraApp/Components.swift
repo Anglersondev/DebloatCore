@@ -85,7 +85,7 @@ struct MemoryPressureLevelText {
     }
 }
 
-/// Prévia de um plano antes da autorização (Simular → Autorizar).
+/// Prévia de um plano antes da autorização (Ver o que muda → Autorizar).
 struct PlanPreview: View {
     let plan: OperationPlan
     var applyTitle: String? = nil

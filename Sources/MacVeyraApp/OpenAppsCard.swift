@@ -38,9 +38,12 @@ struct OpenAppsCard: View {
     var body: some View {
         let _ = tick
         Card(title: L("Apps abertos", "Open apps"), symbol: "square.stack") {
-            Text(L("Núcleos de eficiência deixam o app mais lento e economizam energia. Congelar pausa o app por completo até você abri-lo de novo. Os dois são desfeitos ao fechar o DebloatCore.",
-                   "Efficiency cores make the app slower and save energy. Freezing pauses the app completely until you open it again. Both are undone when DebloatCore quits."))
+            Text(L("Núcleos de eficiência deixam o app mais lento e economizam energia. Congelar pausa o app por completo por até 30 minutos, ou até você voltar ao normal. Os dois são desfeitos ao fechar o DebloatCore.",
+                   "Efficiency cores make the app slower and save energy. Freezing pauses the app completely for up to 30 minutes, or until you set it back to normal. Both are undone when DebloatCore quits."))
                 .font(.callout).foregroundStyle(.secondary)
+            if AppThrottle.shared.hasFrozenApps {
+                Button(L("Voltar todos ao normal", "Set all back to normal")) { act { AppThrottle.shared.releaseAll() } }
+            }
             ForEach(rows) { row in
                 let mode = AppThrottle.shared.mode(of: row.id)
                 HStack {

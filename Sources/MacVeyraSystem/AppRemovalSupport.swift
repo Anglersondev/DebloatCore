@@ -50,15 +50,61 @@ public enum AppRemovalSupport {
         return lstat(path, &info) == 0 && info.st_uid != geteuid()
     }
 
-    /// Pede autorização ao macOS (janela do sistema; o DebloatCore nunca vê a senha) e passa
-    /// o pacote do app para a conta do usuário, para que ele possa ir para a quarentena.
-    public static func takeOwnership(of path: String) async throws {
-        let policy = PathPolicy(home: NSHomeDirectory())
-        let checked = try policy.validateForRemoval(path)
-        guard (checked as NSString).pathExtension == "app" else { throw CocoaError(.fileWriteNoPermission) }
-        let auth = try await NSWorkspace.shared.requestAuthorization(to: .setAttributes)
-        let fm = FileManager(authorization: auth)
-        try fm.setAttributes([.ownerAccountID: NSNumber(value: getuid())], ofItemAtPath: checked)
+    public enum FinderTrashError: Error, CustomStringConvertible {
+        case notAnApp
+        case cancelled
+        case automationDenied
+        case failed(String)
+
+        public var description: String {
+            switch self {
+            case .notAnApp:
+                return LocalizedText(ptBR: "Só apps na pasta Aplicativos podem ir para a Lixeira por aqui.",
+                                     en: "Only apps in the Applications folder can be moved to the Trash here.").localized
+            case .cancelled:
+                return LocalizedText(ptBR: "Você cancelou a autorização. O app ficou no lugar.",
+                                     en: "You cancelled the authorization. The app was left in place.").localized
+            case .automationDenied:
+                return LocalizedText(ptBR: "O macOS não deixou o DebloatCore pedir ao Finder. Libere em Ajustes do Sistema › Privacidade e Segurança › Automação.",
+                                     en: "macOS didn't let DebloatCore ask Finder. Allow it in System Settings › Privacy & Security › Automation.").localized
+            case .failed(let detail):
+                return LocalizedText(ptBR: "O Finder não moveu o app (\(detail)). Você pode arrastá-lo para a Lixeira.",
+                                     en: "Finder didn't move the app (\(detail)). You can drag it to the Trash.").localized
+            }
+        }
+    }
+
+    /// Apps que pertencem ao sistema (App Store ou instalados por pacote) vão para a Lixeira pelo Finder.
+    /// O próprio Finder pede a senha ao macOS (o DebloatCore nunca vê a senha) e o item pode voltar
+    /// com "Pôr de volta". O evento é montado sem texto de script, então o caminho não é interpretado.
+    public static func moveApplicationToTrashWithFinder(_ path: String) throws {
+        let checked = try PathPolicy(home: NSHomeDirectory()).validateForRemoval(path)
+        let parent = (checked as NSString).deletingLastPathComponent
+        guard (checked as NSString).pathExtension.lowercased() == "app",
+              parent == "/Applications" || parent == NSHomeDirectory() + "/Applications" else {
+            throw FinderTrashError.notAnApp
+        }
+        let finder = NSAppleEventDescriptor(bundleIdentifier: "com.apple.finder")
+        let event = NSAppleEventDescriptor(eventClass: fourCharCode("core"), eventID: fourCharCode("delo"),
+                                           targetDescriptor: finder, returnID: -1 /* kAutoGenerateReturnID */,
+                                           transactionID: 0 /* kAnyTransactionID */)
+        event.setParam(NSAppleEventDescriptor(fileURL: URL(fileURLWithPath: checked)), forKeyword: fourCharCode("----"))
+        do {
+            // Tempo longo: o Finder espera a pessoa digitar a senha.
+            _ = try event.sendEvent(options: [.waitForReply, .canInteract], timeout: 300)
+        } catch {
+            let code = (error as NSError).code
+            switch code {
+            case -128: throw FinderTrashError.cancelled
+            case -1743, -1744: throw FinderTrashError.automationDenied
+            default: throw FinderTrashError.failed("\(code)")
+            }
+        }
+        guard !FileManager.default.fileExists(atPath: checked) else { throw FinderTrashError.cancelled }
+    }
+
+    private static func fourCharCode(_ text: String) -> FourCharCode {
+        text.utf8.reduce(0) { ($0 << 8) | FourCharCode($1) }
     }
 
     /// Pede ao app para sair e espera até `timeout`. Não força o encerramento.

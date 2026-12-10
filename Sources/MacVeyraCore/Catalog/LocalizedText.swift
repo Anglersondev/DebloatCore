@@ -6,6 +6,11 @@ public enum InterfaceLanguage: String, CaseIterable, Sendable {
 
     public static let preferenceKey = "interfaceLanguage"
 
+    /// Idioma do sistema: português quando o macOS está em português, inglês nos demais casos.
+    public static var system: InterfaceLanguage {
+        Locale.preferredLanguages.first?.lowercased().hasPrefix("pt") == true ? .brazilianPortuguese : .english
+    }
+
     public var title: String {
         switch self {
         case .english: return "English"
