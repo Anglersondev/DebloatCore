@@ -4,7 +4,7 @@ import MacVeyraSystem
 import SwiftUI
 
 struct LabView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var kernel: String?
     @ViewState private var pageSize: UInt64?
 
@@ -182,7 +182,7 @@ private struct AppDetails: Sendable {
 }
 
 struct UninstallerView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var apps: [InstalledApp] = []
     @ViewState private var selectedID: URL?
     @ViewState private var search = ""
@@ -193,6 +193,7 @@ struct UninstallerView: View {
     @ViewState private var confirming = false
     @ViewState private var working: String?
     @ViewState private var message: String?
+    @ViewState private var showAppManagementHint = false
 
     private var filtered: [InstalledApp] {
         apps.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search)
@@ -223,6 +224,18 @@ struct UninstallerView: View {
                     if let message {
                         Label(message, systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.green)
+                    }
+                    if showAppManagementHint {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(L("O macOS não deixou o DebloatCore mover o app. Ligue o DebloatCore em Gerenciamento de apps e tente de novo.",
+                                    "macOS didn't let DebloatCore move the app. Turn DebloatCore on under App Management and try again."),
+                                  systemImage: "lock.shield").foregroundStyle(.orange)
+                            Button(L("Abrir Gerenciamento de apps", "Open App Management")) {
+                                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AppBundles") {
+                                    NSWorkspace.shared.open(url)
+                                }
+                            }
+                        }
                     }
                     if let app = selected { detail(app) }
                 }
@@ -263,7 +276,12 @@ struct UninstallerView: View {
                 if let d = details { Text(formatBytes(d.appBytes)).foregroundStyle(.secondary) }
             }
         }
-        if !app.isRemovable {
+        if !app.isRemovable, OptionalAppleContent.bundleIDs.contains(app.bundleID) {
+            Text(L("Este app vem com o Mac, mas é opcional. Remova em Armazenamento › Apps opcionais da Apple.",
+                   "This app comes with the Mac but is optional. Remove it under Storage › Optional Apple apps."))
+                .foregroundStyle(.secondary)
+            Button(L("Abrir Armazenamento", "Open Storage")) { model.selection = .storage }
+        } else if !app.isRemovable {
             Text(L("Este app faz parte do macOS e não pode ser removido.", "This app is part of macOS and can't be removed."))
                 .foregroundStyle(.secondary)
         } else if let d = details {
@@ -312,8 +330,13 @@ struct UninstallerView: View {
                     Task { await uninstall(app, leftovers: chosen.map(\.path)) }
                 }
             } message: {
+                if AppRemovalSupport.needsOwnership(app.url.path) {
+                    Text(L("O app\(isRunning(app) ? " será fechado e" : "") vai para a Lixeira pelo Finder, que pede a sua senha porque o app foi instalado pelo sistema. \(chosen.count) arquivo(s) do app vão para a quarentena do DebloatCore.",
+                           "The app\(isRunning(app) ? " will quit and" : "") goes to the Trash through Finder, which asks for your password because the system installed it. \(chosen.count) of its file(s) go to DebloatCore's quarantine."))
+                } else {
                 Text(L("O app\(isRunning(app) ? " será fechado e" : "") vai para a quarentena do DebloatCore junto com \(chosen.count) arquivo(s). Dá para recuperar pelo Histórico. Para liberar o espaço de vez, use Limpar em Armazenamento.",
                        "The app\(isRunning(app) ? " will quit and" : "") goes to DebloatCore's quarantine with \(chosen.count) file(s). You can restore it from History. To free the space for good, use Clean in Storage."))
+                }
             }
         } else {
             ProgressView(L("Procurando arquivos do app…", "Looking for the app's files…"))
@@ -342,6 +365,7 @@ struct UninstallerView: View {
 
     private func uninstall(_ app: InstalledApp, leftovers: [String]) async {
         message = nil
+        showAppManagementHint = false
         defer { working = nil }
         if isRunning(app) {
             working = L("Fechando \(app.name)…", "Quitting \(app.name)…")
@@ -352,12 +376,29 @@ struct UninstallerView: View {
             }
         }
         if AppRemovalSupport.needsOwnership(app.url.path) {
+            // App da App Store ou instalado por pacote: pertence ao sistema. Vai para a Lixeira pelo
+            // Finder, que pede a senha ao macOS. Os arquivos do app na sua conta seguem pela quarentena.
             working = L("Aguardando sua autorização…", "Waiting for your authorization…")
-            do { try await AppRemovalSupport.takeOwnership(of: app.url.path) } catch {
-                model.lastError = L("Sem autorização, o app não pode ser removido. Você também pode arrastá-lo para a Lixeira no Finder.",
-                                    "Without authorization the app can't be removed. You can also drag it to the Trash in Finder.")
+            let path = app.url.path
+            let failure = await Task.detached(priority: .userInitiated) { () -> String? in
+                do { try AppRemovalSupport.moveApplicationToTrashWithFinder(path); return nil } catch { return "\(error)" }
+            }.value
+            if let failure {
+                model.lastError = failure
                 return
             }
+            if !leftovers.isEmpty {
+                working = L("Removendo os arquivos do app…", "Removing the app's files…")
+                let plan = await model.plan(leftovers.map { SystemOperation.quarantine(path: $0) },
+                                            title: L("Arquivos de \(app.name)", "\(app.name) files"))
+                let _: ExecutionReport? = await withCheckedContinuation { cont in
+                    model.apply(plan, policy: .continueOnFailure) { cont.resume(returning: $0) }
+                }
+            }
+            message = L("\(app.name) foi para a Lixeira. Para desfazer, abra a Lixeira e use \"Pôr de volta\".",
+                        "\(app.name) was moved to the Trash. To undo, open the Trash and use \"Put Back\".")
+            refresh += 1
+            return
         }
         guard let identity = QuarantineStore.applicationIdentity(at: app.url) else {
             model.lastError = L("Não foi possível ler o app.", "Couldn't read the app.")
@@ -378,6 +419,10 @@ struct UninstallerView: View {
         }) {
             message = L("\(app.name) foi desinstalado.", "\(app.name) was uninstalled.")
             refresh += 1
+        } else if report != nil, FileManager.default.fileExists(atPath: app.url.path) {
+            // Desde o macOS 13, mover um app assinado por outro desenvolvedor exige a permissão
+            // "Gerenciamento de apps"; sem ela o macOS recusa e o app fica no lugar.
+            showAppManagementHint = true
         }
     }
 }

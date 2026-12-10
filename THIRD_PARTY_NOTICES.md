@@ -8,8 +8,8 @@ reimplementados do zero (ver `docs/UPSTREAM_COVERAGE.md`).
 |---|---|---|
 | [Leftovers](https://github.com/arpwal/leftovers) — © 2026 Arpit Agarwal | MIT | `Sources/MacVeyraCore/Diagnostics/LeakDetector.swift` (sessões de agentes, servidores MCP repetidos, heurísticas e limites de vazamento, lista de processos protegidos) |
 | [mac-os-debloat](https://github.com/OleksandrKrupko/mac-os-debloat) — © 2026 Oleksandr Krupko | MIT | ideia de reaplicar desativações ao iniciar (`ProfileGuard`, `LoginAgent`) e parte do catálogo de serviços |
-| [RemoveMacAI](https://github.com/omlahore/RemoveMacAI) — © 2026 omlahore | MIT | catálogo de recursos de IA |
-| [pared](https://github.com/4evy/pared) — © 2026 4evy | MIT | conjuntos de modelos e configuração de downloads (via RemoveMacAI) |
+| [RemoveMacAI](https://github.com/omlahore/RemoveMacAI) — © 2026 omlahore | MIT | catálogo de recursos de IA; `Sources/MacVeyraExperimental/UAF.m` (remoção de modelos, adaptado) |
+| [pared](https://github.com/4evy/pared) — © 2026 4evy | MIT | mapeamento original do Unified Asset Framework, conjuntos de modelos e bloqueio de downloads (via RemoveMacAI) |
 | [PureMac](https://github.com/momenbasel/PureMac) — © 2026 PureMac Contributors | MIT | categorias de limpeza |
 | [machete](https://github.com/rayone/machete) — © 2026 Machete Contributors | MIT | ideias de ajustes |
 

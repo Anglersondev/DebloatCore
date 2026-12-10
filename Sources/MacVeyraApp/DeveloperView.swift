@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Agentes de IA abertos, servidores MCP repetidos e prováveis vazamentos (ideias do Leftovers, MIT).
 struct DeveloperView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var tab = 0
 
     var body: some View {
@@ -33,7 +33,7 @@ struct DeveloperView: View {
 }
 
 struct AgentSessionsCard: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         let sessions = LeakDetector.sessions(model.processFacts)
@@ -78,7 +78,7 @@ struct AgentSessionsCard: View {
 }
 
 struct LeaksCard: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var confirm: LeakFinding?
     @ViewState private var message: String?
 

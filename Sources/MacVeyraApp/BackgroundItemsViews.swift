@@ -5,7 +5,7 @@ import SwiftUI
 /// Apps de terceiros que iniciam sozinhos, com destaque para atualizadores. Desligar passa
 /// pelo plano e pelo Histórico, como qualquer outra mudança.
 struct BackgroundItemsTab: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var items: [BackgroundItem]?
     @ViewState private var disabled: [String: Bool] = [:]
     @ViewState private var revision = 0
@@ -92,7 +92,7 @@ struct BackgroundItemsTab: View {
 }
 
 struct ExtensionsTab: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var items: [AppExtension]?
     @ViewState private var revision = 0
     @ViewState private var message: String?

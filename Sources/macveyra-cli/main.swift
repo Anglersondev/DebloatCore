@@ -3,7 +3,7 @@ import MacVeyraCore
 import MacVeyraSystem
 
 // Interface de linha de comando do DebloatCore.
-// Leituras e simulações são livres; aplicar exige --apply explícito.
+// Leituras e prévias são livres; aplicar exige --apply explícito.
 
 let args = Array(CommandLine.arguments.dropFirst())
 let commandName = URL(fileURLWithPath: CommandLine.arguments[0]).lastPathComponent
@@ -24,12 +24,13 @@ func usage() {
       \(commandName) recommend                  recomendações a partir de medições
       \(commandName) catalog [categoria]        serviços do catálogo e estado atual
       \(commandName) profiles                   perfis disponíveis
-      \(commandName) plan <perfil>              simula um perfil (nada é alterado)
+      \(commandName) plan <perfil>              mostra o que um perfil muda (nada é alterado)
       \(commandName) apply <perfil> --apply     aplica a parte do usuário de um perfil
       \(commandName) history                    transações registradas
       \(commandName) restore <id-transação>     desfaz uma transação
       \(commandName) recover <id> --recover     recupera uma transação interrompida
       \(commandName) mobileconfig <perfil> <arquivo.mobileconfig>
+      \(commandName) ai-models [--remove <id>...] modelos da Apple Intelligence baixados (EXPERIMENTAL)
       \(commandName) leaks                      agentes de IA abertos, MCP repetidos e prováveis vazamentos
       \(commandName) reapply [--apply]          reativa as desativações do usuário que o macOS desfez
       \(commandName) keep-profile [on|off]      liga/desliga a reaplicação automática ao iniciar sessão
@@ -142,7 +143,7 @@ case "plan", "apply":
         print("  Perfil de configuração: \(mc.disabledAIFeatures.count) recursos de IA e \(mc.tweaks.count) ajustes (exporte com `\(commandName) mobileconfig \(p.id) arquivo.mobileconfig`)")
     }
     if cmd == "apply" {
-        guard args.contains("--apply") else { print("Simulação apenas. Repita com --apply para executar."); exit(0) }
+        guard args.contains("--apply") else { print("Nada foi alterado. Repita com --apply para executar."); exit(0) }
         if p.id.hasPrefix("extreme") { print("Atenção: perfil Extremo. Revise a lista acima.") }
         do {
             let exec = OperationExecutor(backend: backend, journal: try TransactionJournal.defaultJournal(), validator: planner.validator)
@@ -192,6 +193,17 @@ case "mobileconfig":
         out.warnings.forEach { print("  ! \($0)") }
         print(MobileConfigBuilder.installInstructions.localized)
     } catch { fail("\(error)") }
+case "ai-models":
+    print("EXPERIMENTAL: usa uma interface privada da Apple. Serviço disponível: \(AIModelStore.isAvailable ? "sim" : "não")")
+    for s in AIModelStore.status(catalog) {
+        print("  \(s.modelSet.id): \(s.modelSet.title.localized) — \(s.bytes.map { gb(UInt64($0)) } ?? "tamanho não informado")")
+    }
+    if let i = args.firstIndex(of: "--remove") {
+        let ids = Array(args[(i + 1)...])
+        let known = Set(catalog.aiModelSets.map(\.id))
+        guard !ids.isEmpty, ids.allSatisfy(known.contains) else { fail("informe ids do catálogo: \(known.sorted().joined(separator: ", "))") }
+        do { try AIModelStore.remove(catalog.aiModelSets.filter { ids.contains($0.id) }); print("Pedido enviado. O macOS apaga os arquivos no próprio ritmo.") } catch { fail("\(error)") }
+    }
 case "leaks":
     var tracker = CPUUsageTracker()
     _ = tracker.update(with: ProcessProbe.snapshot())
@@ -222,7 +234,7 @@ case "reapply":
         for s in plan.executable { print("  reaplicar: \(s.operation.displayCommand)") }
         for s in plan.blocked { print("  × \(s.operation.subjectKey): \(s.explanation ?? "")") }
         guard !plan.executable.isEmpty else { exit(0) }
-        guard args.contains("--apply") else { print("Simulação apenas. Repita com --apply para reaplicar."); exit(0) }
+        guard args.contains("--apply") else { print("Nada foi alterado. Repita com --apply para reaplicar."); exit(0) }
         let r = try OperationExecutor(backend: backend, journal: journal, validator: planner.validator)
             .apply(plan, policy: .continueOnFailure)
         print("Transação \(r.transaction.id.uuidString): \(r.verified) reaplicadas, \(r.failed.count) falhas")

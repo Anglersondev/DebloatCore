@@ -23,10 +23,16 @@ let package = Package(
             name: "MacVeyraCore",
             resources: [.process("Resources")]
         ),
+        // Interfaces PRIVADAS da Apple (Unified Asset Framework), isoladas aqui, resolvidas em
+        // tempo de execução e usadas só por escolha explícita do usuário.
+        .target(
+            name: "MacVeyraExperimental",
+            linkerSettings: [.linkedFramework("Foundation")]
+        ),
         // Sondas reais do sistema (Mach, libproc, IOKit, launchd) e backend de execução.
         .target(
             name: "MacVeyraSystem",
-            dependencies: ["MacVeyraCore"],
+            dependencies: ["MacVeyraCore", "MacVeyraExperimental"],
             linkerSettings: [.linkedFramework("IOKit"), .linkedFramework("CoreGraphics"),
                              .linkedFramework("SystemConfiguration"), .linkedFramework("Security")]
         ),

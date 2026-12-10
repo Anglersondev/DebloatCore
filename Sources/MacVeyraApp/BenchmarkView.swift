@@ -3,7 +3,7 @@ import MacVeyraCore
 import SwiftUI
 
 struct BenchmarkView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @ViewState private var run: ObservationRun?
     @ViewState private var previous: ObservationRun?

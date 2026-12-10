@@ -27,6 +27,15 @@ public enum Sysctl {
         return size == MemoryLayout<Int32>.size ? value : nil
     }
 
+    /// Quando o Mac foi ligado ou reiniciado pela última vez (`kern.boottime`).
+    public static func bootDate() -> Date? {
+        var value = timeval()
+        var size = MemoryLayout<timeval>.size
+        guard sysctlbyname("kern.boottime", &value, &size, nil, 0) == 0, size == MemoryLayout<timeval>.size,
+              value.tv_sec > 0 else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(value.tv_sec) + TimeInterval(value.tv_usec) / 1_000_000)
+    }
+
     static func swapUsage() -> xsw_usage? {
         var usage = xsw_usage()
         var size = MemoryLayout<xsw_usage>.size

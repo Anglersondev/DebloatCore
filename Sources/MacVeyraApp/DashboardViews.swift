@@ -3,7 +3,7 @@ import MacVeyraSystem
 import SwiftUI
 
 struct DashboardView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
 
     var body: some View {
         ScrollView {
@@ -84,7 +84,7 @@ struct DashboardView: View {
 }
 
 struct RecommendationsList: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
 
     var body: some View {
         Card(title: L("Recomendações", "Recommendations"), symbol: "lightbulb") {
@@ -124,7 +124,7 @@ struct RecommendationsList: View {
 }
 
 struct DiagnosisView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
@@ -149,9 +149,9 @@ struct DiagnosisView: View {
     }
 }
 
-/// Fluxo Analisar → Recomendar → Simular → Autorizar → Aplicar → Verificar (seção 24).
+/// Fluxo Analisar → Recomendar → Ver o que muda → Autorizar → Aplicar → Verificar (seção 24).
 struct OptimizeView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var selectedProfile = "balanced"
     @ViewState private var planBox: PlanBox?
     @ViewState private var planning = false
@@ -172,7 +172,7 @@ struct OptimizeView: View {
                             .buttonStyle(.borderedProminent)
                     } else if let p = model.profiles.first(where: { $0.id == selectedProfile }) {
                         Text(p.summary.localized).font(.callout).foregroundStyle(.secondary)
-                        Button(L("Simular perfil", "Simulate profile")) {
+                        Button(L("Ver o que muda", "Preview changes")) {
                             planning = true
                             Task {
                                 planBox = PlanBox(plan: await model.plan(for: p))
@@ -183,6 +183,7 @@ struct OptimizeView: View {
                         .disabled(model.isBusy || planning)
                     }
                 }
+                RebootCheckCard()
                 KeepProfileCard()
             }
             .padding(20)

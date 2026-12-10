@@ -8,7 +8,7 @@ struct DebloatView: View {
         case available, blocked, all
     }
 
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var category = "all"
     @ViewState private var filter = Filter.available
     @ViewState private var search = ""
@@ -21,7 +21,8 @@ struct DebloatView: View {
     private var matching: [ServiceEntry] {
         model.catalog.services.filter { service in
             (category == "all" || service.category == category)
-                && (search.isEmpty || service.label.localizedCaseInsensitiveContains(search))
+                && (search.isEmpty || service.label.localizedCaseInsensitiveContains(search)
+                    || service.summary?.localized.localizedCaseInsensitiveContains(search) == true)
         }
     }
 
@@ -68,6 +69,7 @@ struct DebloatView: View {
         let selectedServices = model.catalog.services.filter { selected.contains($0.id) && isAvailable($0) }
 
         VStack(alignment: .leading, spacing: 12) {
+            RebootCheckCard(compact: true)
             HStack {
                 Label(sipStatus, systemImage: model.sipEnabled == false ? "lock.open" : "lock.shield")
                     .foregroundStyle(model.sipEnabled == false ? Color.orange : Color.secondary)
@@ -123,7 +125,14 @@ struct DebloatView: View {
                                 .foregroundStyle(.secondary)
                                 .accessibilityLabel(L("Exige SIP desativado", "Requires SIP off"))
                         }
-                        Text(service.shortName)
+                        if let summary = service.summary {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(summary.localized)
+                                Text(service.shortName).font(.caption).foregroundStyle(.secondary)
+                            }
+                        } else {
+                            Text(service.shortName)
+                        }
                     }
                     .help(service.label)
                 }
@@ -214,7 +223,7 @@ extension SIPGuide.Direction: Identifiable {
 
 /// Apple Intelligence profile controls + MobileConfig Studio (seção 10).
 struct AIView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var disabled = Set<String>()
     @ViewState private var tweaks = Set<String>()
     @ViewState private var name = AppIdentity.name
@@ -238,6 +247,7 @@ struct AIView: View {
                 Text(L("Selecione os recursos que deseja restringir. O DebloatCore gera um perfil (.mobileconfig) localmente. Ao remover o perfil, o macOS deixa de gerenciar as restrições que vieram dele.",
                        "Select the features you want to restrict. DebloatCore builds the .mobileconfig profile locally. Removing the profile lifts the restrictions it delivered."))
                     .foregroundStyle(.secondary)
+                AIModelsCard()
                 Card(title: "Apple Intelligence", symbol: "sparkles") {
                     HStack {
                         Button(L("Selecionar tudo", "Select all")) {

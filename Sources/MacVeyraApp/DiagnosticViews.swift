@@ -4,7 +4,7 @@ import MacVeyraSystem
 import SwiftUI
 
 struct SpotlightView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var volumes: [SpotlightIndex]?
     @ViewState private var finished = false
     @ViewState private var refresh = 0
@@ -67,7 +67,7 @@ struct SpotlightView: View {
 }
 
 struct GraphicsView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var displays: [DisplaySample]?
     @ViewState private var finished = false
     @ViewState private var refresh = 0
@@ -181,7 +181,7 @@ struct NetworkView: View {
 }
 
 struct SystemHealthView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var summary: IncidentSummary?
     @ViewState private var refresh = 0
     @ViewState private var loading = true

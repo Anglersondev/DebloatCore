@@ -31,8 +31,8 @@ public enum CacheCleaner {
         public var detail: LocalizedText {
             switch self {
             case .appCaches:
-                return LocalizedText(ptBR: "Arquivos temporários que os apps recriam quando precisam. Os apps abertos agora são pulados.",
-                                     en: "Temporary files apps recreate when needed. Apps open right now are skipped.")
+                return LocalizedText(ptBR: "Arquivos temporários que os apps recriam quando precisam. Os apps abertos agora e os serviços da Apple ficam de fora.",
+                                     en: "Temporary files apps recreate when needed. Apps open right now and Apple services are skipped.")
             case .oldLogs:
                 return LocalizedText(ptBR: "Registros de apps que não foram alterados na última semana.",
                                      en: "App logs not modified in the last week.")
@@ -139,10 +139,13 @@ public enum CacheCleaner {
                 let path = root + "/" + name
                 switch category {
                 case .appCaches:
-                    if keptCacheFolders.contains(name) || runningBundleIDs.contains(name) { continue }
+                    // Serviços da Apple rodam em segundo plano sem aparecer como app aberto.
+                    if keptCacheFolders.contains(name) || runningBundleIDs.contains(name) || name.hasPrefix("com.apple.") { continue }
                 case .oldLogs:
-                    guard let attrs = try? fm.attributesOfItem(atPath: path), let date = attrs[.modificationDate] as? Date,
-                          date < weekAgo else { continue }
+                    // A data da pasta não diz a idade dos registros dentro dela. Pasta inteira só
+                    // quando todos os arquivos são antigos; senão, só os arquivos antigos.
+                    items.append(contentsOf: oldLogItems(path, olderThan: weekAgo))
+                    continue
                 case .removedApps:
                     guard UUID(uuidString: name) != nil else { continue }
                 case .macOSInstallers:
@@ -160,6 +163,35 @@ public enum CacheCleaner {
             }
         }
         return groups
+    }
+
+    /// Itens antigos de um registro: o próprio caminho se tudo nele tem mais de 7 dias,
+    /// ou só os arquivos antigos de dentro quando a pasta mistura registros novos e antigos.
+    static func oldLogItems(_ path: String, olderThan limit: Date) -> [Item] {
+        var info = stat()
+        guard lstat(path, &info) == 0 else { return [] }
+        let modified = Date(timeIntervalSince1970: TimeInterval(info.st_mtimespec.tv_sec))
+        guard info.st_mode & S_IFMT == S_IFDIR else {
+            let size = Int64(info.st_blocks) * 512
+            return modified < limit && size > 0 ? [Item(path: path, bytes: size)] : []
+        }
+        let keys: [URLResourceKey] = [.contentModificationDateKey, .totalFileAllocatedSizeKey, .isRegularFileKey]
+        guard let e = FileManager.default.enumerator(at: URL(fileURLWithPath: path), includingPropertiesForKeys: keys,
+                                                     options: [], errorHandler: { _, _ in true }) else { return [] }
+        var old: [Item] = []
+        var hasRecent = false
+        for case let url as URL in e {
+            guard let v = try? url.resourceValues(forKeys: Set(keys)), v.isRegularFile == true else { continue }
+            if let date = v.contentModificationDate, date < limit {
+                let size = Int64(v.totalFileAllocatedSize ?? 0)
+                if size > 0 { old.append(Item(path: url.path, bytes: size)) }
+            } else {
+                hasRecent = true
+            }
+        }
+        if hasRecent { return old }
+        let total = old.reduce(0) { $0 + $1.bytes }
+        return total > 0 ? [Item(path: path, bytes: total)] : []
     }
 
     /// Só apps "Instalar macOS" da Apple, conferidos pelo identificador do pacote.

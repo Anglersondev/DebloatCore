@@ -3,7 +3,7 @@ import MacVeyraSystem
 import SwiftUI
 
 struct WorkloadView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var search = ""
 
     let kind: Kind
