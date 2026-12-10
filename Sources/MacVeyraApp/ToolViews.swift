@@ -269,7 +269,7 @@ struct ProfileEditor: View {
                             && (search.isEmpty || $0.label.localizedCaseInsensitiveContains(search))
                     }) { s in
                         Toggle(isOn: binding(for: s.label, in: \.disabledServices)) {
-                            HStack { Text(s.shortName); RiskBadge(risk: s.risk) }
+                            HStack { Text(s.summary?.localized ?? s.shortName).help(s.label); RiskBadge(risk: s.risk) }
                         }
                     }
                 }

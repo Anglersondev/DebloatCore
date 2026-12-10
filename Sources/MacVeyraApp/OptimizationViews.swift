@@ -21,7 +21,8 @@ struct DebloatView: View {
     private var matching: [ServiceEntry] {
         model.catalog.services.filter { service in
             (category == "all" || service.category == category)
-                && (search.isEmpty || service.label.localizedCaseInsensitiveContains(search))
+                && (search.isEmpty || service.label.localizedCaseInsensitiveContains(search)
+                    || service.summary?.localized.localizedCaseInsensitiveContains(search) == true)
         }
     }
 
@@ -68,6 +69,7 @@ struct DebloatView: View {
         let selectedServices = model.catalog.services.filter { selected.contains($0.id) && isAvailable($0) }
 
         VStack(alignment: .leading, spacing: 12) {
+            RebootCheckCard(compact: true)
             HStack {
                 Label(sipStatus, systemImage: model.sipEnabled == false ? "lock.open" : "lock.shield")
                     .foregroundStyle(model.sipEnabled == false ? Color.orange : Color.secondary)
@@ -123,7 +125,14 @@ struct DebloatView: View {
                                 .foregroundStyle(.secondary)
                                 .accessibilityLabel(L("Exige SIP desativado", "Requires SIP off"))
                         }
-                        Text(service.shortName)
+                        if let summary = service.summary {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(summary.localized)
+                                Text(service.shortName).font(.caption).foregroundStyle(.secondary)
+                            }
+                        } else {
+                            Text(service.shortName)
+                        }
                     }
                     .help(service.label)
                 }

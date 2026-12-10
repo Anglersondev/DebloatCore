@@ -74,3 +74,105 @@ struct KeepProfileCard: View {
         }
     }
 }
+
+/// Conferência depois de reiniciar: mostra quais serviços desligados pelo DebloatCore
+/// o macOS ligou de novo e deixa desligá-los outra vez (tudo vai para o Histórico).
+struct RebootCheckCard: View {
+    /// Versão curta para o Deep Debloat: só aparece quando algo voltou a ligar.
+    var compact = false
+    @Environment(AppModel.self) var model
+    @ViewState private var plan: OperationPlan?
+    @ViewState private var checking = false
+
+    private var returned: [PlannedStep] { plan?.executable ?? [] }
+
+    var body: some View {
+        Group {
+            if compact {
+                if !returned.isEmpty {
+                    HStack {
+                        Label(L("\(returned.count) serviço(s) que você desligou voltaram a ligar.",
+                                "\(returned.count) service(s) you turned off came back on."),
+                              systemImage: "arrow.uturn.backward.circle")
+                            .foregroundStyle(.orange)
+                        Spacer()
+                        Button(L("Desligar de novo", "Turn off again")) { reapply() }
+                            .disabled(model.isBusy || checking)
+                    }
+                }
+            } else {
+                Card(title: L("Conferência depois de reiniciar", "Check after restart"), symbol: "checklist") {
+                    Text(L("Confere se o macOS ligou de novo algum serviço que você desligou pelo DebloatCore.",
+                           "Checks whether macOS turned back on any service you turned off with DebloatCore."))
+                        .font(.callout).foregroundStyle(.secondary)
+                    if let boot = Sysctl.bootDate() {
+                        Text(L("Último reinício: ", "Last restart: ") + boot.formatted(date: .abbreviated, time: .shortened))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    content
+                    HStack {
+                        Button(L("Conferir de novo", "Check again")) { Task { await check() } }
+                            .disabled(checking || model.isBusy)
+                        if !returned.isEmpty {
+                            Button(L("Desligar de novo", "Turn off again")) { reapply() }
+                                .buttonStyle(.borderedProminent)
+                                .disabled(model.isBusy || checking)
+                        }
+                        if checking { ProgressView().controlSize(.small) }
+                    }
+                }
+            }
+        }
+        .task(id: model.transactions.count) { await check() }
+    }
+
+    @ViewBuilder private var content: some View {
+        if let plan {
+            if plan.steps.isEmpty {
+                Text(L("Você ainda não desligou serviços pelo DebloatCore.", "You haven't turned off any services with DebloatCore yet."))
+            } else {
+                Text(L("\(plan.skipped.count) continuam desligados.", "\(plan.skipped.count) are still off."))
+                if returned.isEmpty {
+                    Label(L("Nada voltou a ligar.", "Nothing came back on."), systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(.green)
+                } else {
+                    Label(L("O macOS ligou de novo \(returned.count):", "macOS turned \(returned.count) back on:"),
+                          systemImage: "arrow.uturn.backward.circle")
+                        .foregroundStyle(.orange)
+                    ForEach(returned.prefix(10)) { step in
+                        Text("• " + name(step)).font(.callout)
+                    }
+                    if returned.count > 10 {
+                        Text(L("e mais \(returned.count - 10)", "and \(returned.count - 10) more")).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if !plan.blocked.isEmpty {
+                    Text(L("\(plan.blocked.count) não podem ser conferidos agora (protegidos pelo SIP ou pelo macOS).",
+                           "\(plan.blocked.count) can't be checked right now (protected by SIP or macOS)."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } else {
+            ProgressView().controlSize(.small)
+        }
+    }
+
+    private func name(_ step: PlannedStep) -> String {
+        guard case .disableService(let label, _) = step.operation else { return step.operation.subjectKey }
+        let service = model.catalog.service(label: label)
+        return service?.summary?.localized ?? service?.shortName ?? label
+    }
+
+    private func check() async {
+        checking = true
+        plan = await model.profileGuardPlan()
+        checking = false
+    }
+
+    private func reapply() {
+        guard let plan, !plan.executable.isEmpty else { return }
+        model.apply(plan, policy: .continueOnFailure) { _ in
+            Task { await check() }
+        }
+    }
+}

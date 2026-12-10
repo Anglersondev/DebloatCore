@@ -183,6 +183,7 @@ struct OptimizeView: View {
                         .disabled(model.isBusy || planning)
                     }
                 }
+                RebootCheckCard()
                 KeepProfileCard()
             }
             .padding(20)

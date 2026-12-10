@@ -272,6 +272,22 @@ final class AppModel {
         }
     }
 
+    /// Serviços do usuário que o DebloatCore desligou e que o macOS ligou de novo (por exemplo,
+    /// depois de reiniciar ou atualizar). Executar o plano só desliga outra vez esses serviços.
+    func profileGuardPlan() async -> OperationPlan {
+        let planner = planner()
+        let backend = backend
+        let catalog = catalog
+        let transactions = transactions
+        return await withCheckedContinuation { continuation in
+            work.async {
+                backend.invalidateCaches()
+                continuation.resume(returning: ProfileGuard.plan(transactions: transactions, catalog: catalog,
+                                                                 planner: planner, backend: backend))
+            }
+        }
+    }
+
     func planUninstall(path: String, identity: ApplicationIdentity, leftovers: [String] = [], title: String) async -> OperationPlan {
         let operation = SystemOperation.quarantineApplication(path: path, identity: identity)
         let planner = planner()
