@@ -183,6 +183,7 @@ struct StorageView: View {
                 }
                 CleanupView()
                 DiskAnalyzerCard()
+                OptionalAppleContentCard()
                 TrashCard()
                 OrphansCard()
                 LargeFilesCard()

@@ -84,11 +84,22 @@ public enum AppRemovalSupport {
               parent == "/Applications" || parent == NSHomeDirectory() + "/Applications" else {
             throw FinderTrashError.notAnApp
         }
+        try finderDelete([checked])
+    }
+
+    /// Pede ao Finder para mover caminhos já conferidos para a Lixeira, num pedido só
+    /// (uma senha só), e espera a resposta.
+    static func finderDelete(_ checked: [String]) throws {
+        guard !checked.isEmpty else { return }
         let finder = NSAppleEventDescriptor(bundleIdentifier: "com.apple.finder")
         let event = NSAppleEventDescriptor(eventClass: fourCharCode("core"), eventID: fourCharCode("delo"),
                                            targetDescriptor: finder, returnID: -1 /* kAutoGenerateReturnID */,
                                            transactionID: 0 /* kAnyTransactionID */)
-        event.setParam(NSAppleEventDescriptor(fileURL: URL(fileURLWithPath: checked)), forKeyword: fourCharCode("----"))
+        let files = NSAppleEventDescriptor.list()
+        for (index, path) in checked.enumerated() {
+            files.insert(NSAppleEventDescriptor(fileURL: URL(fileURLWithPath: path)), at: index + 1)
+        }
+        event.setParam(files, forKeyword: fourCharCode("----"))
         do {
             // Tempo longo: o Finder espera a pessoa digitar a senha.
             _ = try event.sendEvent(options: [.waitForReply, .canInteract], timeout: 300)
@@ -100,7 +111,7 @@ public enum AppRemovalSupport {
             default: throw FinderTrashError.failed("\(code)")
             }
         }
-        guard !FileManager.default.fileExists(atPath: checked) else { throw FinderTrashError.cancelled }
+        guard !checked.contains(where: { FileManager.default.fileExists(atPath: $0) }) else { throw FinderTrashError.cancelled }
     }
 
     private static func fourCharCode(_ text: String) -> FourCharCode {

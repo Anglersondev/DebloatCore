@@ -190,3 +190,88 @@ struct OrphansCard: View {
         }
     }
 }
+
+/// Apps e conteúdos que vêm com o Mac e podem sair sem afetar o macOS (GarageBand e sons, iMovie, iWork).
+struct OptionalAppleContentCard: View {
+    @ViewState private var items: [OptionalAppleContent.Item]?
+    @ViewState private var selected = Set<String>()
+    @ViewState private var confirm = false
+    @ViewState private var working = false
+    @ViewState private var message: String?
+    @ViewState private var revision = 0
+
+    private var chosen: [OptionalAppleContent.Item] { (items ?? []).filter { selected.contains($0.id) } }
+    private var chosenBytes: Int64 { chosen.reduce(0) { $0 + $1.bytes } }
+
+    var body: some View {
+        Card(title: L("Apps opcionais da Apple", "Optional Apple apps"), symbol: "shippingbox") {
+            Text(L("Vêm com o Mac, mas não fazem parte do macOS. Vão para a Lixeira pelo Finder, que pede a sua senha. Para desfazer, use \"Pôr de volta\" na Lixeira.",
+                   "They come with the Mac but aren't part of macOS. They go to the Trash through Finder, which asks for your password. To undo, use \"Put Back\" in the Trash."))
+                .font(.callout).foregroundStyle(.secondary)
+            if let items {
+                if items.isEmpty {
+                    Text(L("Nenhum deles está instalado.", "None of them are installed.")).foregroundStyle(.secondary)
+                } else {
+                    ForEach(items) { item in
+                        Toggle(isOn: Binding(get: { selected.contains(item.id) },
+                                             set: { if $0 { selected.insert(item.id) } else { selected.remove(item.id) } })) {
+                            HStack(alignment: .firstTextBaseline) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title.localized)
+                                    Text(item.detail.localized).font(.caption).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Text(formatBytes(item.bytes)).monospacedDigit()
+                            }
+                        }
+                        .toggleStyle(.checkbox)
+                        .disabled(working)
+                    }
+                    HStack {
+                        Spacer()
+                        if working { ProgressView().controlSize(.small) }
+                        Button(L("Mover para a Lixeira (\(formatBytes(chosenBytes)))", "Move to Trash (\(formatBytes(chosenBytes)))"), role: .destructive) {
+                            confirm = true
+                        }
+                        .disabled(chosen.isEmpty || working)
+                    }
+                }
+            } else {
+                ProgressView(L("Calculando o espaço…", "Measuring space…"))
+            }
+            if let message { Text(message).font(.caption) }
+        }
+        .task(id: revision) {
+            let found = await Task.detached(priority: .utility) { OptionalAppleContent.scan() }.value
+            items = found
+            selected = selected.filter { id in found.contains { $0.id == id } }
+        }
+        .confirmationDialog(L("Mover para a Lixeira?", "Move to the Trash?"), isPresented: $confirm) {
+            Button(L("Mover \(chosen.count) item(ns)", "Move \(chosen.count) item(s)"), role: .destructive) { remove() }
+        } message: {
+            Text(chosen.map { $0.title.localized }.joined(separator: ", "))
+        }
+    }
+
+    private func remove() {
+        let list = chosen
+        if let busy = list.first(where: OptionalAppleContent.isInUse) {
+            message = L("Feche o \(busy.title.localized) (ou o GarageBand) antes de remover.",
+                        "Quit \(busy.title.localized) (or GarageBand) before removing.")
+            return
+        }
+        working = true
+        message = nil
+        Task {
+            let failure = await Task.detached(priority: .userInitiated) { () -> String? in
+                do { try OptionalAppleContent.moveToTrash(list); return nil } catch { return "\(error)" }
+            }.value
+            let bytes = list.reduce(0) { $0 + $1.bytes }
+            message = failure ?? L("Pronto: \(formatBytes(bytes)) foram para a Lixeira. Esvazie a Lixeira para liberar o espaço.",
+                                   "Done: \(formatBytes(bytes)) moved to the Trash. Empty the Trash to free the space.")
+            selected = []
+            working = false
+            revision += 1
+        }
+    }
+}

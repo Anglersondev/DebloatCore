@@ -12,6 +12,7 @@ struct CleanupView: View {
     @ViewState private var confirming = false
     @ViewState private var result: CacheCleaner.Result?
     @ViewState private var scanID = 0
+    @ViewState private var freeSpace: (before: Int64, after: Int64)?
 
     private var chosen: [CacheCleaner.Group] { groups.filter { !unchecked.contains($0.category) } }
     private var chosenBytes: Int64 { chosen.reduce(0) { $0 + $1.bytes } }
@@ -25,6 +26,11 @@ struct CleanupView: View {
                 Label(L("Pronto: \(formatBytes(result.removedBytes)) liberados.", "Done: \(formatBytes(result.removedBytes)) freed."),
                       systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green).font(.headline)
+                if let freeSpace {
+                    Text(L("Espaço livre no disco: \(formatBytes(freeSpace.before)) antes, \(formatBytes(freeSpace.after)) agora. O macOS pode levar alguns minutos para mostrar todo o espaço.",
+                           "Free disk space: \(formatBytes(freeSpace.before)) before, \(formatBytes(freeSpace.after)) now. macOS may take a few minutes to show all the space."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
                 if !result.skipped.isEmpty {
                     Text(L("\(result.skipped.count) item(ns) em uso ou protegidos pelo macOS ficaram no lugar.",
                            "\(result.skipped.count) item(s) in use or protected by macOS were left in place."))
@@ -81,8 +87,17 @@ struct CleanupView: View {
     private func clean() async {
         cleaning = true
         let selected = chosen
+        let before = Self.availableSpace()
         result = await Task.detached(priority: .userInitiated) { CacheCleaner.clean(selected) }.value
+        if let before, let after = Self.availableSpace() { freeSpace = (before, after) } else { freeSpace = nil }
         cleaning = false
         scanID += 1
+    }
+
+    /// Espaço livre real no disco da conta (o mesmo número que o Finder mostra).
+    private static func availableSpace() -> Int64? {
+        let values = try? URL(fileURLWithPath: NSHomeDirectory())
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+        return values?.volumeAvailableCapacityForImportantUsage
     }
 }
