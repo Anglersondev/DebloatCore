@@ -3,6 +3,14 @@
 ## 1.0.0 (build 6)
 
 - The optional login agent uses the DebloatCore name in macOS Login Items. Use **Update background item** to refresh an existing registration.
+- Apple Intelligence: the downloaded model removal card is back (EXPERIMENTAL).
+- Uninstaller: apps installed by the App Store or a package go to the Trash through Finder, which asks for your password; **Put Back** restores them. If macOS blocks a removal, a shortcut opens **App Management**.
+- Storage: new **Optional Apple apps** card (GarageBand and its sounds, iMovie, Keynote, Pages, Numbers). Cleanup shows free disk space before and after.
+- Cleanup: old logs are judged by each file's date, not the folder's; caches of Apple services are skipped.
+- Deep Debloat: plain-language description for 139 services; **Check after restart** shows which services macOS turned back on and turns them off again.
+- Open apps: a frozen app resumes on its own after 30 minutes; **Set all back to normal** button and menu item.
+- The app opens in the system language. "Simulate" buttons are now **Preview changes**.
+- Lower CPU with the window open: each screen redraws only when its own data changes.
 
 ## 1.0.0 (build 5)
 

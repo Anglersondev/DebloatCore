@@ -48,6 +48,9 @@ public enum OptionalAppleContent {
                   title: LocalizedText(ptBR: "Numbers", en: "Numbers"), detail: reinstall),
     ]
 
+    /// Identificadores dos apps opcionais da lista.
+    public static var bundleIDs: Set<String> { Set(candidates.compactMap(\.bundleID)) }
+
     /// O que existe neste Mac, com o espaço ocupado. Lento em pastas grandes: chame fora da main.
     public static func scan() -> [Item] {
         candidates.compactMap { c in

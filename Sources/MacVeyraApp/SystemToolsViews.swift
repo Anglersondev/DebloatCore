@@ -276,7 +276,12 @@ struct UninstallerView: View {
                 if let d = details { Text(formatBytes(d.appBytes)).foregroundStyle(.secondary) }
             }
         }
-        if !app.isRemovable {
+        if !app.isRemovable, OptionalAppleContent.bundleIDs.contains(app.bundleID) {
+            Text(L("Este app vem com o Mac, mas é opcional. Remova em Armazenamento › Apps opcionais da Apple.",
+                   "This app comes with the Mac but is optional. Remove it under Storage › Optional Apple apps."))
+                .foregroundStyle(.secondary)
+            Button(L("Abrir Armazenamento", "Open Storage")) { model.selection = .storage }
+        } else if !app.isRemovable {
             Text(L("Este app faz parte do macOS e não pode ser removido.", "This app is part of macOS and can't be removed."))
                 .foregroundStyle(.secondary)
         } else if let d = details {
