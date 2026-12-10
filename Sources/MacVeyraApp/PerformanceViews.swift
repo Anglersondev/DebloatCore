@@ -4,7 +4,7 @@ import MacVeyraSystem
 import SwiftUI
 
 struct MemoryView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
 
     var body: some View {
         ScrollView {
@@ -74,7 +74,7 @@ struct MemoryView: View {
 }
 
 struct CPUView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
 
     struct TopRow: Identifiable {
         var id: Int32 { process.pid }
@@ -132,7 +132,7 @@ struct CPUView: View {
 }
 
 struct StorageView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var snapshots: [String]?
     @ViewState private var queriedSnapshots = false
     @ViewState private var readingSnapshots = false
@@ -220,7 +220,7 @@ struct StorageView: View {
 }
 
 struct EnergyView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var assertions: [String]?
     @ViewState private var assertionReadFinished = false
 
@@ -277,7 +277,7 @@ struct EnergyView: View {
 }
 
 struct PrivacyView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
 
     func row(_ title: String, _ state: ProtectionState?, _ explanation: String) -> some View {
         HStack(alignment: .top) {

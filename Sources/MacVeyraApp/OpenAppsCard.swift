@@ -6,7 +6,7 @@ import SwiftUI
 /// Apps abertos: memória, tempo sem uso e ações (núcleos de eficiência, congelar, fechar).
 /// Ideias do AppWrangler (GPL) e GreenRAM, reimplementadas do zero.
 struct OpenAppsCard: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @AppStorage(Preferences.autoQuitIdleHours) private var autoQuitHours = 0.0
     @AppStorage(Preferences.autoQuitExceptions) private var exceptions = ""
     @ViewState private var message: String?

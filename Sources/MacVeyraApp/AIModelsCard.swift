@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Modelos da Apple Intelligence já baixados e a remoção deles (EXPERIMENTAL; ideia do RemoveMacAI/pared, MIT).
 struct AIModelsCard: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var status: [AIModelStore.Status] = []
     @ViewState private var selected = Set<String>()
     @ViewState private var loading = true

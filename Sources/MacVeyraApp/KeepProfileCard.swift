@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Liga/desliga o agente de login que reaplica o perfil ao iniciar a sessão.
 struct KeepProfileCard: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var status = LoginAgent.status()
     @ViewState private var pending = 0
     @ViewState private var message: String?

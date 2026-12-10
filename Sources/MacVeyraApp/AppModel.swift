@@ -1,40 +1,44 @@
 import AppKit
 import Foundation
 import MacVeyraCore
+import Observation
 import MacVeyraSystem
 import SwiftUI
 
 /// Estado central do app. Coleta é sob demanda e só com a janela visível
 /// (seção 37: sem monitoramento permanente obrigatório).
+/// `@Observable`: cada tela redesenha só quando muda o que ela lê, em vez de todas
+/// as telas a cada coleta de 5 s.
 @MainActor
-final class AppModel: ObservableObject {
-    @Published var selection: Module? = .dashboard
-    @Published var memory: MemorySnapshot?
-    @Published var memoryHistory = MemoryHistory(capacity: 240)
-    @Published var cpu: CPULoad?
-    @Published var groups: [ProcessAnalysis.AppGroup] = []
-    @Published var processCPU: [Int32: Double] = [:]
-    @Published var processes: [ProcessSample] = []
+@Observable
+final class AppModel {
+    var selection: Module? = .dashboard
+    var memory: MemorySnapshot?
+    var memoryHistory = MemoryHistory(capacity: 240)
+    var cpu: CPULoad?
+    var groups: [ProcessAnalysis.AppGroup] = []
+    var processCPU: [Int32: Double] = [:]
+    var processes: [ProcessSample] = []
     /// Processos da própria conta com o necessário para achar vazamentos e sessões de agentes.
-    @Published var processFacts: [ProcessFacts] = []
-    @Published var memoryGrowth: [Int32: Double] = [:]
-    private var growthTracker = MemoryGrowthTracker()
+    var processFacts: [ProcessFacts] = []
+    var memoryGrowth: [Int32: Double] = [:]
+    @ObservationIgnored private var growthTracker = MemoryGrowthTracker()
     let activity = AppActivityTracker()
-    @Published var power: PowerStatus?
-    @Published var security: SecurityStatus?
-    @Published var volumes: [VolumeInfo] = []
-    @Published var info: SystemInfo = SystemInfoProbe.read()
-    @Published var serviceStates: [String: ServiceState] = [:]
-    @Published private(set) var serviceAvailability: [String: ServiceAvailability] = [:]
-    @Published var transactions: [ChangeTransaction] = []
-    @Published var recommendations: [Recommendation] = []
-    @Published var profiles: [OptimizationProfile] = []
-    @Published var activeProfileID: String? = UserDefaults.standard.string(forKey: "activeProfileID")
-    @Published var showInterruptedAlert = false
-    @Published var lastError: String?
-    @Published var isBusy = false
-    @Published private(set) var sampled = false
-    @Published private(set) var observationSample: ObservationSample?
+    var power: PowerStatus?
+    var security: SecurityStatus?
+    var volumes: [VolumeInfo] = []
+    var info: SystemInfo = SystemInfoProbe.read()
+    var serviceStates: [String: ServiceState] = [:]
+    private(set) var serviceAvailability: [String: ServiceAvailability] = [:]
+    var transactions: [ChangeTransaction] = []
+    var recommendations: [Recommendation] = []
+    var profiles: [OptimizationProfile] = []
+    var activeProfileID: String? = UserDefaults.standard.string(forKey: "activeProfileID")
+    var showInterruptedAlert = false
+    var lastError: String?
+    var isBusy = false
+    private(set) var sampled = false
+    private(set) var observationSample: ObservationSample?
 
     enum ServiceState: Equatable, Sendable { case active, disabled, mixed, absent, unknown }
     enum ServiceAvailability: Equatable, Sendable {
@@ -47,15 +51,15 @@ final class AppModel: ObservableObject {
     let backend = LiveSystemBackend()
     let journal: TransactionJournal?
     private let cpuProbe = CPUProbe()
-    private var cpuTracker = CPUUsageTracker()
-    private var timer: Timer?
+    @ObservationIgnored private var cpuTracker = CPUUsageTracker()
+    @ObservationIgnored private var timer: Timer?
     private let pressureMonitor = MemoryPressureMonitor()
     private let work = DispatchQueue(label: "macveyra.probes", qos: .utility)
     private let samplingQueue = DispatchQueue(label: "macveyra.sampling", qos: .utility)
-    private var samplingInFlight = false
-    private var sampleTick = 0
-    private var refreshInFlight = false
-    private var serviceRefreshInFlight = false
+    @ObservationIgnored private var samplingInFlight = false
+    @ObservationIgnored private var sampleTick = 0
+    @ObservationIgnored private var refreshInFlight = false
+    @ObservationIgnored private var serviceRefreshInFlight = false
 
     init(catalog: Catalog) {
         self.catalog = catalog

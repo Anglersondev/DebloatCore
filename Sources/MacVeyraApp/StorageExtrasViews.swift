@@ -137,7 +137,7 @@ struct LargeFilesCard: View {
 
 /// Sobras de apps que não estão mais instalados. Vão para a quarentena (desfazível no Histórico).
 struct OrphansCard: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var orphans: [OrphanFinder.Orphan]?
     @ViewState private var selected = Set<String>()
     @ViewState private var revision = 0

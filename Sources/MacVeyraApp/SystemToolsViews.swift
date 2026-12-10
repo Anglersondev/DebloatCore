@@ -4,7 +4,7 @@ import MacVeyraSystem
 import SwiftUI
 
 struct LabView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var kernel: String?
     @ViewState private var pageSize: UInt64?
 
@@ -182,7 +182,7 @@ private struct AppDetails: Sendable {
 }
 
 struct UninstallerView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @ViewState private var apps: [InstalledApp] = []
     @ViewState private var selectedID: URL?
     @ViewState private var search = ""

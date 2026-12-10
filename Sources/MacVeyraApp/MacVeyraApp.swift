@@ -32,7 +32,7 @@ struct MacVeyraApp: App {
                 RootView()
                     .id(language)
                     .environment(\.locale, Locale(identifier: language.rawValue))
-                    .environmentObject(model)
+                    .environment(model)
                     .preferredColorScheme(appearance.colorScheme)
                     .frame(minWidth: 900, minHeight: 580)
             case .failure(let error):
@@ -142,12 +142,12 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 }
 
 struct RootView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         NavigationSplitView {
-            List(selection: $model.selection) {
+            List(selection: Binding(get: { model.selection }, set: { model.selection = $0 })) {
                 ForEach(Module.groups) { group in
                     Section(group.title) {
                         ForEach(group.modules) { m in
@@ -175,7 +175,8 @@ struct RootView: View {
             if phase == .active { model.startSampling() }
         }
         .alert(L("Uma transação exige recuperação", "A transaction needs recovery"),
-               isPresented: $model.showInterruptedAlert) {
+               isPresented: Binding(get: { model.showInterruptedAlert },
+                                    set: { model.showInterruptedAlert = $0 })) {
             Button(L("Recuperar transações", "Recover transactions")) { model.recoverInterrupted() }
             Button(L("Ver histórico", "View history")) { model.selection = .history }
             Button(L("Depois", "Later"), role: .cancel) {}

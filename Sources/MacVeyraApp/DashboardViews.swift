@@ -3,7 +3,7 @@ import MacVeyraSystem
 import SwiftUI
 
 struct DashboardView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
 
     var body: some View {
         ScrollView {
@@ -84,7 +84,7 @@ struct DashboardView: View {
 }
 
 struct RecommendationsList: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
 
     var body: some View {
         Card(title: L("Recomendações", "Recommendations"), symbol: "lightbulb") {
@@ -124,7 +124,7 @@ struct RecommendationsList: View {
 }
 
 struct DiagnosisView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
@@ -151,7 +151,7 @@ struct DiagnosisView: View {
 
 /// Fluxo Analisar → Recomendar → Ver o que muda → Autorizar → Aplicar → Verificar (seção 24).
 struct OptimizeView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var selectedProfile = "balanced"
     @ViewState private var planBox: PlanBox?
     @ViewState private var planning = false

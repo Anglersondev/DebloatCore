@@ -8,7 +8,7 @@ struct DebloatView: View {
         case available, blocked, all
     }
 
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var category = "all"
     @ViewState private var filter = Filter.available
     @ViewState private var search = ""
@@ -214,7 +214,7 @@ extension SIPGuide.Direction: Identifiable {
 
 /// Apple Intelligence profile controls + MobileConfig Studio (seção 10).
 struct AIView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var disabled = Set<String>()
     @ViewState private var tweaks = Set<String>()
     @ViewState private var name = AppIdentity.name

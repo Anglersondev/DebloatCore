@@ -4,7 +4,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ProfilesView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var selectedID: String? = "balanced"
     @ViewState private var planBox: PlanBox?
     @ViewState private var planning = false
@@ -112,14 +112,14 @@ struct ProfilesView: View {
                 selectedID = edited.id
                 message = nil
             }
-            .environmentObject(model)
+            .environment(model)
         }
         .sheet(isPresented: $showBackups) {
             ProfileBackupsView { profileID in
                 selectedID = profileID
                 message = L("Perfil restaurado a partir do backup.", "Profile restored from backup.")
             }
-            .environmentObject(model)
+            .environment(model)
         }
     }
 
@@ -149,7 +149,7 @@ struct ProfilesView: View {
 }
 
 struct ProfileBackupsView: View {
-    @EnvironmentObject private var model: AppModel
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @ViewState private var backups: [ProfileBackup] = []
     @ViewState private var selectedID: UUID?
@@ -244,7 +244,7 @@ struct ProfileBackupsView: View {
 }
 
 struct ProfileEditor: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState var profile: OptimizationProfile
     let offersBackup: Bool
     let onSave: (OptimizationProfile, Bool) throws -> Void
@@ -320,7 +320,7 @@ struct ProfileEditor: View {
 }
 
 struct HistoryView: View {
-    @EnvironmentObject var model: AppModel
+    @Environment(AppModel.self) var model
     @ViewState private var selectedID: UUID?
     @ViewState private var confirmRestore = false
 
