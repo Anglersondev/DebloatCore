@@ -25,7 +25,7 @@ mkdir -p dist
 STAGE=$(mktemp -d dist/.build.XXXXXX)
 trap 'rm -rf "$STAGE"' EXIT
 STAGED_APP="$STAGE/DebloatCore.app"
-mkdir -p "$STAGED_APP/Contents/"{MacOS,Helpers,Resources}
+mkdir -p "$STAGED_APP/Contents/"{MacOS,Helpers,Resources,Library/LaunchAgents}
 cp "$BIN/DebloatCoreApp" "$STAGED_APP/Contents/MacOS/DebloatCoreApp"
 cp "$BIN/debloatcore" "$STAGED_APP/Contents/Helpers/DebloatCore"
 cp "$BIN/macveyra" "$STAGED_APP/Contents/Helpers/macveyra"
@@ -63,12 +63,45 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Assinatura ad hoc (sem Developer ID). Para distribuir sem aviso do Gatekeeper
-# consulte docs/VALIDACAO.md sobre Developer ID e notarização.
+# Agente "Manter o perfil", registrado pelo app com SMAppService: aparece em
+# Itens de Início com o nome e o ícone do DebloatCore, nunca como item solto.
+AGENT_LABEL=$(sed -n 's/.*static let label = "\(.*\)".*/\1/p' Sources/MacVeyraSystem/LoginAgent.swift)
+cat > "$STAGED_APP/Contents/Library/LaunchAgents/$AGENT_LABEL.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${AGENT_LABEL}</string>
+  <key>AssociatedBundleIdentifiers</key><array><string>${BUNDLE_ID}</string></array>
+  <key>BundleProgram</key><string>Contents/Helpers/DebloatCore</string>
+  <key>ProgramArguments</key><array><string>DebloatCore</string><string>reapply</string><string>--apply</string><string>--log</string></array>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+</dict>
+</plist>
+PLIST
+plutil -lint "$STAGED_APP/Contents/Library/LaunchAgents/$AGENT_LABEL.plist"
+
+# Assinatura: usa a identidade local estável "Anglerson Local Signing" quando
+# ela existe (a mesma do MacUtils Suite), para o macOS reconhecer o mesmo app a
+# cada build em Itens de Início e nas permissões; senão, ad hoc. Para distribuir
+# sem aviso do Gatekeeper consulte docs/VALIDACAO.md sobre Developer ID.
 plutil -lint "$STAGED_APP/Contents/Info.plist"
-codesign --force --sign - "$STAGED_APP/Contents/Helpers/DebloatCore"
-codesign --force --sign - "$STAGED_APP/Contents/Helpers/macveyra"
-codesign --force --sign - "$STAGED_APP"
+SIGN_ID="-"
+LOCAL_IDENTITY="Anglerson Local Signing"
+security unlock-keychain -p anglerson-signing \
+  "$HOME/Library/Keychains/anglerson-signing.keychain-db" 2>/dev/null || true
+PROBE=$(mktemp "$STAGE/probe.XXXXXX")
+cp /bin/echo "$PROBE"
+if codesign --force --sign "$LOCAL_IDENTITY" "$PROBE" >/dev/null 2>&1; then
+  SIGN_ID="$LOCAL_IDENTITY"
+fi
+rm -f "$PROBE"
+codesign --force --sign "$SIGN_ID" "$STAGED_APP/Contents/Helpers/DebloatCore"
+codesign --force --sign "$SIGN_ID" "$STAGED_APP/Contents/Helpers/macveyra"
+codesign --force --sign "$SIGN_ID" "$STAGED_APP"
 codesign --verify --deep --strict "$STAGED_APP"
 "$STAGED_APP/Contents/Helpers/DebloatCore" profiles > /dev/null
 "$STAGED_APP/Contents/Helpers/macveyra" profiles > /dev/null
