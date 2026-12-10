@@ -14,6 +14,14 @@ struct MacVeyraApp: App {
     @AppStorage(Preferences.appearance) private var appearance = AppAppearance.system
 
     init() {
+        // `DebloatCoreApp --keep-profile on|off|status`, chamado pelo CLI: o
+        // item em segundo plano só pode ser registrado pelo próprio app.
+        let arguments = CommandLine.arguments
+        if let index = arguments.firstIndex(of: "--keep-profile") {
+            exit(LoginAgent.runCommand(arguments.indices.contains(index + 1) ? arguments[index + 1] : nil))
+        }
+        // O agente antigo, sem nome nem ícone em Itens de Início, vira o do pacote.
+        DispatchQueue.global(qos: .utility).async { LoginAgent.migrateLegacyIfNeeded() }
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.
         NSApplication.shared.setActivationPolicy(.regular)
         UserDefaults.standard.register(defaults: [InterfaceLanguage.preferenceKey: InterfaceLanguage.system.rawValue])

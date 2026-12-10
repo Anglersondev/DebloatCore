@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0 (build 7)
+
+- **Keep the profile after restarting** now ships inside the app and is registered with `SMAppService`, so Login Items shows it as DebloatCore with the app icon instead of a blank "exec" entry. An existing agent in `~/Library/LaunchAgents` is moved over the first time the app opens, keeping your choice. If it is turned off in Login Items, the card says so and opens the setting. CLI: `keep-profile on|off` hands over to the app.
+- Local builds are signed with the stable "Anglerson Local Signing" identity when it is installed, so macOS recognizes the same app after each build.
+
 ## 1.0.0 (build 6)
 
 - The optional login agent uses the DebloatCore name in macOS Login Items. Use **Update background item** to refresh an existing registration.

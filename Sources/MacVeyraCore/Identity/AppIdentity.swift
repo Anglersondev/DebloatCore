@@ -14,7 +14,7 @@ public enum AppIdentity {
     public static let repositoryURL = URL(string: "https://github.com/Anglersondev/DebloatCore")!
     public static let releasesURL = repositoryURL.appendingPathComponent("releases")
     public static let version = "1.0.0"
-    public static let build = "6"
+    public static let build = "7"
     public static var displayVersion: String { MacOSVersion(string: version)?.description ?? version }
 
     /// Prefixo usado em identificadores de perfis mobileconfig gerados pelo app.
