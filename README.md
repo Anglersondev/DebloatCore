@@ -127,9 +127,9 @@ From the other projects, only ideas were used, rebuilt from scratch without copy
 | [privacy.sexy](https://github.com/undergroundwires/privacy.sexy) | undergroundwires | AGPL-3.0 | Consulted | Reference for checking privacy tweaks |
 | [AppWrangler](https://github.com/IntarsO/AppWrangler) | IntarsO | GPL-2.0 | Idea only, rebuilt from scratch | Moving apps to efficiency cores and freezing idle apps |
 | [GreenRAM](https://github.com/lwj1994/greenram) | lwj1994 | None declared | Idea only, rebuilt from scratch | Quitting forgotten apps automatically, with an exception list |
-| Desolarium | — | None declared | Consulted | Consulted about Liquid Glass. Its technique was left out because it needs code injection with SIP off |
+| [Desolarium](https://github.com/ut0mt8/Desolarium) | ut0mt8 | None declared | Consulted | Consulted about Liquid Glass. Its technique was left out because it needs code injection with SIP off |
 | [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests) | ProfileManifests | None declared | Consulted | Checking configuration profile (.mobileconfig) keys |
-| macos-debloater | — | None declared | Idea only, rebuilt from scratch | Sleep settings (pmset) shown as a command to copy |
+| [macos-debloater](https://github.com/blessed0x/macos-debloater) | blessed0x | None declared | Idea only, rebuilt from scratch | Sleep settings (pmset) shown as a command to copy |
 
 The app lists the same credits under **Updates**, and shows when one of these projects publishes something new.
 

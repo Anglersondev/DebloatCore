@@ -10,7 +10,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-08T00:00:00Z",
+   "reviewedAt": "2026-11-19T00:00:00Z",
    "usedFor": {
     "pt-BR": "Catálogo de serviços do Deep Debloat, presets e reaplicar o perfil ao iniciar",
     "en": "Deep Debloat service catalog, presets and re-applying the profile at login"
@@ -24,7 +24,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-08T00:00:00Z",
+   "reviewedAt": "2026-11-30T00:00:00Z",
    "usedFor": {
     "pt-BR": "Controles da Apple Intelligence, ajustes de privacidade e remoção de modelos de IA",
     "en": "Apple Intelligence controls, privacy tweaks and AI model removal"
@@ -38,7 +38,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-08T00:00:00Z",
+   "reviewedAt": "2026-11-23T00:00:00Z",
    "usedFor": {
     "pt-BR": "Mapa dos modelos de IA da Apple e bloqueio de novos downloads (via RemoveMacAI)",
     "en": "Map of Apple's AI models and blocking new downloads (via RemoveMacAI)"
@@ -173,12 +173,12 @@
   {
    "id": "desolarium",
    "name": "Desolarium",
-   "author": "",
-   "repository": null,
+   "author": "ut0mt8",
+   "repository": "ut0mt8/Desolarium",
    "license": "",
    "relation": "reference",
    "track": "auto",
-   "reviewedAt": "2026-12-08T00:00:00Z",
+   "reviewedAt": "2026-06-22T00:00:00Z",
    "usedFor": {
     "pt-BR": "Consultado sobre o Liquid Glass. A técnica dele não entrou porque exige injetar código com o SIP desligado",
     "en": "Consulted about Liquid Glass. Its technique was left out because it needs code injection with SIP off"
@@ -201,12 +201,12 @@
   {
    "id": "macos-debloater",
    "name": "macos-debloater",
-   "author": "",
-   "repository": null,
+   "author": "blessed0x",
+   "repository": "blessed0x/macos-debloater",
    "license": "",
    "relation": "inspired",
    "track": "auto",
-   "reviewedAt": "2026-12-08T00:00:00Z",
+   "reviewedAt": "2026-09-13T00:00:00Z",
    "usedFor": {
     "pt-BR": "Ajustes de repouso (pmset) mostrados como comando para copiar",
     "en": "Sleep settings (pmset) shown as a command to copy"
