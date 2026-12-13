@@ -222,13 +222,12 @@ case "leaks":
     print("Prováveis vazamentos: \(findings.count)")
     for f in findings { print("  \(f.process.name) (PID \(f.process.pid)) \(gb(f.process.footprint)): \(f.reason.explanation.localized)") }
 case "reapply":
+    // O agente de login chama `reapply --apply --log`: sem caminho fixo de
+    // registro no plist do pacote, a saída vai para o arquivo por aqui.
+    if args.contains("--log") { LoginAgent.redirectOutputToLog() }
     let (backend, planner) = backendAndPlanner()
     do {
         let journal = try TransactionJournal.defaultJournal()
-        // Mantém o registro do agente pequeno.
-        if let size = try? FileManager.default.attributesOfItem(atPath: LoginAgent.logURL.path)[.size] as? Int, size > 256_000 {
-            try? Data().write(to: LoginAgent.logURL)
-        }
         let plan = ProfileGuard.plan(transactions: journal.all().transactions, catalog: catalog, planner: planner, backend: backend)
         print("\(Date()) — \(plan.steps.count) desativações registradas, \(plan.skipped.count) continuam ativas, \(plan.executable.count) foram desfeitas pelo macOS, \(plan.blocked.count) bloqueadas")
         for s in plan.executable { print("  reaplicar: \(s.operation.displayCommand)") }
@@ -240,22 +239,19 @@ case "reapply":
         print("Transação \(r.transaction.id.uuidString): \(r.verified) reaplicadas, \(r.failed.count) falhas")
     } catch { fail("\(error)") }
 case "keep-profile":
-    switch args.dropFirst().first {
-    case "on":
-        let helper = LoginAgent.bundledHelper()
-            ?? URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
-        do { try LoginAgent.install(helper: helper); print("Ligado: \(LoginAgent.plistURL().path)") } catch { fail("\(error)") }
-    case "off":
-        do { try LoginAgent.uninstall(); print("Desligado.") } catch { fail("\(error)") }
-    default:
-        switch LoginAgent.status() {
-        case .notInstalled: print("Desligado.")
-        case .installed(let h): print("Ligado (\(h)).")
-        case .needsUpdate: print("Rode `\(commandName) keep-profile on` para atualizar o item em segundo plano.")
-        case .broken(let h): print("Quebrado: o helper \(h) não existe mais. Rode `\(commandName) keep-profile on` de novo.")
-        }
-        LoginAgent.recentLog(lines: 10).forEach { print("  \($0)") }
+    // O item em segundo plano é registrado pelo app, para aparecer com o nome
+    // e o ícone do DebloatCore. Dentro do pacote, o CLI passa a vez ao app.
+    let me = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+    let app = me.deletingLastPathComponent().deletingLastPathComponent()
+        .appendingPathComponent("MacOS/DebloatCoreApp")
+    guard me.deletingLastPathComponent().lastPathComponent == "Helpers",
+          FileManager.default.isExecutableFile(atPath: app.path) else {
+        fail("ligue pelo DebloatCore.app (Otimizar › Manter o perfil depois de reiniciar)")
     }
+    let forwarded = [app.path, "--keep-profile", args.dropFirst().first ?? "status"]
+    var argv: [UnsafeMutablePointer<CChar>?] = forwarded.map { strdup($0) } + [nil]
+    execv(app.path, &argv)
+    fail("não consegui abrir \(app.path)")
 default:
     usage()
     exit(1)
