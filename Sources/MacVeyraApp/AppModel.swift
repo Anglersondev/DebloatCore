@@ -24,6 +24,8 @@ final class AppModel {
     var memoryGrowth: [Int32: Double] = [:]
     @ObservationIgnored private var growthTracker = MemoryGrowthTracker()
     let activity = AppActivityTracker()
+    /// Novidades dos projetos de referência e aviso de macOS novo.
+    let sources = SourceUpdates()
     var power: PowerStatus?
     var security: SecurityStatus?
     var volumes: [VolumeInfo] = []
@@ -71,6 +73,13 @@ final class AppModel {
         profiles = BuiltInProfiles.all(catalog) + Self.loadUserProfiles(catalog: catalog)
         reloadHistory()
         showInterruptedAlert = !(journal?.incompleteTransactions().isEmpty ?? true)
+    }
+
+    /// macOS e build deste Mac, como "27.3 (26C5056a)".
+    var currentMacOSLabel: String { "\(info.macOS) (\(info.build))" }
+
+    var isNewerThanTestedMacOS: Bool {
+        sources.catalog.map { info.macOS > $0.testedMacOS } ?? false
     }
 
     // MARK: Coleta
@@ -283,7 +292,8 @@ final class AppModel {
             work.async {
                 backend.invalidateCaches()
                 continuation.resume(returning: ProfileGuard.plan(transactions: transactions, catalog: catalog,
-                                                                 planner: planner, backend: backend))
+                                                                 planner: planner, backend: backend,
+                                                                 includePreferences: true))
             }
         }
     }

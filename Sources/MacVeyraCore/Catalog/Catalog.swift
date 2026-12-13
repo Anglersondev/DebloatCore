@@ -49,22 +49,26 @@ public struct Catalog: Sendable {
     public static let resourceBundleName = "DebloatCore_MacVeyraCore.bundle"
 
     public static func loadBundled() throws -> Catalog {
-        // Dentro do .app o pacote fica em Contents/Resources; o acessor
-        // `Bundle.module` do SwiftPM procura na raiz do .app, onde a assinatura
-        // de código não permite arquivos. Por isso Resources vem primeiro.
+        try load(from: resourceBundle())
+    }
+
+    /// Pacote com os JSON do núcleo. Dentro do .app ele fica em Contents/Resources; o acessor
+    /// `Bundle.module` do SwiftPM procura na raiz do .app, onde a assinatura de código não
+    /// permite arquivos. Por isso Resources vem primeiro.
+    public static func resourceBundle() throws -> Bundle {
         let executableDirectory = Bundle.main.executableURL?.deletingLastPathComponent()
         let contents = executableDirectory?.deletingLastPathComponent()
         let resourceDirectories = [Bundle.main.resourceURL, executableDirectory,
                                    contents?.appendingPathComponent("Resources")].compactMap { $0 }
         for directory in resourceDirectories {
             if let bundle = Bundle(url: directory.appendingPathComponent(resourceBundleName)) {
-                return try load(from: bundle)
+                return bundle
             }
         }
         if contents?.lastPathComponent == "Contents", contents?.deletingLastPathComponent().pathExtension == "app" {
             throw CatalogError.missingResource(resourceBundleName)
         }
-        return try load(from: Bundle.module)
+        return Bundle.module
     }
 
     public static func load(from bundle: Bundle) throws -> Catalog {

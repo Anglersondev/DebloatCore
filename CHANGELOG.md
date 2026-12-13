@@ -2,6 +2,10 @@
 
 ## 1.0.0 (build 6)
 
+- Updates: new **News from the source projects** card. Once a day (or with **Check now**) DebloatCore reads the public GitHub releases and commits of the projects it learned from and lists what is new, with **Copy summary** and **Mark as seen**. It never downloads or runs their code. Can be turned off in Settings.
+- Updates: new **macOS** card. It shows when macOS was updated or is newer than the last version reviewed in DebloatCore.
+- Updates and About: **Credits** to the 15 reference projects, with author, license, link and what DebloatCore uses from each one.
+- Check after restart or update: also lists DebloatCore settings that macOS undid (for example after an update) and applies them again. The login agent still handles services only.
 - The optional login agent uses the DebloatCore name in macOS Login Items. Use **Update background item** to refresh an existing registration.
 - Apple Intelligence: the downloaded model removal card is back (EXPERIMENTAL).
 - Uninstaller: apps installed by the App Store or a package go to the Trash through Finder, which asks for your password; **Put Back** restores them. If macOS blocks a removal, a shortcut opens **App Management**.

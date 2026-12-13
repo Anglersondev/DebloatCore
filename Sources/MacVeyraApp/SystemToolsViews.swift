@@ -84,6 +84,9 @@ struct UpdatesView: View {
                         if check == .checking { ProgressView().controlSize(.small) }
                     }
                 }
+                MacOSReviewCard()
+                SourceNewsCard()
+                CreditsCard()
             }
             .padding(20)
         }

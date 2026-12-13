@@ -37,6 +37,39 @@ final class ProfileGuardTests: XCTestCase {
         _ = try? executor.restore(transactionID: restore2.id)
         XCTAssertEqual(ProfileGuard.desiredDisabled(from: journal.all().transactions).map(\.label), ["b"])
     }
+
+    /// Uma atualização do macOS desfaz um ajuste: o app reaplica só esse, e esquece o que foi restaurado.
+    func testReappliesPreferencesUndoneByMacOSOnlyWhenAsked() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let journal = try TransactionJournal(directory: dir)
+        let recents = PreferenceTarget(domain: "com.apple.dock", key: "show-recents")
+        let backend = InMemoryBackend(preferences: ["user|com.apple.dock|show-recents": .bool(true)])
+        let validator = OperationValidator(pathPolicy: PathPolicy(home: "/Users/tester"))
+        let planner = OperationPlanner(validator: validator, context: SystemContext(macOS: MacOSVersion(26, 1), sipEnabled: true))
+        let catalog = try Catalog.loadBundled()
+        let executor = OperationExecutor(backend: backend, journal: journal, validator: validator)
+        let report = try executor.apply(planner.plan(title: "ajuste", requests: [
+            (operation: .setPreference(recents, .bool(false)), risk: .low, service: nil),
+        ], backend: backend))
+
+        XCTAssertEqual(ProfileGuard.desiredPreferences(from: journal.all().transactions).map { $0.target }, [recents])
+        func plan(_ include: Bool) -> OperationPlan {
+            ProfileGuard.plan(transactions: journal.all().transactions, catalog: catalog, planner: planner,
+                              backend: backend, includePreferences: include)
+        }
+        XCTAssertTrue(plan(true).executable.isEmpty)
+
+        // O macOS voltou o ajuste ao padrão: só o app (não o agente de login) reaplica.
+        backend.preferences["user|com.apple.dock|show-recents"] = .bool(true)
+        XCTAssertTrue(plan(false).executable.isEmpty)
+        XCTAssertEqual(plan(true).executable.map(\.operation), [.setPreference(recents, .bool(false))])
+        _ = try executor.apply(plan(true))
+        XCTAssertEqual(try backend.readPreference(recents), .bool(false))
+
+        // Restaurado pelo usuário: o DebloatCore deixa de cuidar dessa chave.
+        _ = try executor.restore(transactionID: report.transaction.id)
+        XCTAssertTrue(ProfileGuard.desiredPreferences(from: journal.all().transactions).isEmpty)
+    }
 }
 
 final class ExtensionElectionTests: XCTestCase {
@@ -57,5 +90,36 @@ final class ExtensionElectionTests: XCTestCase {
         XCTAssertEqual(backend.extensions["x.y.ext"], .ignore)
         _ = try executor.restore(transactionID: report.transaction.id)
         XCTAssertEqual(backend.extensions["x.y.ext"], .default)
+    }
+}
+
+final class JournalOrderTests: XCTestCase {
+    /// Aplicar e restaurar no mesmo segundo não pode inverter a ordem do histórico.
+    func testKeepsOrderWithinTheSameSecondAndReadsOldFiles() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let journal = try TransactionJournal(directory: dir)
+        let second = Date(timeIntervalSince1970: 1_800_000_000)
+        var apply = ChangeTransaction(kind: .apply, title: "a", createdAt: second.addingTimeInterval(0.2))
+        apply.state = .committed
+        var restore = ChangeTransaction(kind: .restore, title: "r", createdAt: second.addingTimeInterval(0.7),
+                                        restoresTransactionID: apply.id)
+        restore.state = .committed
+        try journal.save(restore)
+        try journal.save(apply)
+        XCTAssertEqual(journal.all().transactions.map(\.title), ["r", "a"])
+
+        // Arquivo antigo, só com segundos: continua legível e, no empate, a restauração vem depois.
+        let oldID = UUID()
+        let old = """
+        {"createdAt":"2027-01-15T08:00:00Z","entries":[],"id":"\(oldID.uuidString)","kind":"apply","macOSVersion":"27.3","state":"committed","title":"velho"}
+        """
+        try Data(old.utf8).write(to: dir.appendingPathComponent("\(oldID.uuidString).json"))
+        let all = journal.all()
+        XCTAssertTrue(all.unreadable.isEmpty)
+        XCTAssertEqual(all.transactions.map(\.title), ["r", "a", "velho"])
+        var tiedRestore = restore
+        tiedRestore.createdAt = apply.createdAt
+        XCTAssertTrue(apply.happened(before: tiedRestore))
+        XCTAssertFalse(tiedRestore.happened(before: apply))
     }
 }
