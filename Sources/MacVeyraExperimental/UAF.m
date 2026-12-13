@@ -7,9 +7,6 @@
 static NSString *const kFramework =
     @"/System/Library/PrivateFrameworks/UnifiedAssetFramework.framework/UnifiedAssetFramework";
 static NSString *const kService = @"com.apple.siri.uaf.subscription.service";
-// A partir do macOS 27.3 apenas clientes assinados pela Apple usam kService; o serviço do
-// siriknowledged aceita as mesmas operações e as repassa (relato de RemoveMacAI #123).
-static NSString *const kUserService = @"com.apple.siri.uaf.service";
 
 @interface NSObject (MVUAFPrivate)
 + (id)defaultManager;
@@ -67,18 +64,17 @@ NSDictionary *MVUAFInformation(NSError **error) {
   return nil;
 }
 
-BOOL MVUAFRefusedConnection(NSError *error) {
-  return [error.domain isEqualToString:NSCocoaErrorDomain] &&
-         (error.code == NSXPCConnectionInterrupted || error.code == NSXPCConnectionInvalid);
-}
-
-static void Reset(NSString *service, NSArray<NSString *> *assetSets, void (^completion)(NSError *)) {
+void MVUAFResetAssetSets(NSArray<NSString *> *assetSets, void (^completion)(NSError *)) {
+  if (assetSets.count == 0) {
+    completion(MVError(@"recusado: lista vazia de conjuntos"));
+    return;
+  }
   Class interfaceClass = NSClassFromString(@"UAFXPCProxyServiceInterface");
   if (![interfaceClass respondsToSelector:@selector(defaultInterface)]) {
     completion(MVError(@"interface do serviço de assets indisponível"));
     return;
   }
-  NSXPCConnection *connection = [[NSXPCConnection alloc] initWithMachServiceName:service options:0];
+  NSXPCConnection *connection = [[NSXPCConnection alloc] initWithMachServiceName:kService options:0];
   connection.remoteObjectInterface = [interfaceClass defaultInterface];
   [connection resume];
   __block BOOL done = NO;
@@ -100,18 +96,4 @@ static void Reset(NSString *service, NSArray<NSString *> *assetSets, void (^comp
   id proxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *e) { finish(e); }];
   [proxy operationWithConfig:@{@"Operation" : @"ResetAssetSets", @"AssetSets" : [assetSets copy]}
                   completion:^(NSError *e) { finish(e); }];
-}
-
-void MVUAFResetAssetSets(NSArray<NSString *> *assetSets, void (^completion)(NSError *)) {
-  if (assetSets.count == 0) {
-    completion(MVError(@"recusado: lista vazia de conjuntos"));
-    return;
-  }
-  Reset(kService, assetSets, ^(NSError *e) {
-    if (MVUAFRefusedConnection(e)) {
-      Reset(kUserService, assetSets, completion);
-    } else {
-      completion(e);
-    }
-  });
 }

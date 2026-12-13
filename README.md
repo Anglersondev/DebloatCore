@@ -2,22 +2,29 @@
   <img src="Assets/AppIcon.png" width="128" height="128" alt="DebloatCore app icon">
 </p>
 
-<h1 align="center">DebloatCore: free Mac cleaner and macOS debloat tool</h1>
+<h1 align="center">DebloatCore — free Mac cleaner and macOS debloat tool</h1>
 
 <p align="center">
-  <strong>Speed up your Mac, turn off Apple Intelligence, remove unwanted background services and free up disk space.</strong><br>
-  Native app for Apple silicon (M1, M2, M3, M4) · macOS 14 Sonoma and later · Free
+  <strong>Free up disk space, uninstall apps, and take control of what runs in the background.</strong><br>
+  Apple silicon (M1 or newer) · macOS 14 Sonoma or later · English and Brazilian Portuguese
 </p>
 
 <p align="center">
-  <a href="https://github.com/Anglersondev/DebloatCore/releases/latest"><strong>⬇ Download DebloatCore 1.0 (DMG)</strong></a>
+  <a href="https://github.com/Anglersondev/DebloatCore/releases/latest/download/DebloatCore-1.0.dmg"><strong>Download DebloatCore 1.0 for macOS</strong></a>
+  · <a href="https://github.com/Anglersondev/DebloatCore/releases/latest">Release notes and checksums</a>
 </p>
 
----
+DebloatCore is a free Mac cleaner, app uninstaller and system utility for Apple silicon. Review `launchd` services and login items, clean developer caches, configure Apple Intelligence restrictions, and monitor CPU, memory and disk usage in one native SwiftUI app. Preview supported changes and use **History** to restore settings tracked by DebloatCore.
 
-DebloatCore is a free, native macOS app that helps you **debloat macOS**, **clean up storage** and **stop background processes** you don't need. It shows what is using memory, CPU and disk on your Mac, lets you preview every change before applying it, and keeps a history so you can undo anything later.
+No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. The Updates screen can check public release information on GitHub.
 
-No account, no subscription, no telemetry. Everything runs locally on your Mac.
+## Screenshots
+
+![DebloatCore dashboard in English showing Mac memory pressure, CPU, available storage and optional services](docs/screenshots/dashboard.png)
+
+| Deep Debloat | Apple Intelligence |
+| --- | --- |
+| [![Deep Debloat service catalog with background service filters and change previews](docs/screenshots/deep-debloat.png)](docs/screenshots/deep-debloat.png) | [![Apple Intelligence settings and model inventory in DebloatCore](docs/screenshots/apple-intelligence.png)](docs/screenshots/apple-intelligence.png) |
 
 ## Features
 
@@ -30,7 +37,7 @@ No account, no subscription, no telemetry. Everything runs locally on your Mac.
 
 ### Turn off Apple Intelligence
 - **Generate a `.mobileconfig` profile** to disable selected Apple Intelligence features: Siri, ChatGPT extensions, Writing Tools, Genmoji, Image Playground, notification summaries and more. [How to disable Apple Intelligence on Mac](docs/APPLE_INTELLIGENCE.md)
-- **Remove downloaded AI models** to reclaim several GB of storage (experimental).
+- **Inspect downloaded AI models** and request removal where the macOS asset service permits it (experimental).
 
 ### Mac cleaner and storage
 - **One-click cleanup** of app caches, old logs, Xcode DerivedData, simulator caches, npm, pip, pnpm, Bun, Gradle, Cargo and Go caches, old iOS updates and leftover macOS installers.
@@ -51,7 +58,7 @@ No account, no subscription, no telemetry. Everything runs locally on your Mac.
 - CPU, GPU and SSD benchmarks.
 
 ### Safe by design
-- Every change is recorded in a transaction journal with the previous state, so you can **undo it from History**.
+- Supported system changes are recorded with their previous state so you can **undo them from History**.
 - Commands that need an administrator password are shown for you to copy, never run silently.
 - SIP, FileVault and Gatekeeper stay on.
 - **After a macOS update**, DebloatCore shows which services macOS turned back on and which settings it undid, and puts them back with one click.
@@ -60,8 +67,8 @@ No account, no subscription, no telemetry. Everything runs locally on your Mac.
 
 1. Download `DebloatCore-1.0.dmg` from the [latest release](https://github.com/Anglersondev/DebloatCore/releases/latest).
 2. Open the DMG and drag **DebloatCore** to **Applications**.
-3. The first time, right-click the app and choose **Open**. The current build is signed locally, so macOS shows a Gatekeeper warning.
-4. Optional: verify the download with `shasum -a 256 -c SHA256SUMS.txt`.
+3. The app is ad hoc signed. If Gatekeeper flags it, see [Apple’s guidance for opening an app](https://support.apple.com/en-us/102445).
+4. To verify the DMG, download `SHA256SUMS.txt` to the same folder and run `shasum -a 256 --ignore-missing -c SHA256SUMS.txt` from that folder.
 
 **Requirements:** a Mac with Apple silicon (M1 or later) and macOS 14 Sonoma or later.
 
@@ -73,7 +80,7 @@ The app follows your system language (English or Brazilian Portuguese). You can 
 DebloatCore shows a preview of every change, blocks protected system services, never turns off SIP and keeps a history you can restore from. Start with the Safe or Balanced profile.
 
 **How do I turn off Apple Intelligence on my Mac?**
-Open **Apple Intelligence** in DebloatCore, select the features to disable and export the configuration profile. Then install it from System Settings › General › Device Management. Removing the profile turns the features back on.
+Open **Apple Intelligence** in DebloatCore, select the features to restrict, and export the configuration profile. Install it from **System Settings › General › Device Management**. Removing the profile lifts the restrictions it applied. Available restrictions depend on the macOS version and how the Mac is managed. [Apple’s restrictions reference](https://developer.apple.com/documentation/devicemanagement/restrictions)
 
 **How do I free up space on my Mac?**
 Use **Storage › Cleanup** to remove caches and leftovers that apps recreate on their own, then check **Large files**, **Duplicates** and **Optional Apple apps**.
@@ -82,7 +89,7 @@ Use **Storage › Cleanup** to remove caches and leftovers that apps recreate on
 Open **Uninstaller**, pick the app and review the related files DebloatCore found. The app and its files go to a recoverable quarantine or to the Trash.
 
 **Does DebloatCore collect data?**
-No. There is no telemetry and no account. Everything runs on your Mac.
+DebloatCore does not send telemetry or require an account. Its optional source-update check retrieves public project metadata from GitHub.
 
 ## Command line
 
@@ -132,7 +139,3 @@ From the other projects, only ideas were used, rebuilt from scratch without copy
 | [macos-debloater](https://github.com/blessed0x/macos-debloater) | blessed0x | None declared | Idea only, rebuilt from scratch | Sleep settings (pmset) shown as a command to copy |
 
 The app lists the same credits under **Updates**, and shows when one of these projects publishes something new.
-
-## Keywords
-
-Mac cleaner · macOS debloat · debloat Mac · disable Apple Intelligence · turn off Siri · Mac optimizer · speed up Mac · free up disk space on Mac · clear cache Mac · app uninstaller for Mac · remove launch agents · disable background processes macOS · Apple silicon optimization · macOS Sequoia · macOS Tahoe · Sonoma

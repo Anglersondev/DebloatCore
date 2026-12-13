@@ -20,6 +20,4 @@ NSDictionary *_Nullable MVUAFInformation(NSError *_Nullable *_Nullable error);
 /// Pede a remoção dos modelos baixados dos conjuntos. Lista vazia é recusada
 /// (o serviço interpreta lista ausente como "todos os conjuntos").
 void MVUAFResetAssetSets(NSArray<NSString *> *assetSets, void (^completion)(NSError *_Nullable error));
-BOOL MVUAFRefusedConnection(NSError *_Nullable error);
-
 NS_ASSUME_NONNULL_END

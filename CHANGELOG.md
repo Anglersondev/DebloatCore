@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.0 (build 7)
+
+- Experimental AI model removal respects the macOS asset service’s authorization result. You can still configure Apple Intelligence restrictions through a removable profile.
+
 ## 1.0.0 (build 6)
 
 - Updates: new **News from the source projects** card. Once a day (or with **Check now**) DebloatCore reads the public GitHub releases and commits of the projects it learned from and lists what is new, with **Copy summary** and **Mark as seen**. It never downloads or runs their code. Can be turned off in Settings.
