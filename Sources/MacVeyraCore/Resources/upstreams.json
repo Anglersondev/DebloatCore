@@ -1,0 +1,216 @@
+{
+ "schemaVersion": 1,
+ "testedMacOS": "27.3",
+ "sources": [
+  {
+   "id": "mac-os-debloat",
+   "name": "mac-os-debloat",
+   "author": "Oleksandr Krupko",
+   "repository": "OleksandrKrupko/mac-os-debloat",
+   "license": "MIT",
+   "relation": "adapted",
+   "track": "both",
+   "reviewedAt": "2026-11-19T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Catálogo de serviços do Deep Debloat, presets e reaplicar o perfil ao iniciar",
+    "en": "Deep Debloat service catalog, presets and re-applying the profile at login"
+   }
+  },
+  {
+   "id": "removemacai",
+   "name": "RemoveMacAI",
+   "author": "omlahore",
+   "repository": "omlahore/RemoveMacAI",
+   "license": "MIT",
+   "relation": "adapted",
+   "track": "both",
+   "reviewedAt": "2026-11-30T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Controles da Apple Intelligence, ajustes de privacidade e remoção de modelos de IA",
+    "en": "Apple Intelligence controls, privacy tweaks and AI model removal"
+   }
+  },
+  {
+   "id": "pared",
+   "name": "pared",
+   "author": "4evy",
+   "repository": "4evy/pared",
+   "license": "MIT",
+   "relation": "adapted",
+   "track": "both",
+   "reviewedAt": "2026-11-23T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Mapa dos modelos de IA da Apple e bloqueio de novos downloads (via RemoveMacAI)",
+    "en": "Map of Apple's AI models and blocking new downloads (via RemoveMacAI)"
+   }
+  },
+  {
+   "id": "puremac",
+   "name": "PureMac",
+   "author": "PureMac Contributors",
+   "repository": "momenbasel/PureMac",
+   "license": "MIT",
+   "relation": "adapted",
+   "track": "both",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Categorias de limpeza, caches de desenvolvedor, órfãos, duplicados e arquivos grandes",
+    "en": "Cleanup categories, developer caches, orphans, duplicates and large files"
+   }
+  },
+  {
+   "id": "leftovers",
+   "name": "Leftovers",
+   "author": "Arpit Agarwal",
+   "repository": "arpwal/leftovers",
+   "license": "MIT",
+   "relation": "adapted",
+   "track": "both",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Detector de prováveis vazamentos de memória e de sessões de agentes de IA",
+    "en": "Likely memory leak detector and AI agent sessions"
+   }
+  },
+  {
+   "id": "machete",
+   "name": "machete",
+   "author": "Machete Contributors",
+   "repository": "rayone/machete",
+   "license": "MIT",
+   "relation": "adapted",
+   "track": "both",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Desligar extensões do sistema com restauração",
+    "en": "Turning off system extensions with restore"
+   }
+  },
+  {
+   "id": "mole",
+   "name": "Mole",
+   "author": "tw93",
+   "repository": "tw93/Mole",
+   "license": "GPL-3.0",
+   "relation": "inspired",
+   "track": "auto",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Analisador de disco e manutenção sem senha",
+    "en": "Disk analyzer and password-free maintenance"
+   }
+  },
+  {
+   "id": "pearcleaner",
+   "name": "Pearcleaner",
+   "author": "alienator88",
+   "repository": "alienator88/Pearcleaner",
+   "license": "Apache-2.0 + Commons Clause",
+   "relation": "inspired",
+   "track": "auto",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Busca de arquivos órfãos, Homebrew e pacotes .pkg instalados",
+    "en": "Orphaned file search, Homebrew and installed .pkg packages"
+   }
+  },
+  {
+   "id": "knockknock",
+   "name": "KnockKnock",
+   "author": "Objective-See",
+   "repository": "objective-see/KnockKnock",
+   "license": "GPL-3.0",
+   "relation": "inspired",
+   "track": "auto",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Itens de inicialização e de segundo plano em 11 categorias",
+    "en": "Startup and background items in 11 categories"
+   }
+  },
+  {
+   "id": "privacy-sexy",
+   "name": "privacy.sexy",
+   "author": "undergroundwires",
+   "repository": "undergroundwires/privacy.sexy",
+   "license": "AGPL-3.0",
+   "relation": "reference",
+   "track": "auto",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Referência para conferir ajustes de privacidade",
+    "en": "Reference for checking privacy tweaks"
+   }
+  },
+  {
+   "id": "appwrangler",
+   "name": "AppWrangler",
+   "author": "IntarsO",
+   "repository": "IntarsO/AppWrangler",
+   "license": "GPL-2.0",
+   "relation": "inspired",
+   "track": "auto",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Mandar apps para os núcleos de eficiência e congelar apps ociosos",
+    "en": "Moving apps to efficiency cores and freezing idle apps"
+   }
+  },
+  {
+   "id": "greenram",
+   "name": "GreenRAM",
+   "author": "lwj1994",
+   "repository": "lwj1994/greenram",
+   "license": "",
+   "relation": "inspired",
+   "track": "auto",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Fechar sozinho apps esquecidos, com lista de exceções",
+    "en": "Quitting forgotten apps automatically, with an exception list"
+   }
+  },
+  {
+   "id": "desolarium",
+   "name": "Desolarium",
+   "author": "ut0mt8",
+   "repository": "ut0mt8/Desolarium",
+   "license": "",
+   "relation": "reference",
+   "track": "auto",
+   "reviewedAt": "2026-06-22T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Consultado sobre o Liquid Glass. A técnica dele não entrou porque exige injetar código com o SIP desligado",
+    "en": "Consulted about Liquid Glass. Its technique was left out because it needs code injection with SIP off"
+   }
+  },
+  {
+   "id": "profilemanifests",
+   "name": "ProfileManifests",
+   "author": "ProfileManifests",
+   "repository": "ProfileManifests/ProfileManifests",
+   "license": "",
+   "relation": "reference",
+   "track": "commits",
+   "reviewedAt": "2026-12-08T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Conferência das chaves dos perfis de configuração (.mobileconfig)",
+    "en": "Checking configuration profile (.mobileconfig) keys"
+   }
+  },
+  {
+   "id": "macos-debloater",
+   "name": "macos-debloater",
+   "author": "blessed0x",
+   "repository": "blessed0x/macos-debloater",
+   "license": "",
+   "relation": "inspired",
+   "track": "auto",
+   "reviewedAt": "2026-09-13T00:00:00Z",
+   "usedFor": {
+    "pt-BR": "Ajustes de repouso (pmset) mostrados como comando para copiar",
+    "en": "Sleep settings (pmset) shown as a command to copy"
+   }
+  }
+ ]
+}

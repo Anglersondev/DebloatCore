@@ -4,6 +4,8 @@ Revisão de 8 de dezembro de 2026, atualizada depois de trazer as funções dos 
 
 Legenda: **Usado** = já está no DebloatCore · **Parcial** = existe, mas falta parte · **Falta** = não existe ainda · **Não trazer** = recusado por segurança.
 
+Desde 13 de dezembro de 2026 o DebloatCore dá crédito aos projetos, a pedido do dono: tela Atualizações (cartão Créditos) e seção Credits do README. A lista e a data até onde cada projeto foi revisto ficam em `Sources/MacVeyraCore/Resources/upstreams.json`. O app consulta o GitHub uma vez por dia e mostra o que mudou depois dessa data; atualizar os motores continua sendo uma nova versão, revisada à mão. Ao trazer algo novo, atualize `reviewedAt` do projeto (e `testedMacOS` quando revisar uma versão nova do macOS).
+
 A licença decide *como* algo pode entrar. Projetos MIT podem ter código adaptado com crédito. Nos GPL, AGPL, Commons Clause ou sem licença, só a ideia pode ser reimplementada do zero, sem copiar código.
 
 ## Resumo

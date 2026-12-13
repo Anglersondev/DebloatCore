@@ -85,6 +85,23 @@ public enum TransactionState: String, Codable, Sendable {
     case recoveryNeeded
 }
 
+/// Datas ISO 8601 do diário, com milissegundos.
+enum JournalDate {
+    static func string(from date: Date) -> String {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return formatter.string(from: date)
+    }
+
+    static func date(from text: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let date = formatter.date(from: text) { return date }
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter.date(from: text)
+    }
+}
+
 public struct ChangeTransaction: Codable, Hashable, Sendable, Identifiable {
     public var id: UUID
     public var kind: TransactionKind
@@ -113,6 +130,15 @@ public struct ChangeTransaction: Codable, Hashable, Sendable, Identifiable {
         self.macOSVersion = macOSVersion
     }
 
+    /// Ordem cronológica estável. Diários gravados antes desta versão guardam só segundos:
+    /// no empate, a restauração conta como posterior à aplicação.
+    public func happened(before other: ChangeTransaction) -> Bool {
+        if createdAt != other.createdAt { return createdAt < other.createdAt }
+        let rank = kind == .apply ? 0 : 1, otherRank = other.kind == .apply ? 0 : 1
+        if rank != otherRank { return rank < otherRank }
+        return id.uuidString < other.id.uuidString
+    }
+
     /// Entradas cuja restauração faz sentido, na ordem inversa da aplicação.
     public var restorableEntries: [JournalEntry] {
         entries.filter {
@@ -135,9 +161,21 @@ public final class TransactionJournal: @unchecked Sendable {
         self.fileManager = fileManager
         encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        encoder.dateEncodingStrategy = .iso8601
+        // Milissegundos: duas transações no mesmo segundo (aplicar e logo restaurar) mantêm a ordem.
+        // A leitura aceita também o formato antigo, só com segundos.
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(JournalDate.string(from: date))
+        }
         decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let text = try container.decode(String.self)
+            guard let date = JournalDate.date(from: text) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "data inválida: \(text)")
+            }
+            return date
+        }
         try fileManager.createDirectory(at: directory, withIntermediateDirectories: true,
                                         attributes: [.posixPermissions: 0o700])
     }
@@ -188,7 +226,7 @@ public final class TransactionJournal: @unchecked Sendable {
                 bad.append(f)
             }
         }
-        return (out.sorted { $0.createdAt > $1.createdAt }, bad)
+        return (out.sorted { $1.happened(before: $0) }, bad)
     }
 
     /// Transações que ficaram abertas: o app foi encerrado no meio da aplicação.

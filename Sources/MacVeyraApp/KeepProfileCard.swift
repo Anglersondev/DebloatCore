@@ -91,19 +91,19 @@ struct RebootCheckCard: View {
             if compact {
                 if !returned.isEmpty {
                     HStack {
-                        Label(L("\(returned.count) serviço(s) que você desligou voltaram a ligar.",
-                                "\(returned.count) service(s) you turned off came back on."),
+                        Label(L("\(returned.count) item(ns) que você desligou ou ajustou voltaram ao padrão.",
+                                "\(returned.count) item(s) you turned off or changed went back to default."),
                               systemImage: "arrow.uturn.backward.circle")
                             .foregroundStyle(.orange)
                         Spacer()
-                        Button(L("Desligar de novo", "Turn off again")) { reapply() }
+                        Button(L("Aplicar de novo", "Apply again")) { reapply() }
                             .disabled(model.isBusy || checking)
                     }
                 }
             } else {
-                Card(title: L("Conferência depois de reiniciar", "Check after restart"), symbol: "checklist") {
-                    Text(L("Confere se o macOS ligou de novo algum serviço que você desligou pelo DebloatCore.",
-                           "Checks whether macOS turned back on any service you turned off with DebloatCore."))
+                Card(title: L("Conferência depois de reiniciar ou atualizar", "Check after restart or update"), symbol: "checklist") {
+                    Text(L("Confere se o macOS ligou de novo algum serviço que você desligou ou desfez algum ajuste feito pelo DebloatCore. Atualizações do macOS costumam fazer isso.",
+                           "Checks whether macOS turned back on a service you turned off or undid a setting you changed with DebloatCore. macOS updates often do this."))
                         .font(.callout).foregroundStyle(.secondary)
                     if let boot = Sysctl.bootDate() {
                         Text(L("Último reinício: ", "Last restart: ") + boot.formatted(date: .abbreviated, time: .shortened))
@@ -114,7 +114,7 @@ struct RebootCheckCard: View {
                         Button(L("Conferir de novo", "Check again")) { Task { await check() } }
                             .disabled(checking || model.isBusy)
                         if !returned.isEmpty {
-                            Button(L("Desligar de novo", "Turn off again")) { reapply() }
+                            Button(L("Aplicar de novo", "Apply again")) { reapply() }
                                 .buttonStyle(.borderedProminent)
                                 .disabled(model.isBusy || checking)
                         }
@@ -129,14 +129,14 @@ struct RebootCheckCard: View {
     @ViewBuilder private var content: some View {
         if let plan {
             if plan.steps.isEmpty {
-                Text(L("Você ainda não desligou serviços pelo DebloatCore.", "You haven't turned off any services with DebloatCore yet."))
+                Text(L("Você ainda não desligou serviços nem mudou ajustes pelo DebloatCore.", "You haven't turned off services or changed settings with DebloatCore yet."))
             } else {
                 Text(L("\(plan.skipped.count) continuam desligados.", "\(plan.skipped.count) are still off."))
                 if returned.isEmpty {
                     Label(L("Nada voltou a ligar.", "Nothing came back on."), systemImage: "checkmark.circle.fill")
                         .foregroundStyle(.green)
                 } else {
-                    Label(L("O macOS ligou de novo \(returned.count):", "macOS turned \(returned.count) back on:"),
+                    Label(L("O macOS desfez \(returned.count):", "macOS undid \(returned.count):"),
                           systemImage: "arrow.uturn.backward.circle")
                         .foregroundStyle(.orange)
                     ForEach(returned.prefix(10)) { step in
@@ -144,6 +144,11 @@ struct RebootCheckCard: View {
                     }
                     if returned.count > 10 {
                         Text(L("e mais \(returned.count - 10)", "and \(returned.count - 10) more")).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if returned.contains(where: { if case .setPreference = $0.operation { return true } else { return false } }) {
+                        Text(L("Alguns ajustes só aparecem depois de reabrir o app afetado ou de sair e entrar na conta.",
+                               "Some settings only show after reopening the affected app or logging out and back in."))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 if !plan.blocked.isEmpty {
@@ -158,9 +163,16 @@ struct RebootCheckCard: View {
     }
 
     private func name(_ step: PlannedStep) -> String {
-        guard case .disableService(let label, _) = step.operation else { return step.operation.subjectKey }
-        let service = model.catalog.service(label: label)
-        return service?.summary?.localized ?? service?.shortName ?? label
+        switch step.operation {
+        case .disableService(let label, _):
+            let service = model.catalog.service(label: label)
+            return service?.summary?.localized ?? service?.shortName ?? label
+        case .setPreference(let target, let value):
+            let tweak = model.catalog.tweaks.first { $0.changes.contains(.preference(target, value)) }
+            return tweak?.title.localized ?? target.description
+        default:
+            return step.operation.subjectKey
+        }
     }
 
     private func check() async {

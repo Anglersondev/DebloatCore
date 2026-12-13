@@ -54,6 +54,7 @@ No account, no subscription, no telemetry. Everything runs locally on your Mac.
 - Every change is recorded in a transaction journal with the previous state, so you can **undo it from History**.
 - Commands that need an administrator password are shown for you to copy, never run silently.
 - SIP, FileVault and Gatekeeper stay on.
+- **After a macOS update**, DebloatCore shows which services macOS turned back on and which settings it undid, and puts them back with one click.
 
 ## Download and install
 
@@ -105,6 +106,32 @@ scripts/make_dmg.sh    # creates dist/DebloatCore-1.0.dmg and SHA256SUMS.txt
 ```
 
 More details: [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [validation guide](docs/VALIDACAO.md), [changelog](CHANGELOG.md).
+
+## Credits
+
+DebloatCore stands on the work of these open projects. Thank you to every author.
+Code was adapted only from MIT-licensed projects, with their notices kept in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+From the other projects, only ideas were used, rebuilt from scratch without copying code.
+
+| Project | Author | License | How | Used for |
+| --- | --- | --- | --- | --- |
+| [mac-os-debloat](https://github.com/OleksandrKrupko/mac-os-debloat) | Oleksandr Krupko | MIT | Adapted code | Deep Debloat service catalog, presets and re-applying the profile at login |
+| [RemoveMacAI](https://github.com/omlahore/RemoveMacAI) | omlahore | MIT | Adapted code | Apple Intelligence controls, privacy tweaks and AI model removal |
+| [pared](https://github.com/4evy/pared) | 4evy | MIT | Adapted code | Map of Apple's AI models and blocking new downloads (via RemoveMacAI) |
+| [PureMac](https://github.com/momenbasel/PureMac) | PureMac Contributors | MIT | Adapted code | Cleanup categories, developer caches, orphans, duplicates and large files |
+| [Leftovers](https://github.com/arpwal/leftovers) | Arpit Agarwal | MIT | Adapted code | Likely memory leak detector and AI agent sessions |
+| [machete](https://github.com/rayone/machete) | Machete Contributors | MIT | Adapted code | Turning off system extensions with restore |
+| [Mole](https://github.com/tw93/Mole) | tw93 | GPL-3.0 | Idea only, rebuilt from scratch | Disk analyzer and password-free maintenance |
+| [Pearcleaner](https://github.com/alienator88/Pearcleaner) | alienator88 | Apache-2.0 + Commons Clause | Idea only, rebuilt from scratch | Orphaned file search, Homebrew and installed .pkg packages |
+| [KnockKnock](https://github.com/objective-see/KnockKnock) | Objective-See | GPL-3.0 | Idea only, rebuilt from scratch | Startup and background items in 11 categories |
+| [privacy.sexy](https://github.com/undergroundwires/privacy.sexy) | undergroundwires | AGPL-3.0 | Consulted | Reference for checking privacy tweaks |
+| [AppWrangler](https://github.com/IntarsO/AppWrangler) | IntarsO | GPL-2.0 | Idea only, rebuilt from scratch | Moving apps to efficiency cores and freezing idle apps |
+| [GreenRAM](https://github.com/lwj1994/greenram) | lwj1994 | None declared | Idea only, rebuilt from scratch | Quitting forgotten apps automatically, with an exception list |
+| [Desolarium](https://github.com/ut0mt8/Desolarium) | ut0mt8 | None declared | Consulted | Consulted about Liquid Glass. Its technique was left out because it needs code injection with SIP off |
+| [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests) | ProfileManifests | None declared | Consulted | Checking configuration profile (.mobileconfig) keys |
+| [macos-debloater](https://github.com/blessed0x/macos-debloater) | blessed0x | None declared | Idea only, rebuilt from scratch | Sleep settings (pmset) shown as a command to copy |
+
+The app lists the same credits under **Updates**, and shows when one of these projects publishes something new.
 
 ## Keywords
 

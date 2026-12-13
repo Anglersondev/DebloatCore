@@ -16,7 +16,8 @@ struct MacVeyraApp: App {
     init() {
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.
         NSApplication.shared.setActivationPolicy(.regular)
-        UserDefaults.standard.register(defaults: [InterfaceLanguage.preferenceKey: InterfaceLanguage.system.rawValue])
+        UserDefaults.standard.register(defaults: [InterfaceLanguage.preferenceKey: InterfaceLanguage.system.rawValue,
+                                                  Preferences.autoCheckSources: true])
         _launch = State(initialValue: Result { AppModel(catalog: try Catalog.loadBundled()) })
         // Apps congelados ou rebaixados só ficam assim enquanto o DebloatCore está aberto.
         AppThrottle.shared.releaseAll()
@@ -152,6 +153,7 @@ struct RootView: View {
                     Section(group.title) {
                         ForEach(group.modules) { m in
                             Label(m.title, systemImage: m.symbol)
+                                .badge(m == .updates ? model.sources.badgeCount(macOS: model.currentMacOSLabel) : 0)
                                 .tag(m)
                         }
                     }
@@ -165,6 +167,7 @@ struct RootView: View {
         .onAppear {
             if phase == .active { model.startSampling() }
             model.refreshAll()
+            model.sources.start(currentMacOS: model.currentMacOSLabel)
         }
         .onDisappear { model.stopSampling() }
         .onChange(of: phase) { _, value in
@@ -235,6 +238,8 @@ enum Preferences {
     static let autoQuitIdleHours = "autoQuitIdleHours"
     /// Identificadores de apps que nunca são fechados sozinhos, separados por vírgula.
     static let autoQuitExceptions = "autoQuitExceptions"
+    /// Procurar novidades dos projetos de referência uma vez por dia.
+    static let autoCheckSources = "autoCheckSources"
 }
 
 enum AppAppearance: String, CaseIterable {
@@ -262,6 +267,7 @@ struct AppSettingsView: View {
     @AppStorage(Preferences.appearance) private var appearance = AppAppearance.system
     @AppStorage(Preferences.startPage) private var startPage = Module.dashboard.rawValue
     @AppStorage(Preferences.backupBeforeEditing) private var backupBeforeEditing = true
+    @AppStorage(Preferences.autoCheckSources) private var autoCheckSources = true
 
     var body: some View {
         Form {
@@ -285,6 +291,13 @@ struct AppSettingsView: View {
             Section(L("Perfis", "Profiles")) {
                 Toggle(L("Sugerir backup ao editar um perfil", "Suggest a backup when editing a profile"),
                        isOn: $backupBeforeEditing)
+            }
+            Section(L("Atualizações", "Updates")) {
+                Toggle(L("Procurar novidades das fontes uma vez por dia", "Look for news from the source projects once a day"),
+                       isOn: $autoCheckSources)
+                Text(L("Consulta só a página pública de cada projeto no GitHub. Nenhum dado seu é enviado.",
+                       "Only reads each project's public GitHub page. None of your data is sent."))
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

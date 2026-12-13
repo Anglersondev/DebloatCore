@@ -19,7 +19,7 @@ public enum ProfileGuard {
         var order: [Target] = []
         var wanted = Set<Target>()
         let finished: Set<TransactionState> = [.committed, .failed, .rolledBack]
-        for t in transactions.sorted(by: { $0.createdAt < $1.createdAt }) where finished.contains(t.state) {
+        for t in transactions.sorted(by: { $0.happened(before: $1) }) where finished.contains(t.state) {
             for e in t.entries {
                 let done = e.attempted != false && (e.status == .verified || e.status == .applied)
                 switch e.operation {
@@ -37,13 +37,47 @@ public enum ProfileGuard {
         return order.filter { wanted.contains($0) }
     }
 
+    /// Ajustes de preferência que o DebloatCore gravou e que ninguém restaurou, com o último valor
+    /// pedido. Atualizações do macOS costumam desfazer alguns deles. Só do usuário (inclusive
+    /// ByHost): `/Library/Preferences` exige o helper.
+    public static func desiredPreferences(from transactions: [ChangeTransaction]) -> [(target: PreferenceTarget, value: PreferenceValue)] {
+        var order: [PreferenceTarget] = []
+        var wanted: [PreferenceTarget: PreferenceValue] = [:]
+        let finished: Set<TransactionState> = [.committed, .failed, .rolledBack]
+        for t in transactions.sorted(by: { $0.happened(before: $1) }) where finished.contains(t.state) {
+            for e in t.entries {
+                guard case .setPreference(let target, let value) = e.operation, target.scope != .system else { continue }
+                let done = e.attempted != false && (e.status == .verified || e.status == .applied)
+                switch t.kind {
+                case .restore where done:
+                    // Restaurado pelo usuário: o DebloatCore deixa de cuidar dessa chave.
+                    wanted.removeValue(forKey: target)
+                case .apply where done || (t.state != .rolledBack && e.status == .skipped):
+                    wanted[target] = value
+                    if !order.contains(target) { order.append(target) }
+                default:
+                    break
+                }
+            }
+        }
+        return order.compactMap { target in wanted[target].map { (target: target, value: $0) } }
+    }
+
     /// Plano de reaplicação. O planejador marca como "já aplicado" o que continua
     /// desativado, então executar o plano só toca no que o sistema reativou.
+    /// `includePreferences` também confere os ajustes de preferência (usado pelo app, depois de
+    /// uma atualização do macOS); o agente de login continua só com os serviços.
     public static func plan(transactions: [ChangeTransaction], catalog: Catalog,
-                            planner: OperationPlanner, backend: SystemBackend) -> OperationPlan {
-        let requests = desiredDisabled(from: transactions).map { target -> (operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?) in
+                            planner: OperationPlanner, backend: SystemBackend,
+                            includePreferences: Bool = false) -> OperationPlan {
+        var requests = desiredDisabled(from: transactions).map { target -> (operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?) in
             let service = catalog.service(label: target.label)
             return (.disableService(label: target.label, domain: target.domain), service?.risk ?? .low, service)
+        }
+        if includePreferences {
+            for (target, value) in desiredPreferences(from: transactions) {
+                requests.append((operation: .setPreference(target, value), risk: .low, service: nil))
+            }
         }
         return planner.plan(title: transactionTitle, requests: requests, backend: backend)
     }

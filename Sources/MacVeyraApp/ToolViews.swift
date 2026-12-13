@@ -405,6 +405,8 @@ struct HistoryView: View {
 }
 
 struct AboutView: View {
+    @Environment(AppModel.self) private var model
+
     var body: some View {
         VStack(spacing: 10) {
             Image(nsImage: NSApp.applicationIconImage)
@@ -416,6 +418,8 @@ struct AboutView: View {
             Text(L("Versão \(AppIdentity.displayVersion)", "Version \(AppIdentity.displayVersion)"))
             Text(L("Desenvolvido por \(AppIdentity.developer)", "Developed by \(AppIdentity.developer)"))
             Link(L("Repositório e versões", "Repository and releases"), destination: AppIdentity.releasesURL)
+            Button(L("Créditos aos projetos de referência", "Credits to the reference projects")) { model.selection = .updates }
+                .buttonStyle(.link)
             Text(L("Gratuito. Funciona localmente, sem telemetria e sem conexão obrigatória.",
                    "Free. Runs locally, with no telemetry and no required connection."))
                 .font(.caption).foregroundStyle(.secondary)
