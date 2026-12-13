@@ -12,6 +12,7 @@
 <p align="center">
   <a href="https://github.com/Anglersondev/DebloatCore/releases/latest/download/DebloatCore-1.0.dmg"><strong>Download DebloatCore 1.0 for macOS</strong></a>
   · <a href="https://github.com/Anglersondev/DebloatCore/releases/latest">Release notes and checksums</a>
+  · <a href="https://pixgg.com/Anglerson">Support DebloatCore</a>
 </p>
 
 DebloatCore is a free Mac cleaner, app uninstaller and system utility for Apple silicon. Review `launchd` services and login items, clean developer caches, configure Apple Intelligence restrictions, and monitor CPU, memory and disk usage in one native SwiftUI app. Preview supported changes and use **History** to restore settings tracked by DebloatCore.

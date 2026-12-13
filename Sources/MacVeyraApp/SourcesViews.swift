@@ -176,7 +176,7 @@ struct CreditsCard: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        Card(title: L("Créditos", "Credits"), symbol: "heart") {
+        Card(title: L("Créditos", "Credits"), symbol: "book.closed") {
             Text(L("O DebloatCore existe graças a estes projetos. Código só foi adaptado de projetos com licença MIT, com o aviso mantido em THIRD_PARTY_NOTICES.md. Dos demais, só a ideia foi refeita do zero.",
                    "DebloatCore exists thanks to these projects. Code was only adapted from MIT-licensed projects, with the notice kept in THIRD_PARTY_NOTICES.md. From the others, only the idea was rebuilt from scratch."))
                 .font(.callout).foregroundStyle(.secondary)

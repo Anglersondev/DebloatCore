@@ -420,6 +420,9 @@ struct AboutView: View {
             Link(L("Repositório e versões", "Repository and releases"), destination: AppIdentity.releasesURL)
             Button(L("Créditos aos projetos de referência", "Credits to the reference projects")) { model.selection = .updates }
                 .buttonStyle(.link)
+            Link(destination: AppIdentity.donationURL) {
+                Label(L("Apoie o DebloatCore", "Support DebloatCore"), systemImage: "cup.and.saucer")
+            }
             Text(L("Gratuito. Funciona localmente, sem telemetria e sem conexão obrigatória.",
                    "Free. Runs locally, with no telemetry and no required connection."))
                 .font(.caption).foregroundStyle(.secondary)
