@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0 (build 1, update 10)
+
+- Apple Intelligence profiles that opt into model download blocking use the revised URL from RemoveMacAI 1.3.4. An older installed profile needs to be exported again and replaced to pick up the change.
+- Cache cleanup preserves folders containing sockets and other special files. It checks again before deleting, skips caches for apps that have since opened, and counts hard links once within each item.
+- The source update notice uses an amber accent. Reviewed all 15 source projects and recorded the latest reviewed activity from the eight that changed.
+
 ## 1.0.0 (build 9)
 
 - Updates shows the installed build and checks GitHub for a newer installer, even if the public version number is still 1.0.

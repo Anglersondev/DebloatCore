@@ -272,6 +272,8 @@ struct AIView: View {
                     Text(L("Usa uma preferência não documentada pela Apple. O efeito sobre downloads ainda precisa de validação por versão e build do macOS.",
                            "Uses an undocumented Apple preference. Its effect on downloads still needs validation by macOS version and build."))
                         .font(.caption).foregroundStyle(.secondary)
+                    Text(MobileConfigBuilder.downloadBlockMigration.localized)
+                        .font(.caption).foregroundStyle(.secondary)
                 }
                 Card(title: L("Privacidade e restrições do perfil", "Privacy and profile restrictions"), symbol: "hand.raised") {
                     ForEach(model.catalog.tweaks.filter { $0.changes.contains { $0.needsConfigurationProfile } }) { t in

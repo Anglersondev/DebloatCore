@@ -3,7 +3,7 @@
  "downloadBlock": {
   "domain": "com.apple.MobileAsset",
   "keyPrefix": "DownloadServerBaseURLOverride-",
-  "blockedURL": "https://127.0.0.1:9/macveyra-blocked/",
+  "blockedURL": "https://updates.cdn-apple.com/removemacai-blocked/",
   "experimental": true
  },
  "modelSets": [

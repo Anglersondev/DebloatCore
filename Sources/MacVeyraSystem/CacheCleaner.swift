@@ -31,8 +31,8 @@ public enum CacheCleaner {
         public var detail: LocalizedText {
             switch self {
             case .appCaches:
-                return LocalizedText(ptBR: "Arquivos temporários que os apps recriam quando precisam. Os apps abertos agora e os serviços da Apple ficam de fora.",
-                                     en: "Temporary files apps recreate when needed. Apps open right now and Apple services are skipped.")
+                return LocalizedText(ptBR: "Arquivos temporários que os apps recriam quando precisam. Apps abertos, serviços da Apple e pastas com sockets ficam de fora.",
+                                     en: "Temporary files apps recreate when needed. Open apps, Apple services, and folders with sockets are skipped.")
             case .oldLogs:
                 return LocalizedText(ptBR: "Registros de apps que não foram alterados na última semana.",
                                      en: "App logs not modified in the last week.")
@@ -68,6 +68,13 @@ public enum CacheCleaner {
 
         /// Vão para a Lixeira em vez de serem apagados.
         var movesToTrash: Bool { self == .removedApps || self == .macOSInstallers }
+
+        var isCache: Bool {
+            switch self {
+            case .appCaches, .xcodeDerivedData, .simulatorCaches, .npmCache, .pipCache, .devToolCaches: return true
+            default: return false
+            }
+        }
 
         func roots(home: String) -> [String] {
             switch self {
@@ -120,14 +127,19 @@ public enum CacheCleaner {
 
     /// Pastas de cache que nunca são apagadas (dados que não se recriam sozinhos ou já estão em outra categoria).
     static let keptCacheFolders: Set<String> = [
-        "pip", "com.apple.HomeKit", "com.apple.containermanagerd", "CloudKit", "com.apple.bird",
-        "FamilyCircle", "com.apple.ap.adprivacyd", "com.apple.nsurlsessiond",
+        "pip", "cloudkit", "familycircle",
     ]
+
+    private static func isProtectedAppCache(_ name: String, running: Set<String>) -> Bool {
+        let name = name.lowercased()
+        return name.hasPrefix("com.apple.") || keptCacheFolders.contains(name) || running.contains(name)
+    }
 
     public static func scan(home: String = NSHomeDirectory(), runningBundleIDs: Set<String> = runningBundleIDs(),
                             isCancelled: () -> Bool = { false }) -> [Group] {
         let fm = FileManager.default
         let weekAgo = Date().addingTimeInterval(-7 * 86_400)
+        let running = Set(runningBundleIDs.map { $0.lowercased() })
         var groups: [Group] = []
         for category in Category.allCases {
             if isCancelled() { break }
@@ -140,7 +152,7 @@ public enum CacheCleaner {
                 switch category {
                 case .appCaches:
                     // Serviços da Apple rodam em segundo plano sem aparecer como app aberto.
-                    if keptCacheFolders.contains(name) || runningBundleIDs.contains(name) || name.hasPrefix("com.apple.") { continue }
+                    if isProtectedAppCache(name, running: running) { continue }
                 case .oldLogs:
                     // A data da pasta não diz a idade dos registros dentro dela. Pasta inteira só
                     // quando todos os arquivos são antigos; senão, só os arquivos antigos.
@@ -154,7 +166,13 @@ public enum CacheCleaner {
                     guard name.hasSuffix(".ipsw") else { continue }
                 default: break
                 }
-                let size = allocatedSize(path)
+                let size: Int64
+                if category.isCache {
+                    guard let cacheSize = removableCacheSize(path, isCancelled: isCancelled) else { continue }
+                    size = cacheSize
+                } else {
+                    size = allocatedSize(path)
+                }
                 if size > 0 { items.append(Item(path: path, bytes: size)) }
             }
             }
@@ -228,12 +246,22 @@ public enum CacheCleaner {
                     var info = stat()
                     guard lstat(path, &info) == 0 else { continue }
                     guard info.st_uid == geteuid() else { throw CocoaError(.fileWriteNoPermission) }
+                    if group.category == .appCaches {
+                        let running = Set(runningBundleIDs().map { $0.lowercased() })
+                        let name = URL(fileURLWithPath: path).lastPathComponent
+                        guard !isProtectedAppCache(name, running: running) else { throw CocoaError(.fileWriteNoPermission) }
+                    }
+                    var removedBytes = item.bytes
+                    if group.category.isCache {
+                        guard let currentSize = removableCacheSize(path) else { throw CocoaError(.fileWriteNoPermission) }
+                        removedBytes = currentSize
+                    }
                     if group.category.movesToTrash {
                         try fm.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)
                     } else {
                         try fm.removeItem(atPath: path)
                     }
-                    result.removedBytes += item.bytes
+                    result.removedBytes += removedBytes
                     result.removedItems += 1
                 } catch {
                     result.skipped.append(item.path)
@@ -241,6 +269,39 @@ public enum CacheCleaner {
             }
         }
         return result
+    }
+
+    /// Refuse a cache when it contains an active endpoint, crosses a mount, or cannot be inspected.
+    /// lstat treats symbolic links as entries and never follows their targets.
+    private static func removableCacheSize(_ path: String, isCancelled: () -> Bool = { false }) -> Int64? {
+        var root = stat()
+        var parent = stat()
+        let parentPath = (path as NSString).deletingLastPathComponent
+        guard !isCancelled(), lstat(path, &root) == 0, stat(parentPath, &parent) == 0,
+              root.st_dev == parent.st_dev else { return nil }
+        switch root.st_mode & S_IFMT {
+        case S_IFREG, S_IFLNK: return Int64(root.st_blocks) * 512
+        case S_IFDIR: break
+        default: return nil
+        }
+
+        var unreadable = false
+        guard let entries = FileManager.default.enumerator(at: URL(fileURLWithPath: path),
+                                                           includingPropertiesForKeys: [], options: [],
+                                                           errorHandler: { _, _ in unreadable = true; return false }) else { return nil }
+        var total: Int64 = 0
+        var hardLinks = Set<ino_t>()
+        for case let entry as URL in entries {
+            var info = stat()
+            guard !isCancelled(), lstat(entry.path, &info) == 0, info.st_dev == root.st_dev else { return nil }
+            switch info.st_mode & S_IFMT {
+            case S_IFREG:
+                if info.st_nlink == 1 || hardLinks.insert(info.st_ino).inserted { total += Int64(info.st_blocks) * 512 }
+            case S_IFDIR, S_IFLNK: break
+            default: return nil
+            }
+        }
+        return unreadable ? nil : total
     }
 
     /// Tamanho ocupado em disco, sem seguir links simbólicos.

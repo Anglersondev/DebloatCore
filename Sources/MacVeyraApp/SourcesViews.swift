@@ -57,6 +57,7 @@ struct SourceNewsCard: View {
             if !changes.isEmpty {
                 Label(L("Novidades a caminho", "Upstream updates found"), systemImage: "bell")
                     .font(.headline)
+                    .foregroundStyle(.orange)
                 Text(L("Há mudanças para o autor revisar antes da próxima versão. Acompanhe no GitHub para saber quando a atualização do DebloatCore sair.",
                        "There are changes for the maintainer to review for the next release. Follow on GitHub to see when the DebloatCore update is available."))
                     .font(.callout).foregroundStyle(.secondary)

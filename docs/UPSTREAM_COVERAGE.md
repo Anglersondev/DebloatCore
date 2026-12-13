@@ -1,4 +1,4 @@
-# Cobertura dos 14 projetos de referência no DebloatCore
+# Cobertura dos projetos de referência no DebloatCore
 
 Revisão de 8 de dezembro de 2026, atualizada depois de trazer as funções dos 14 projetos para a branch `claude/correcoes-revisao`. As seções de detalhe abaixo descrevem a situação antes dessa leva; a tabela de resumo é a atual.
 
@@ -12,8 +12,23 @@ A licença decide *como* algo pode entrar. Projetos MIT podem ter código adapta
 
 1. Em **Atualizações → Novidades das fontes**, clique em **Verificar agora** e depois em **Copiar para revisão**. O resumo reúne os projetos que mudaram, os links e as datas da última revisão e da mudança mais recente.
 2. Confira os commits e as releases. Se o resumo indicar mais commits, abra o histórico no GitHub antes de avançar a data. Registre no changelog as mudanças que entraram no DebloatCore. Em `Sources/MacVeyraCore/Resources/upstreams.json`, avance o `reviewedAt` de cada projeto até a última mudança conferida, inclusive quando a decisão for manter a implementação atual. Use o horário UTC do resumo e deixe as fontes que ainda aguardam avaliação na data anterior.
-3. Aumente `build` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`, compile e verifique o instalador. Publique ou atualize a release no GitHub com a tag `v<versão>-build<número>` e envie os novos arquivos e checksums. Por exemplo, `v1.0-build10` faz instalações da build 9 reconhecerem a atualização sem mudar a versão pública 1.0.
+3. Atualize `build` e aumente `updateSequence` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`. Compile, verifique o instalador e publique no GitHub usando a tag `v<versão>-build<updateSequence>`. A tag `v1.0-build10` identifica o instalador 1.0 build 1 e mantém a atualização visível para instalações anteriores.
 4. Na build publicada, confira **Atualizações**. A versão deve indicar a build mais recente. A seção **Créditos** mostra a data registrada para cada fonte, e as novidades posteriores aparecem na próxima consulta.
+
+## Revisão de 13 de dezembro de 2026
+
+| Projeto | Decisão |
+| --- | --- |
+| [RemoveMacAI](https://github.com/omlahore/RemoveMacAI/releases/tag/v1.3.4) | A URL revisada foi incorporada à exportação experimental. As mudanças de checkout e planos dizem respeito ao serviço Pro do projeto original. |
+| [mac-os-debloat](https://github.com/OleksandrKrupko/mac-os-debloat/releases/tag/v0.14.1) | Confirmado que o perfil Equilibrado já preserva os dois serviços envolvidos no caso de CPU alta da Siri. |
+| [Mole](https://github.com/tw93/Mole/releases/tag/V1.77.0) | Implementação própria para preservar caches com sockets, conferir apps abertos antes de excluir e contar hard links dentro de um item. |
+| [pared](https://github.com/4evy/pared/commits/master/) | A revisão da compatibilidade do bloqueio com atualizações do macOS serviu de referência para a correção. O DebloatCore mantém o próprio editor de perfis. |
+| [PureMac](https://github.com/momenbasel/PureMac/commits/) | A atividade revisada atualizou o gráfico de estrelas. |
+| [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests/pull/991) | Mudanças no manifesto e nos índices do Jamf Setup Manager 1.5. Os perfis de Apple Intelligence usam outros payloads. |
+| [Desolarium](https://github.com/ut0mt8/Desolarium/commits/) | O material revisado descreve a técnica de personalização do Liquid Glass. O DebloatCore usa os ajustes oferecidos pelo macOS. |
+| [macos-debloater](https://github.com/blessed0x/macos-debloater/commits/) | Revisado o commit inicial. Os ajustes de repouso já estão documentados na seção Energia do DebloatCore. |
+
+Leftovers, machete, Pearcleaner, KnockKnock, privacy.sexy, AppWrangler e GreenRAM estavam sem atividade nova desde suas revisões registradas.
 
 ## Resumo
 

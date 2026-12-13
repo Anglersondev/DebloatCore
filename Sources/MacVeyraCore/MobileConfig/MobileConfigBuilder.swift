@@ -137,9 +137,13 @@ public struct MobileConfigBuilder: Sendable {
         if req.blockModelDownloads && !req.disabledAIFeatures.isEmpty {
             let kept = Set(catalog.aiFeatures.map(\.id)).subtracting(req.disabledAIFeatures)
             let block = catalog.aiDownloadBlock
-            for set in catalog.modelSetsRemovable(keeping: kept, on: macOS) {
+            let sets = catalog.modelSetsRemovable(keeping: kept, on: macOS)
+            for set in sets {
                 try addPreference(domain: block.domain, key: block.keyPrefix + set.assetType, value: .string(block.blockedURL))
                 summary.append(LocalizedText(ptBR: "Bloquear download: \(set.title.localized) (experimental)", en: "Download blocking: \(set.title.localized) (experimental)").localized)
+            }
+            if !sets.isEmpty {
+                warnings.insert(Self.downloadBlockMigration.localized)
             }
         }
         for id in req.tweaks.sorted() {
@@ -208,6 +212,11 @@ public struct MobileConfigBuilder: Sendable {
                             bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14], bytes[15]))
         return u.uuidString
     }
+
+    public static let downloadBlockMigration = LocalizedText(
+        ptBR: "Se você instalou um perfil antigo com bloqueio de downloads, gere o perfil de novo com o mesmo identificador e substitua o anterior em Ajustes do Sistema antes de atualizar o macOS.",
+        en: "If you installed an older profile with model download blocking, export it again with the same identifier and replace the old profile in System Settings before updating macOS."
+    )
 
     /// Instruções de instalação manual, exibidas junto da exportação.
     public static let installInstructions = LocalizedText(

@@ -10,6 +10,8 @@ DebloatCore's MobileConfig Studio creates a configuration profile for selected A
 
 Validation in DebloatCore checks the file structure. Enforcement needs verification on the target macOS build and deployment channel. The optional download-blocking setting uses an undocumented preference and is experimental. Apple deprecated legacy restrictions such as Writing Tools and Genmoji in macOS 26.4 and directs managed environments to its declarative Intelligence Settings configuration. That declaration is available for supervised macOS enrollment. Physical model removal is pending. [Apple legacy restrictions](https://developer.apple.com/documentation/devicemanagement/restrictions) · [Apple declarative Intelligence Settings](https://developer.apple.com/documentation/devicemanagement/intelligencesettings)
 
+If you installed an earlier profile with download blocking, export it again with the same identifier and replace it in System Settings before updating macOS. New exports use the revised URL from RemoveMacAI to address retries during system updates. [RemoveMacAI v1.3.4](https://github.com/omlahore/RemoveMacAI/releases/tag/v1.3.4)
+
 ## Public page metadata
 
 | Field | Copy |

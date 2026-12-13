@@ -137,6 +137,23 @@ final class ProfileAndMobileConfigTests: XCTestCase {
         XCTAssertEqual(restrictions["PayloadUUID"] as? String, "0C3C3800-67E2-5A46-9E33-BBC4A96E5D35")
     }
 
+    func testExperimentalDownloadBlockUsesAppleEndpointAndStableProfileIdentity() throws {
+        let builder = MobileConfigBuilder(catalog: catalog, macOS: MacOSVersion(27, 3))
+        let selected = Set(catalog.aiFeatures.map(\.id))
+        let standard = try builder.build(MobileConfigRequest(slug: "ai-off", disabledAIFeatures: selected))
+        let blocking = try builder.build(MobileConfigRequest(slug: "ai-off", disabledAIFeatures: selected,
+                                                             blockModelDownloads: true))
+        XCTAssertEqual(blocking.identifier, standard.identifier)
+        let block = catalog.aiDownloadBlock
+        let values = try XCTUnwrap(blocking.forcedPreferences[block.domain])
+        let overrides = values.filter { $0.key.hasPrefix(block.keyPrefix) }
+        XCTAssertFalse(overrides.isEmpty)
+        XCTAssertTrue(overrides.values.allSatisfy { $0 == .string("https://updates.cdn-apple.com/removemacai-blocked/") })
+        XCTAssertFalse(standard.xml.contains(block.keyPrefix))
+        XCTAssertTrue(blocking.warnings.contains(MobileConfigBuilder.downloadBlockMigration.localized))
+        XCTAssertTrue(MobileConfigValidator.validate(blocking.data).allSatisfy { $0.severity != .error })
+    }
+
     func testRebrandKeepsLocalDataAndUsesCanonicalRepository() {
         XCTAssertEqual(AppIdentity.supportDirectory().lastPathComponent, "MacVeyra")
         XCTAssertEqual(AppIdentity.bundleIdentifier, "com.anglersondev.macveyra")

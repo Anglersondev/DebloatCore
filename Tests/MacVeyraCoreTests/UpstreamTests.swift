@@ -104,6 +104,13 @@ final class UpstreamTests: XCTestCase {
         }
     }
 
+    func testPublicBuildResetStillAdvancesTheUpdateSequence() throws {
+        let installed = try XCTUnwrap(AppReleaseVersion(tag: "v1.0-build9"))
+        let current = try XCTUnwrap(AppReleaseVersion(tag: AppIdentity.releaseTag))
+        XCTAssertEqual(current.version, installed.version)
+        XCTAssertEqual(current.status(comparedTo: installed), .updateAvailable)
+    }
+
     private func sampleSource() throws -> UpstreamSource {
         let json = #"{"schemaVersion":1,"testedMacOS":"27.3","sources":[{"id":"x","name":"X","author":"","repository":"a/b","license":"MIT","relation":"adapted","track":"both","reviewedAt":"2026-12-08T00:00:00Z","usedFor":{"pt-BR":"x","en":"x"}}]}"#
         return try XCTUnwrap(UpstreamCatalog.decode(Data(json.utf8)).sources.first)

@@ -105,8 +105,7 @@ struct UpdatesView: View {
         case .current:
             return L("Você está com a build mais recente do DebloatCore.", "You have the latest DebloatCore build.")
         case .newer(let release):
-            let build = release.build.map { " (build \($0))" } ?? ""
-            return L("Atualização disponível: \(release.version)\(build).", "Update available: \(release.version)\(build).")
+            return L("Atualização do DebloatCore \(release.version) disponível.", "A DebloatCore \(release.version) update is available.")
         case .installedIsNewer:
             return L("A build instalada é mais recente que a publicada.", "The installed build is newer than the published release.")
         case .unknownVersion(let version):

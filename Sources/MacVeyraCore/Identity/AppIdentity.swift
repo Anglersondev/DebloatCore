@@ -15,8 +15,10 @@ public enum AppIdentity {
     public static let releasesURL = repositoryURL.appendingPathComponent("releases")
     public static let donationURL = URL(string: "https://pixgg.com/Anglerson")!
     public static let version = "1.0.0"
-    public static let build = "9"
-    public static var releaseTag: String { "v\(displayVersion)-build\(build)" }
+    public static let build = "1"
+    // Keep the GitHub update sequence increasing so builds 8 and 9 can detect this release.
+    public static let updateSequence = 10
+    public static var releaseTag: String { "v\(displayVersion)-build\(updateSequence)" }
     public static var displayVersion: String { MacOSVersion(string: version)?.description ?? version }
 
     /// Prefixo usado em identificadores de perfis mobileconfig gerados pelo app.
