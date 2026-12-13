@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0 (build 9)
+
+- Updates shows the installed build and checks GitHub for a newer installer, even if the public version number is still 1.0.
+- Source news compares each project with the review recorded in the installed build. Marking an item as seen clears its unread badge. The source update notice stays visible until the project’s review is updated in a new build.
+- The review summary includes the reviewed and latest timestamps for each project, along with links for the maintainer.
+
+## 1.0.0 (build 8)
+
+- Credits uses a book icon, and About links to optional donations through PixGG.
+
 ## 1.0.0 (build 7)
 
 - Experimental AI model removal respects the macOS asset service’s authorization result. You can still configure Apple Intelligence restrictions through a removable profile.

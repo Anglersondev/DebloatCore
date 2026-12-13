@@ -42,30 +42,43 @@ struct MacOSReviewCard: View {
 struct SourceNewsCard: View {
     @Environment(AppModel.self) private var model
     @ViewState private var copied = false
+    @ViewState private var showSeen = false
 
     var body: some View {
         let sources = model.sources
         let pending = sources.pendingNews
+        let changes = sources.changesSinceReview
         Card(title: L("Novidades das fontes", "News from the source projects"), symbol: "dot.radiowaves.left.and.right") {
-            Text(L("Projetos que inspiraram o DebloatCore. Quando um deles muda, a novidade aparece aqui para entrar numa próxima versão. O app só lê os títulos públicos no GitHub: nada é baixado nem instalado.",
-                   "Projects that inspired DebloatCore. When one of them changes, the news shows up here so it can go into a future version. The app only reads public titles on GitHub: nothing is downloaded or installed."))
+            Text(L("Compara as novidades públicas do GitHub com a revisão de cada projeto incluída na build \(AppIdentity.build).",
+                   "Compares public GitHub activity with each project’s review included in build \(AppIdentity.build)."))
                 .font(.callout).foregroundStyle(.secondary)
-            Text(statusLine(sources: sources, pendingCount: pending.count))
+            Text(statusLine(sources: sources, changedCount: changes.count))
                 .font(.callout)
+            if !changes.isEmpty {
+                Label(L("Novidades a caminho", "Upstream updates found"), systemImage: "bell")
+                    .font(.headline)
+                Text(L("Há mudanças para o autor revisar antes da próxima versão. Acompanhe no GitHub para saber quando a atualização do DebloatCore sair.",
+                       "There are changes for the maintainer to review for the next release. Follow on GitHub to see when the DebloatCore update is available."))
+                    .font(.callout).foregroundStyle(.secondary)
+                Link(L("Acompanhar no GitHub", "Follow on GitHub"), destination: AppIdentity.releasesURL)
+            }
             HStack {
                 Button(L("Verificar agora", "Check now")) { Task { await sources.check() } }
                     .buttonStyle(.borderedProminent)
                     .disabled(sources.isChecking || sources.catalog == nil)
-                Button(copied ? L("Copiado", "Copied") : L("Copiar resumo", "Copy summary")) { copySummary() }
-                    .disabled(pending.isEmpty && !model.isNewerThanTestedMacOS)
+                Button(copied ? L("Copiado", "Copied") : L("Copiar para revisão", "Copy review summary")) { copySummary() }
+                    .disabled(changes.isEmpty && !model.isNewerThanTestedMacOS)
                 if !pending.isEmpty {
                     Button(L("Marcar tudo como visto", "Mark all as seen")) { sources.markAllSeen() }
                 }
                 if sources.isChecking { ProgressView().controlSize(.small) }
             }
-            ForEach(pending, id: \.source.id) { item in
+            if pending.count < changes.count {
+                Toggle(L("Mostrar projetos já vistos", "Show projects marked as seen"), isOn: $showSeen)
+            }
+            ForEach(showSeen ? changes : pending, id: \.source.id) { item in
                 Divider()
-                SourceNewsRow(item: item)
+                SourceNewsRow(item: item, isUnread: pending.contains { $0.source.id == item.source.id })
             }
             ForEach(problems(sources), id: \.self) { line in
                 Text(line).font(.caption).foregroundStyle(.secondary)
@@ -73,17 +86,22 @@ struct SourceNewsCard: View {
         }
     }
 
-    private func statusLine(sources: SourceUpdates, pendingCount: Int) -> String {
+    private func statusLine(sources: SourceUpdates, changedCount: Int) -> String {
         if sources.isChecking { return L("Consultando o GitHub…", "Checking GitHub…") }
         guard let checked = sources.report?.checkedAt else {
             return L("Ainda não verificado.", "Not checked yet.")
         }
         let when = checked.formatted(.relative(presentation: .named))
-        if pendingCount == 0 {
-            return L("Tudo em dia. Última verificação: \(when).", "All up to date. Last check: \(when).")
+        if changedCount > 0 {
+            return L("Projetos com novidades após a revisão: \(changedCount). Última verificação: \(when).",
+                     "Projects with changes since review: \(changedCount). Last check: \(when).")
         }
-        return L("\(pendingCount) projeto(s) com novidade. Última verificação: \(when).",
-                 "\(pendingCount) project(s) with news. Last check: \(when).")
+        if sources.uncheckedSourceCount > 0 {
+            return L("Verificação parcial. Projetos indisponíveis: \(sources.uncheckedSourceCount).",
+                     "Partial check. Unavailable projects: \(sources.uncheckedSourceCount).")
+        }
+        return L("Nenhuma novidade desde a revisão desta build. Última verificação: \(when).",
+                 "No changes since this build’s review. Last check: \(when).")
     }
 
     /// Projetos que não puderam ser consultados, em linguagem simples.
@@ -112,9 +130,9 @@ struct SourceNewsCard: View {
 
     private func copySummary() {
         let tested = model.sources.catalog?.testedMacOS
-        let text = UpstreamSummary.markdown(news: model.sources.pendingNews,
+        let text = UpstreamSummary.markdown(news: model.sources.changesSinceReview,
                                             macOS: tested.map { (model.currentMacOSLabel, $0) },
-                                            appVersion: AppIdentity.displayVersion)
+                                            appVersion: "\(AppIdentity.displayVersion) (build \(AppIdentity.build))")
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
         copied = true
@@ -124,6 +142,7 @@ struct SourceNewsCard: View {
 private struct SourceNewsRow: View {
     @Environment(AppModel.self) private var model
     let item: UpstreamNews
+    let isUnread: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -134,8 +153,10 @@ private struct SourceNewsRow: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button(L("Marcar como visto", "Mark as seen")) { model.sources.markSeen(item) }
-                    .controlSize(.small)
+                if isUnread {
+                    Button(L("Marcar como visto", "Mark as seen")) { model.sources.markSeen(item) }
+                        .controlSize(.small)
+                }
             }
             ForEach(item.releases, id: \.url) { release in
                 VStack(alignment: .leading, spacing: 2) {
@@ -199,6 +220,9 @@ struct CreditsCard: View {
                             .background(Capsule().fill(Color.secondary.opacity(0.15)))
                     }
                     Text("\(relation(source.relation)) · \(source.usedFor.localized)")
+                        .font(.caption).foregroundStyle(.secondary)
+                    let reviewed = source.reviewedAt.formatted(date: .abbreviated, time: .omitted)
+                    Text(L("Revisado até \(reviewed)", "Reviewed through \(reviewed)"))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }

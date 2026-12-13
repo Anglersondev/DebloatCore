@@ -61,27 +61,27 @@ struct LabView: View {
 }
 
 struct UpdatesView: View {
-    private enum Check: Equatable {
-        case idle, checking, noRelease, current(String), newer(String), unknownVersion(String), unavailable
-    }
-
-    private struct Release: Decodable { let tag_name: String }
-    @ViewState private var check = Check.idle
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Card(title: L("Versão instalada", "Installed version"), symbol: "shippingbox") {
                     LabeledContent(AppIdentity.name, value: AppIdentity.displayVersion)
+                    LabeledContent("Build", value: AppIdentity.build)
                 }
                 Card(title: L("Releases no GitHub", "GitHub releases"), symbol: "arrow.down.circle") {
                     Text(message).foregroundStyle(.secondary)
                     HStack {
-                        Button(L("Verificar atualizações", "Check for updates")) { Task { await checkForUpdates() } }
+                        Button(L("Verificar atualizações", "Check for updates")) { Task { await model.sources.checkForRelease() } }
                             .buttonStyle(.borderedProminent)
-                            .disabled(check == .checking)
-                        Link(L("Abrir releases", "Open releases"), destination: AppIdentity.releasesURL)
-                        if check == .checking { ProgressView().controlSize(.small) }
+                            .disabled(model.sources.releaseCheck == .checking)
+                        if case .newer = model.sources.releaseCheck {
+                            Link(L("Baixar atualização", "Download update"), destination: AppIdentity.releasesURL.appendingPathComponent("latest"))
+                        } else {
+                            Link(L("Acompanhar no GitHub", "Follow on GitHub"), destination: AppIdentity.releasesURL)
+                        }
+                        if model.sources.releaseCheck == .checking { ProgressView().controlSize(.small) }
                     }
                 }
                 MacOSReviewCard()
@@ -90,61 +90,31 @@ struct UpdatesView: View {
             }
             .padding(20)
         }
+        .task {
+            if model.sources.releaseCheck == .idle && UserDefaults.standard.bool(forKey: Preferences.autoCheckSources) {
+                await model.sources.checkForRelease()
+            }
+        }
     }
 
     private var message: String {
-        switch check {
-        case .idle: return L("Consulte o GitHub para saber se há uma versão mais recente.", "Check GitHub for a newer version.")
+        switch model.sources.releaseCheck {
+        case .idle: return L("Consulte o GitHub para verificar novas builds.", "Check GitHub for new builds.")
         case .checking: return L("Consultando o GitHub…", "Checking GitHub…")
         case .noRelease: return L("Ainda não há um release estável publicado.", "No stable release has been published yet.")
-        case .current(let version):
-            return L("Nenhuma atualização disponível. Release publicado: \(version).",
-                     "No update available. Published release: \(version).")
-        case .newer(let version):
-            return L("Nova versão disponível: \(version).", "New version available: \(version).")
+        case .current:
+            return L("Você está com a build mais recente do DebloatCore.", "You have the latest DebloatCore build.")
+        case .newer(let release):
+            let build = release.build.map { " (build \($0))" } ?? ""
+            return L("Atualização disponível: \(release.version)\(build).", "Update available: \(release.version)\(build).")
+        case .installedIsNewer:
+            return L("A build instalada é mais recente que a publicada.", "The installed build is newer than the published release.")
         case .unknownVersion(let version):
             return L("Confira o release \(version) no GitHub.", "Review release \(version) on GitHub.")
         case .unavailable:
             return L("A consulta falhou. Tente novamente ou abra a página de releases.",
                      "The update check failed. Try again or open the releases page.")
         }
-    }
-
-    @MainActor
-    private func checkForUpdates() async {
-        check = .checking
-        let path = "/repos" + AppIdentity.repositoryURL.path + "/releases/latest"
-        let endpoint = URL(string: "https://api.github.com" + path)!
-        var request = URLRequest(url: endpoint, timeoutInterval: 12)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        let session = URLSession(configuration: .ephemeral)
-        defer { session.finishTasksAndInvalidate() }
-        do {
-            let (data, response) = try await session.data(for: request)
-            switch (response as? HTTPURLResponse)?.statusCode {
-            case 404:
-                check = .noRelease
-            case 200:
-                let tag = try JSONDecoder().decode(Release.self, from: data).tag_name
-                let versionAndBuild = (tag.first == "v" ? String(tag.dropFirst()) : tag).components(separatedBy: "-build")
-                guard versionAndBuild.count <= 2, let version = versionAndBuild.first,
-                      let latest = MacOSVersion(string: version),
-                      let installed = MacOSVersion(string: AppIdentity.version) else {
-                    check = .unknownVersion(tag)
-                    return
-                }
-                let latestBuild = versionAndBuild.count == 2 ? Int(versionAndBuild[1]) : 0
-                guard let latestBuild, latestBuild >= 0 else {
-                    check = .unknownVersion(tag)
-                    return
-                }
-                let installedBuild = Int(AppIdentity.build) ?? 0
-                let isNewer = latest > installed || (latest == installed && latestBuild > installedBuild)
-                check = isNewer ? .newer(latest.description) : .current(latest.description)
-            default:
-                check = .unavailable
-            }
-        } catch { check = .unavailable }
     }
 }
 

@@ -16,7 +16,7 @@ public struct UpstreamSource: Codable, Identifiable, Hashable, Sendable {
     /// O que acompanhar no GitHub.
     public enum Track: String, Codable, Sendable {
         case releases, commits, both
-        /// Releases; quando o projeto não publica releases, os commits.
+        /// Releases desde a revisão ou, se não houver, os commits.
         case auto
     }
 
@@ -212,6 +212,9 @@ public enum UpstreamSummary {
         let pending = news.filter { !$0.isEmpty }
         if pending.isEmpty {
             lines.append("Nenhuma novidade pendente nos projetos de referência.")
+        } else {
+            lines.append("Revise as mudanças abaixo e registre o que entra na próxima build. Atualize reviewedAt só nos projetos que você realmente revisou, até a data da última mudança conferida.")
+            lines.append("")
         }
         for item in pending {
             let source = item.source
@@ -219,6 +222,10 @@ public enum UpstreamSummary {
             lines.append("## \(source.name) (\(license))")
             if let url = source.url { lines.append(url.absoluteString) }
             lines.append("Usado no DebloatCore: \(source.usedFor.ptBR)")
+            lines.append("- Revisado até \(source.reviewedAt.ISO8601Format()).")
+            if let newest = item.newestDate {
+                lines.append("- Mudança mais recente nesta consulta: \(newest.ISO8601Format()).")
+            }
             for release in item.releases {
                 lines.append("- Release \(release.tag) (\(day.string(from: release.date))): \(release.url.absoluteString)")
             }

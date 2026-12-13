@@ -57,8 +57,9 @@ public enum UpstreamChecker {
             if source.track != .commits {
                 status.releases = try await releases(repository, session: session)
             }
+            let hasNewRelease = status.releases.contains { $0.date > since }
             let wantsCommits = source.track == .commits || source.track == .both
-                || (source.track == .auto && status.releases.isEmpty)
+                || (source.track == .auto && !hasNewRelease)
             if wantsCommits {
                 (status.commits, status.hasMoreCommits) = try await commits(repository, since: since, session: session)
             }

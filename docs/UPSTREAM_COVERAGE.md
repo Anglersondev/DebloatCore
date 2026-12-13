@@ -8,6 +8,13 @@ Desde 13 de dezembro de 2026 o DebloatCore dá crédito aos projetos, a pedido d
 
 A licença decide *como* algo pode entrar. Projetos MIT podem ter código adaptado com crédito. Nos GPL, AGPL, Commons Clause ou sem licença, só a ideia pode ser reimplementada do zero, sem copiar código.
 
+## Revisar e publicar a próxima build
+
+1. Em **Atualizações → Novidades das fontes**, clique em **Verificar agora** e depois em **Copiar para revisão**. O resumo reúne os projetos que mudaram, os links e as datas da última revisão e da mudança mais recente.
+2. Confira os commits e as releases. Se o resumo indicar mais commits, abra o histórico no GitHub antes de avançar a data. Registre no changelog as mudanças que entraram no DebloatCore. Em `Sources/MacVeyraCore/Resources/upstreams.json`, avance o `reviewedAt` de cada projeto até a última mudança conferida, inclusive quando a decisão for manter a implementação atual. Use o horário UTC do resumo e deixe as fontes que ainda aguardam avaliação na data anterior.
+3. Aumente `build` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`, compile e verifique o instalador. Publique ou atualize a release no GitHub com a tag `v<versão>-build<número>` e envie os novos arquivos e checksums. Por exemplo, `v1.0-build10` faz instalações da build 9 reconhecerem a atualização sem mudar a versão pública 1.0.
+4. Na build publicada, confira **Atualizações**. A versão deve indicar a build mais recente. A seção **Créditos** mostra a data registrada para cada fonte, e as novidades posteriores aparecem na próxima consulta.
+
 ## Resumo
 
 | Projeto | Licença | Situação | Uso no DebloatCore |

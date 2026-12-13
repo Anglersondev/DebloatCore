@@ -238,7 +238,7 @@ enum Preferences {
     static let autoQuitIdleHours = "autoQuitIdleHours"
     /// Identificadores de apps que nunca são fechados sozinhos, separados por vírgula.
     static let autoQuitExceptions = "autoQuitExceptions"
-    /// Procurar novidades dos projetos de referência uma vez por dia.
+    /// Procurar builds do DebloatCore e novidades dos projetos de referência.
     static let autoCheckSources = "autoCheckSources"
 }
 
@@ -293,10 +293,10 @@ struct AppSettingsView: View {
                        isOn: $backupBeforeEditing)
             }
             Section(L("Atualizações", "Updates")) {
-                Toggle(L("Procurar novidades das fontes uma vez por dia", "Look for news from the source projects once a day"),
+                Toggle(L("Verificar atualizações automaticamente", "Check for updates automatically"),
                        isOn: $autoCheckSources)
-                Text(L("Consulta só a página pública de cada projeto no GitHub. Nenhum dado seu é enviado.",
-                       "Only reads each project's public GitHub page. None of your data is sent."))
+                Text(L("Consulta o DebloatCore ao abrir o app e os projetos de referência cerca de uma vez por dia.",
+                       "Checks DebloatCore when the app opens and the source projects about once a day."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

@@ -9,9 +9,17 @@ import Observation
 @MainActor
 @Observable
 final class SourceUpdates {
+    enum ReleaseCheck: Equatable {
+        case idle, checking, noRelease, current, newer(AppReleaseVersion), installedIsNewer
+        case unknownVersion(String), unavailable
+    }
+
+    private struct Release: Decodable { let tag_name: String }
+
     let catalog: UpstreamCatalog?
     private(set) var report: UpstreamReport?
     private(set) var isChecking = false
+    private(set) var releaseCheck: ReleaseCheck = .idle
     private(set) var acknowledged: [String: Date]
     /// macOS da última vez que o aviso foi dispensado, como "27.3 (26C5056a)".
     private(set) var lastSeenMacOS: String?
@@ -32,18 +40,33 @@ final class SourceUpdates {
 
     // MARK: Estado
 
-    var news: [UpstreamNews] {
-        guard let catalog else { return [] }
-        return catalog.sources.map {
-            UpstreamNews.pending(for: $0, status: report?.statuses[$0.id], acknowledgedAt: acknowledged[$0.id])
-        }
+    var changesSinceReview: [UpstreamNews] { news(ignoringSeen: true) }
+    var pendingNews: [UpstreamNews] { news(ignoringSeen: false) }
+
+    var uncheckedSourceCount: Int {
+        catalog?.sources.filter { source in
+            guard let status = report?.statuses[source.id] else { return true }
+            return status.problem != nil
+        }.count ?? 0
     }
 
-    var pendingNews: [UpstreamNews] { news.filter { !$0.isEmpty } }
+    private func news(ignoringSeen: Bool) -> [UpstreamNews] {
+        guard let catalog else { return [] }
+        return catalog.sources.map {
+            UpstreamNews.pending(for: $0, status: report?.statuses[$0.id],
+                                 acknowledgedAt: ignoringSeen ? nil : acknowledged[$0.id])
+        }.filter { !$0.isEmpty }
+    }
 
     /// Número mostrado ao lado de "Atualizações" na barra lateral.
     func badgeCount(macOS: String) -> Int {
-        pendingNews.count + (macOSChanged(current: macOS) ? 1 : 0)
+        let availableRelease: Int
+        if case .newer = releaseCheck {
+            availableRelease = 1
+        } else {
+            availableRelease = 0
+        }
+        return pendingNews.count + availableRelease + (macOSChanged(current: macOS) ? 1 : 0)
     }
 
     /// O macOS mudou desde a última vez que o aviso foi visto. Na primeira abertura só registra.
@@ -63,10 +86,13 @@ final class SourceUpdates {
             guard let self else { return }
             if self.report == nil { self.report = saved }
             guard UserDefaults.standard.bool(forKey: Preferences.autoCheckSources) else { return }
-            if let last = self.report?.checkedAt, Date().timeIntervalSince(last) < Self.automaticInterval { return }
             // Espera a abertura do app terminar antes de ir à rede.
             try? await Task.sleep(for: .seconds(20))
-            await self.check()
+            guard UserDefaults.standard.bool(forKey: Preferences.autoCheckSources) else { return }
+            if self.releaseCheck == .idle { await self.checkForRelease() }
+            if self.report.map({ Date().timeIntervalSince($0.checkedAt) >= Self.automaticInterval }) ?? true {
+                await self.check()
+            }
         }
     }
 
@@ -74,10 +100,43 @@ final class SourceUpdates {
         guard let catalog, !isChecking else { return }
         isChecking = true
         defer { isChecking = false }
-        let fresh = await UpstreamChecker.check(catalog.sources, acknowledged: acknowledged)
+        let fresh = await UpstreamChecker.check(catalog.sources, acknowledged: [:])
         let merged = report?.merging(fresh) ?? fresh
         report = merged
         Task.detached(priority: .utility) { SourceUpdates.writeReport(merged) }
+    }
+
+    func checkForRelease() async {
+        guard releaseCheck != .checking else { return }
+        releaseCheck = .checking
+        let path = "/repos" + AppIdentity.repositoryURL.path + "/releases/latest"
+        let endpoint = URL(string: "https://api.github.com" + path)!
+        var request = URLRequest(url: endpoint, timeoutInterval: 12)
+        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.finishTasksAndInvalidate() }
+        do {
+            let (data, response) = try await session.data(for: request)
+            switch (response as? HTTPURLResponse)?.statusCode {
+            case 404:
+                releaseCheck = .noRelease
+            case 200:
+                let tag = try JSONDecoder().decode(Release.self, from: data).tag_name
+                guard let latest = AppReleaseVersion(tag: tag),
+                      let installed = AppReleaseVersion(tag: AppIdentity.releaseTag) else {
+                    releaseCheck = .unknownVersion(tag)
+                    return
+                }
+                switch latest.status(comparedTo: installed) {
+                case .updateAvailable: releaseCheck = .newer(latest)
+                case .current: releaseCheck = .current
+                case .installedIsNewer: releaseCheck = .installedIsNewer
+                case .buildUnknown: releaseCheck = .unknownVersion(tag)
+                }
+            default:
+                releaseCheck = .unavailable
+            }
+        } catch { releaseCheck = Task.isCancelled ? .idle : .unavailable }
     }
 
     func markSeen(_ item: UpstreamNews) {
@@ -98,7 +157,7 @@ final class SourceUpdates {
     // MARK: Disco
 
     private nonisolated static var reportURL: URL {
-        AppIdentity.supportDirectory().appendingPathComponent("upstream-news.json")
+        AppIdentity.supportDirectory().appendingPathComponent("upstream-review-report.json")
     }
 
     private nonisolated static func readReport() -> UpstreamReport? {

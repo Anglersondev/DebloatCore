@@ -80,6 +80,28 @@ final class UpstreamTests: XCTestCase {
         XCTAssertTrue(text.contains("1234567: Fix cache"))
         XCTAssertTrue(text.contains("https://github.com/a/b/commits"))
         XCTAssertTrue(text.contains("27.3 (26C5056a)"))
+        XCTAssertTrue(text.contains(source.reviewedAt.ISO8601Format()))
+        XCTAssertTrue(text.contains((source.reviewedAt + day).ISO8601Format()))
+    }
+
+    func testBuildComparisonWithinTheSamePublicVersion() throws {
+        let installed = try XCTUnwrap(AppReleaseVersion(tag: "v1.0-build9"))
+        let previous = try XCTUnwrap(AppReleaseVersion(tag: "v1.0.0-build8"))
+        let later = try XCTUnwrap(AppReleaseVersion(tag: "v1.0-build10"))
+        XCTAssertEqual(installed.status(comparedTo: installed), .current)
+        XCTAssertEqual(previous.status(comparedTo: installed), .installedIsNewer)
+        XCTAssertEqual(later.status(comparedTo: installed), .updateAvailable)
+    }
+
+    func testTagsWithoutBuildStillComparePublicVersions() throws {
+        let installed = try XCTUnwrap(AppReleaseVersion(tag: "v1.0-build9"))
+        let same = try XCTUnwrap(AppReleaseVersion(tag: "v1.0"))
+        let later = try XCTUnwrap(AppReleaseVersion(tag: "v1.1"))
+        XCTAssertEqual(same.status(comparedTo: installed), .buildUnknown)
+        XCTAssertEqual(later.status(comparedTo: installed), .updateAvailable)
+        for invalid in ["v1.0-build", "v1.0-build0", "v1.0-build-1", "v1.0-build9-build10", "nightly"] {
+            XCTAssertNil(AppReleaseVersion(tag: invalid))
+        }
     }
 
     private func sampleSource() throws -> UpstreamSource {
