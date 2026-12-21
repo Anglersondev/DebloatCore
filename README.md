@@ -10,22 +10,33 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Anglersondev/DebloatCore/releases/latest"><strong>Download DebloatCore for macOS</strong></a>
-  · <a href="https://github.com/Anglersondev/DebloatCore/releases/latest">Release notes and checksums</a>
+  <a href="https://github.com/Anglersondev/DebloatCore/releases/download/v1.1-build11/DebloatCore-1.1.dmg"><strong>Download DebloatCore 1.1</strong></a>
+  · <a href="https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1-build11">Release notes and checksums</a>
   · <a href="https://pixgg.com/Anglerson">Support DebloatCore</a>
 </p>
 
-DebloatCore is a free Mac cleaner, app uninstaller and system utility for Apple silicon. Review `launchd` services and login items, clean developer caches, configure Apple Intelligence restrictions, and monitor CPU, memory and disk usage in one native SwiftUI app. Preview supported changes and use **History** to restore settings tracked by DebloatCore.
+Use DebloatCore to clean developer caches, uninstall apps and their leftovers, review background services, and export Apple Intelligence restrictions. Preview system changes and use **History and restore** to undo changes recorded by the app.
 
-No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. Updates checks for DebloatCore releases and shows new releases and commits from all 15 reference projects.
+Diagnostics and cleanup run on your Mac. DebloatCore is free and requires no account. It sends no telemetry.
+
+[![DebloatCore 1.1 Dashboard with memory pressure, CPU, disk space, battery and shortcuts to Optimize and Storage](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
+
+## What's new in 1.1
+
+- **Dashboard and menu bar monitor.** See live CPU, memory, disk and energy readings. Enable the menu bar monitor in **Settings** for quick access.
+- **Faster file searches.** Find large files and duplicates in one pass, cancel while it runs, and copy paths or reveal results in Finder.
+- **Safer presets on macOS 27.** Built-in profiles preserve the FSKit services needed by exFAT and FAT drives and `translationd` for Quick Look previews of audio and video files.
+- **Apple Intelligence controls.** Build a restriction profile in one tab and inspect downloaded models in another. The model selection can retain sets shared by features you keep.
+
+[Full DebloatCore 1.1 release notes](https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1-build11)
 
 ## Screenshots
 
-![DebloatCore dashboard in English showing Mac memory pressure, CPU, available storage and optional services](docs/screenshots/dashboard.png)
-
 | Deep Debloat | Apple Intelligence |
 | --- | --- |
-| [![Deep Debloat service catalog with background service filters and change previews](docs/screenshots/deep-debloat.png)](docs/screenshots/deep-debloat.png) | [![Apple Intelligence settings and model inventory in DebloatCore](docs/screenshots/apple-intelligence.png)](docs/screenshots/apple-intelligence.png) |
+| [![Deep Debloat with service descriptions, risk levels and availability filters](docs/screenshots/deep-debloat.png)](docs/screenshots/deep-debloat.png) | [![Apple Intelligence with tabs for profile restrictions and downloaded models](docs/screenshots/apple-intelligence.png)](docs/screenshots/apple-intelligence.png) |
+
+DebloatCore 1.1 on macOS 27.3 with example readings.
 
 ## Features
 
@@ -53,11 +64,10 @@ No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. 
 
 ### Performance and monitoring
 - Memory pressure, swap, CPU, energy and battery.
-- **Optional menu bar monitor.** Open the monitor for live CPU and memory readings and available startup disk space.
 - **Open apps manager:** send an app to efficiency cores, freeze it temporarily, or quit forgotten apps automatically.
 - **Developer tools:** AI agent sessions (Claude Code, Codex, Gemini CLI, Cursor), duplicated MCP servers and likely memory leaks.
 - **Background items audit:** login items, launch agents, app extensions and privileged helpers.
-- CPU, GPU and SSD benchmarks.
+- **Performance observations:** record a 60-second baseline and compare memory and swap under the same workload after a change.
 
 ### Safe by design
 - Supported system changes are recorded with their previous state so you can **undo them from History**.
@@ -65,9 +75,15 @@ No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. 
 - SIP, FileVault and Gatekeeper stay on.
 - **After a macOS update**, DebloatCore shows which services macOS turned back on and which settings it undid, and puts them back with one click.
 
+## Source updates
+
+Open **Updates** to check the current DebloatCore release and to see public releases and commits from all 15 reference projects. With automatic checks enabled, source checks refresh about every six hours while the window stays open. Use **Check sources** to check on demand and **Copy review summary** to copy a report with direct links to the changes.
+
+[![Updates showing the installed build, coverage of the 15 source projects and the review summary controls](docs/screenshots/updates.png)](docs/screenshots/updates.png)
+
 ## Download and install
 
-1. Download `DebloatCore-1.1.dmg` from the [latest release](https://github.com/Anglersondev/DebloatCore/releases/latest).
+1. Download `DebloatCore-1.1.dmg` from the [DebloatCore 1.1 release](https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1-build11).
 2. Open the DMG and drag **DebloatCore** to **Applications**.
 3. The app is ad hoc signed. If Gatekeeper flags it, see [Apple’s guidance for opening an app](https://support.apple.com/en-us/102445).
 4. To verify the DMG, download `SHA256SUMS.txt` to the same folder and run `shasum -a 256 --ignore-missing -c SHA256SUMS.txt` from that folder.
