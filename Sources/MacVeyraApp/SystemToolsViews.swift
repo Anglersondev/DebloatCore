@@ -83,6 +83,8 @@ struct UpdatesView: View {
                     VStack(alignment: .trailing, spacing: 6) {
                         if case .newer = model.sources.releaseCheck {
                             Link(L("Baixar atualização", "Download update"), destination: AppIdentity.releasesURL.appendingPathComponent("latest"))
+                        } else {
+                            Link(L("Ver releases", "View releases"), destination: AppIdentity.releasesURL)
                         }
                         Button(L("Verificar app", "Check app version")) { Task { await model.sources.checkForRelease() } }
                             .buttonStyle(.bordered)

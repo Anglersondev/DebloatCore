@@ -52,6 +52,13 @@ struct SourceNewsCard: View {
         Card(title: L("Novidades das fontes", "News from the source projects"), symbol: "dot.radiowaves.left.and.right") {
             Text(statusLine(sources: sources, changedCount: changes.count))
                 .font(.callout).foregroundStyle(.secondary)
+            if let reset = sources.rateLimitEnd {
+                let time = reset.formatted(date: .omitted, time: .shortened)
+                Label(L("Limite do GitHub atingido. As consultas podem continuar às \(time).",
+                        "GitHub’s rate limit was reached. Checks can resume at \(time)."),
+                      systemImage: "clock")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
             if !pending.isEmpty {
                 Label(L("Novidades para revisar", "Updates to review"), systemImage: "bell.badge")
                     .font(.callout.weight(.semibold)).foregroundStyle(.orange)
@@ -105,12 +112,8 @@ struct SourceNewsCard: View {
             case .notFound?:
                 text = L("repositório não encontrado; o endereço pode ter mudado.",
                          "repository not found; the address may have changed.")
-            case .rateLimited(let until)?:
-                if let time = until?.formatted(date: .omitted, time: .shortened) {
-                    text = L("o GitHub pediu uma pausa. Tente depois das \(time).", "GitHub asked for a pause. Try after \(time).")
-                } else {
-                    text = L("o GitHub pediu uma pausa. Tente daqui a uma hora.", "GitHub asked for a pause. Try again in an hour.")
-                }
+            case .rateLimited?:
+                return nil
             case .failed?:
                 text = L("não deu para consultar agora.", "couldn't be checked right now.")
             }

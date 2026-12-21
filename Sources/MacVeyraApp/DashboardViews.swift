@@ -10,13 +10,13 @@ struct DashboardView: View {
             LazyVStack(alignment: .leading, spacing: 18) {
                 overview
                 updateNotice
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 142), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 120), spacing: 12), count: 4), spacing: 12) {
                     DashboardReading(kind: .memory)
                     DashboardReading(kind: .cpu)
                     DashboardReading(kind: .storage)
                     DashboardReading(kind: .energy)
                 }
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 12)], spacing: 12) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(minimum: 245), spacing: 12), count: 2), spacing: 12) {
                     DashboardServices()
                     Card(title: L("Perfil e alterações", "Profile and changes"), symbol: "slider.horizontal.3") {
                         let name = model.profiles.first { $0.id == model.activeProfileID }?.name.localized

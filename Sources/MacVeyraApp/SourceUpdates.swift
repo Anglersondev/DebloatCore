@@ -55,7 +55,7 @@ final class SourceUpdates {
         }.filter { !$0.isEmpty }
     }
 
-    private var rateLimitEnd: Date? {
+    var rateLimitEnd: Date? {
         guard let report else { return nil }
         return report.statuses.values.compactMap { status -> Date? in
             guard case .rateLimited(let until)? = status.problem else { return nil }
