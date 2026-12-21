@@ -6,7 +6,6 @@
 
 static NSString *const kFramework =
     @"/System/Library/PrivateFrameworks/UnifiedAssetFramework.framework/UnifiedAssetFramework";
-static NSString *const kService = @"com.apple.siri.uaf.subscription.service";
 
 @interface NSObject (MVUAFPrivate)
 + (id)defaultManager;
@@ -25,7 +24,12 @@ static NSError *MVError(NSString *message) {
                          userInfo:@{NSLocalizedDescriptionKey : message}];
 }
 
-BOOL MVUAFLoad(void) { return dlopen(kFramework.fileSystemRepresentation, RTLD_NOW) != NULL; }
+BOOL MVUAFLoad(void) {
+  static dispatch_once_t once;
+  static BOOL loaded;
+  dispatch_once(&once, ^{ loaded = dlopen(kFramework.fileSystemRepresentation, RTLD_NOW) != NULL; });
+  return loaded;
+}
 
 NSString *MVUAFAssetType(NSString *assetSet) {
   Class manager = NSClassFromString(@"UAFConfigurationManager");
@@ -64,36 +68,38 @@ NSDictionary *MVUAFInformation(NSError **error) {
   return nil;
 }
 
-void MVUAFResetAssetSets(NSArray<NSString *> *assetSets, void (^completion)(NSError *)) {
+void MVUAFResetAssetSets(NSArray<NSString *> *assetSets, void (^completion)(NSError *, BOOL)) {
   if (assetSets.count == 0) {
-    completion(MVError(@"recusado: lista vazia de conjuntos"));
+    completion(MVError(@"recusado: lista vazia de conjuntos"), NO);
     return;
   }
   Class interfaceClass = NSClassFromString(@"UAFXPCProxyServiceInterface");
   if (![interfaceClass respondsToSelector:@selector(defaultInterface)]) {
-    completion(MVError(@"interface do serviço de assets indisponível"));
+    completion(MVError(@"interface do serviço de assets indisponível"), NO);
     return;
   }
-  NSXPCConnection *connection = [[NSXPCConnection alloc] initWithMachServiceName:kService options:0];
+  NSString *service = @"com.apple.siri.uaf.subscription.service";
+  if (@available(macOS 27.3, *)) service = @"com.apple.siri.uaf.service";
+  NSXPCConnection *connection = [[NSXPCConnection alloc] initWithMachServiceName:service options:0];
   connection.remoteObjectInterface = [interfaceClass defaultInterface];
   [connection resume];
   __block BOOL done = NO;
-  void (^finish)(NSError *) = ^(NSError *e) {
+  void (^finish)(NSError *, BOOL) = ^(NSError *e, BOOL receivedReply) {
     @synchronized(connection) {
       if (done) return;
       done = YES;
     }
     [connection invalidate];
-    completion(e);
+    completion(e, receivedReply);
   };
   SEL operation = @selector(operationWithConfig:completion:);
   Protocol *protocol = connection.remoteObjectInterface.protocol;
   if (protocol_getMethodDescription(protocol, operation, YES, YES).name == NULL &&
       protocol_getMethodDescription(protocol, operation, NO, YES).name == NULL) {
-    finish(MVError(@"o serviço de assets não aceita operações"));
+    finish(MVError(@"o serviço de assets não aceita operações"), NO);
     return;
   }
-  id proxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *e) { finish(e); }];
+  id proxy = [connection remoteObjectProxyWithErrorHandler:^(NSError *e) { finish(e, NO); }];
   [proxy operationWithConfig:@{@"Operation" : @"ResetAssetSets", @"AssetSets" : [assetSets copy]}
-                  completion:^(NSError *e) { finish(e); }];
+                  completion:^(NSError *e) { finish(e, YES); }];
 }

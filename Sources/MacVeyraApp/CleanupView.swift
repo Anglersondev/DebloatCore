@@ -76,7 +76,12 @@ struct CleanupView: View {
         }
         .task(id: scanID) {
             scanning = true
-            let found = await Task.detached(priority: .utility) { CacheCleaner.scan() }.value
+            let worker = Task.detached(priority: .utility) { CacheCleaner.scan(isCancelled: { Task.isCancelled }) }
+            let found = await withTaskCancellationHandler {
+                await worker.value
+            } onCancel: {
+                worker.cancel()
+            }
             guard !Task.isCancelled else { return }
             groups = found
             unchecked = Set(found.map(\.category).filter { !$0.selectedByDefault })

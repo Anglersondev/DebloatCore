@@ -9,6 +9,7 @@ struct OpenAppsCard: View {
     @Environment(AppModel.self) private var model
     @AppStorage(Preferences.autoQuitIdleHours) private var autoQuitHours = 0.0
     @AppStorage(Preferences.autoQuitExceptions) private var exceptions = ""
+    @AppStorage(Preferences.autoQuitCriticalPressure) private var criticalOnly = false
     @ViewState private var message: String?
     @ViewState private var tick = 0
 
@@ -76,11 +77,16 @@ struct OpenAppsCard: View {
             Divider()
             Picker(L("Fechar apps esquecidos", "Quit forgotten apps"), selection: $autoQuitHours) {
                 Text(L("Nunca", "Never")).tag(0.0)
+                ForEach([1, 3, 5, 10, 30], id: \.self) { minutes in
+                    Text(L("Sem uso há \(minutes) min", "Idle for \(minutes) min")).tag(Double(minutes) / 60)
+                }
                 Text(L("Sem uso há 1 h", "Idle for 1 h")).tag(1.0)
                 Text(L("Sem uso há 2 h", "Idle for 2 h")).tag(2.0)
                 Text(L("Sem uso há 4 h", "Idle for 4 h")).tag(4.0)
                 Text(L("Sem uso há 8 h", "Idle for 8 h")).tag(8.0)
             }
+            Toggle(L("Só com pressão de memória crítica", "Only at critical memory pressure"), isOn: $criticalOnly)
+                .disabled(autoQuitHours <= 0)
             Text(L("Só enquanto o DebloatCore está aberto. O app recebe o pedido normal de encerrar e pode perguntar se você quer salvar. Terminais e apps do macOS nunca são fechados.",
                    "Only while DebloatCore is open. The app gets the normal quit request and may ask you to save. Terminals and macOS apps are never quit."))
                 .font(.caption).foregroundStyle(.secondary)

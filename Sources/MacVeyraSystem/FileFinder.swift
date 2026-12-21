@@ -22,60 +22,115 @@ public enum FileFinder {
         public var wasted: Int64 { files.dropFirst().reduce(0) { $0 + $1.bytes } }
     }
 
+    public struct ScanResult: Sendable {
+        public var large: [File]
+        public var duplicates: [DuplicateSet]
+    }
+
     public static func defaultFolders(home: String = NSHomeDirectory()) -> [String] {
         ["Downloads", "Desktop", "Documents", "Movies", "Music", "Pictures"].map { home + "/" + $0 }
     }
 
     /// Percorre as pastas sem entrar em pacotes (.app, .photoslibrary…) e sem seguir links.
-    static func walk(_ folders: [String], minBytes: Int64, isCancelled: () -> Bool, _ body: (File) -> Void) {
-        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey, .totalFileAllocatedSizeKey, .contentModificationDateKey]
+    private static func walk(_ folders: [String], isCancelled: () -> Bool, _ body: (File, Int64) -> Void) {
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey,
+                                        .totalFileAllocatedSizeKey, .contentModificationDateKey]
         for folder in folders {
-            guard let e = FileManager.default.enumerator(at: URL(fileURLWithPath: folder), includingPropertiesForKeys: keys,
+            let root = URL(fileURLWithPath: folder)
+            guard !isCancelled(),
+                  (try? root.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == false,
+                  let e = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys),
                                                          options: [.skipsPackageDescendants, .skipsHiddenFiles],
                                                          errorHandler: { _, _ in true }) else { continue }
             for case let url as URL in e {
                 if isCancelled() { return }
-                guard let v = try? url.resourceValues(forKeys: Set(keys)), v.isRegularFile == true, v.isSymbolicLink != true,
-                      let size = v.totalFileAllocatedSize, Int64(size) >= minBytes else { continue }
-                body(File(path: url.path, bytes: Int64(size), modified: v.contentModificationDate))
+                guard let v = try? url.resourceValues(forKeys: keys), v.isRegularFile == true, v.isSymbolicLink != true,
+                      let logical = v.fileSize, let allocated = v.totalFileAllocatedSize else { continue }
+                body(File(path: url.path, bytes: Int64(allocated), modified: v.contentModificationDate), Int64(logical))
             }
         }
+    }
+
+    public static func scan(in folders: [String] = defaultFolders(), minLargeBytes: Int64 = 500_000_000,
+                            minDuplicateBytes: Int64 = 10_000_000, largeLimit: Int = 200,
+                            isCancelled: () -> Bool = { false }, willCompareContents: () -> Void = {}) -> ScanResult {
+        search(in: folders, minLargeBytes: minLargeBytes, minDuplicateBytes: minDuplicateBytes,
+               largeLimit: largeLimit, isCancelled: isCancelled, willCompareContents: willCompareContents)
     }
 
     public static func largeFiles(in folders: [String] = defaultFolders(), minBytes: Int64 = 500_000_000,
                                   limit: Int = 200, isCancelled: () -> Bool = { false }) -> [File] {
-        var out: [File] = []
-        walk(folders, minBytes: minBytes, isCancelled: isCancelled) { out.append($0) }
-        return Array(out.sorted { $0.bytes > $1.bytes }.prefix(limit))
+        search(in: folders, minLargeBytes: minBytes, minDuplicateBytes: nil,
+               largeLimit: limit, isCancelled: isCancelled).large
     }
 
-    /// Agrupa por tamanho, depois confirma com SHA-256 do arquivo inteiro.
     public static func duplicates(in folders: [String] = defaultFolders(), minBytes: Int64 = 10_000_000,
                                   isCancelled: () -> Bool = { false }) -> [DuplicateSet] {
-        var bySize: [Int64: [File]] = [:]
-        walk(folders, minBytes: minBytes, isCancelled: isCancelled) { bySize[$0.bytes, default: []].append($0) }
-        var sets: [DuplicateSet] = []
-        for (_, files) in bySize where files.count > 1 {
-            if isCancelled() { break }
-            var byHash: [String: [File]] = [:]
-            for f in files { if let h = sha256(f.path, isCancelled: isCancelled) { byHash[h, default: []].append(f) } }
-            for (h, group) in byHash where group.count > 1 {
-                // A mais antiga primeiro: é a sugerida para ficar.
-                sets.append(DuplicateSet(hash: h, files: group.sorted { ($0.modified ?? .distantPast) < ($1.modified ?? .distantPast) }))
-            }
-        }
-        return sets.sorted { $0.wasted > $1.wasted }
+        search(in: folders, minLargeBytes: nil, minDuplicateBytes: minBytes,
+               largeLimit: 0, isCancelled: isCancelled).duplicates
     }
 
-    static func sha256(_ path: String, isCancelled: () -> Bool) -> String? {
-        guard let handle = FileHandle(forReadingAtPath: path) else { return nil }
-        defer { try? handle.close() }
-        var hasher = SHA256()
-        while true {
-            if isCancelled() { return nil }
-            guard let chunk = try? handle.read(upToCount: 4 << 20), !chunk.isEmpty else { break }
-            hasher.update(data: chunk)
+    private static func search(in folders: [String], minLargeBytes: Int64?, minDuplicateBytes: Int64?, largeLimit: Int,
+                               isCancelled: () -> Bool, willCompareContents: () -> Void = {}) -> ScanResult {
+        var large: [File] = []
+        var bySize: [Int64: [File]] = [:]
+        walk(folders, isCancelled: isCancelled) { file, logicalBytes in
+            if let minLargeBytes, file.bytes >= minLargeBytes { large.append(file) }
+            if let minDuplicateBytes, logicalBytes >= minDuplicateBytes { bySize[logicalBytes, default: []].append(file) }
         }
+        large.sort { ($0.bytes, $0.path) > ($1.bytes, $1.path) }
+        var sets: [DuplicateSet] = []
+        if bySize.values.contains(where: { $0.count > 1 }), !isCancelled() { willCompareContents() }
+        for (size, files) in bySize where files.count > 1 {
+            if isCancelled() { break }
+            var byHash: [String: [File]] = [:]
+            var checked = Set<FileIdentity>()
+            // Stable order also decides which path represents multiple links to one inode.
+            for file in files.sorted(by: { $0.path < $1.path }) {
+                if let hash = digest(file.path, size: size, checked: &checked, isCancelled: isCancelled) {
+                    byHash[hash, default: []].append(file)
+                }
+            }
+            for (h, group) in byHash where group.count > 1 {
+                let ordered = group.sorted { ($0.modified ?? .distantPast, $0.path) < ($1.modified ?? .distantPast, $1.path) }
+                sets.append(DuplicateSet(hash: h, files: ordered))
+            }
+        }
+        sets.sort { ($0.wasted, $0.hash) > ($1.wasted, $1.hash) }
+        return ScanResult(large: Array(large.prefix(max(0, largeLimit))), duplicates: sets)
+    }
+
+    private struct FileIdentity: Hashable {
+        let device: dev_t
+        let inode: ino_t
+    }
+
+    private static func digest(_ path: String, size: Int64, checked: inout Set<FileIdentity>,
+                               isCancelled: () -> Bool) -> String? {
+        guard !isCancelled() else { return nil }
+        let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard descriptor != -1 else { return nil }
+        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
+        defer { try? handle.close() }
+        var before = stat()
+        guard fstat(descriptor, &before) == 0, before.st_mode & S_IFMT == S_IFREG, before.st_size == size else { return nil }
+        let identity = FileIdentity(device: before.st_dev, inode: before.st_ino)
+        guard !checked.contains(identity) else { return nil }
+        var hasher = SHA256()
+        var remaining = size
+        while remaining > 0 {
+            guard !isCancelled(), let chunk = try? handle.read(upToCount: Int(min(4 << 20, remaining))),
+                  !chunk.isEmpty else { return nil }
+            hasher.update(data: chunk)
+            remaining -= Int64(chunk.count)
+        }
+        var after = stat()
+        guard fstat(descriptor, &after) == 0, after.st_size == size,
+              before.st_mtimespec.tv_sec == after.st_mtimespec.tv_sec,
+              before.st_mtimespec.tv_nsec == after.st_mtimespec.tv_nsec,
+              before.st_ctimespec.tv_sec == after.st_ctimespec.tv_sec,
+              before.st_ctimespec.tv_nsec == after.st_ctimespec.tv_nsec else { return nil }
+        checked.insert(identity)
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
@@ -83,14 +138,20 @@ public enum FileFinder {
     public static func moveToTrash(_ paths: [String], home: String = NSHomeDirectory()) -> (moved: Int64, failed: [String]) {
         var moved: Int64 = 0
         var failed: [String] = []
+        let root = URL(fileURLWithPath: home).standardizedFileURL
+        let canonicalHome = root.resolvingSymlinksInPath().path
         for path in paths {
-            let resolved = (path as NSString).resolvingSymlinksInPath
+            let original = URL(fileURLWithPath: path).standardizedFileURL.path
+            guard original.hasPrefix(root.path + "/") else { failed.append(path); continue }
+            let resolved = canonicalHome + original.dropFirst(root.path.count)
             var info = stat()
-            guard resolved.hasPrefix(home + "/"), !resolved.hasPrefix(home + "/Library/"), lstat(resolved, &info) == 0,
-                  info.st_uid == geteuid() else { failed.append(path); continue }
+            let url = URL(fileURLWithPath: resolved)
+            guard !resolved.lowercased().hasPrefix(canonicalHome.lowercased() + "/library/"),
+                  url.resolvingSymlinksInPath().path == resolved, lstat(resolved, &info) == 0,
+                  info.st_mode & S_IFMT == S_IFREG, info.st_uid == geteuid() else { failed.append(path); continue }
             do {
-                try FileManager.default.trashItem(at: URL(fileURLWithPath: resolved), resultingItemURL: nil)
-                moved += Int64(info.st_blocks) * 512
+                try FileManager.default.trashItem(at: url, resultingItemURL: nil)
+                if info.st_nlink == 1 { moved += Int64(info.st_blocks) * 512 }
             } catch {
                 failed.append(path)
             }

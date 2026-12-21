@@ -22,7 +22,6 @@ final class AppModel {
     /// Processos da própria conta com o necessário para achar vazamentos e sessões de agentes.
     var processFacts: [ProcessFacts] = []
     var memoryGrowth: [Int32: Double] = [:]
-    @ObservationIgnored private var growthTracker = MemoryGrowthTracker()
     let activity = AppActivityTracker()
     /// Novidades dos projetos de referência e aviso de macOS novo.
     let sources = SourceUpdates()
@@ -41,6 +40,8 @@ final class AppModel {
     var isBusy = false
     private(set) var sampled = false
     private(set) var observationSample: ObservationSample?
+    var performanceRun: ObservationRun?
+    var performanceBaseline: ObservationRun?
 
     enum ServiceState: Equatable, Sendable { case active, disabled, mixed, absent, unknown }
     enum ServiceAvailability: Equatable, Sendable {
@@ -52,16 +53,21 @@ final class AppModel {
     let catalog: Catalog
     let backend = LiveSystemBackend()
     let journal: TransactionJournal?
-    private let cpuProbe = CPUProbe()
-    @ObservationIgnored private var cpuTracker = CPUUsageTracker()
+    private let sampler = SystemSampler()
     @ObservationIgnored private var timer: Timer?
     private let pressureMonitor = MemoryPressureMonitor()
     private let work = DispatchQueue(label: "macveyra.probes", qos: .utility)
-    private let samplingQueue = DispatchQueue(label: "macveyra.sampling", qos: .utility)
     @ObservationIgnored private var samplingInFlight = false
     @ObservationIgnored private var sampleTick = 0
     @ObservationIgnored private var refreshInFlight = false
     @ObservationIgnored private var serviceRefreshInFlight = false
+    @ObservationIgnored private var quitAttempts: [Int32: QuitAttempt] = [:]
+
+    private struct QuitAttempt {
+        let launchedAt: Date?
+        let nextTry: Date
+        let delay: TimeInterval
+    }
 
     init(catalog: Catalog) {
         self.catalog = catalog
@@ -107,40 +113,30 @@ final class AppModel {
     private func refreshFast() {
         guard timer != nil, !samplingInFlight else { return }
         samplingInFlight = true
-        let probe = cpuProbe
         // Ler todos os processos é a parte cara da coleta. Só a cada 3 ciclos (15 s), a não ser
         // nas telas que mostram processos ao vivo. Memória e CPU totais continuam a cada 5 s.
         sampleTick += 1
-        let liveModules: Set<Module> = [.memory, .cpu, .developer, .browsers, .benchmarks]
+        let liveModules: Set<Module> = [.memory, .cpu, .developer, .browsers]
         let wantsProcesses = processes.isEmpty || sampleTick % 3 == 0 || selection.map(liveModules.contains) == true
-        let ownPID = ProcessInfo.processInfo.processIdentifier
-        samplingQueue.async { [weak self] in
-            let m = MemoryProbe.snapshot()
-            let c = probe.sample()
-            let procs: [ProcessSample]? = wantsProcesses ? ProcessProbe.snapshot() : nil
-            let own = procs?.first { $0.pid == ownPID } ?? ProcessProbe.sample(pid: ownPID)
-            let uptime = ProcessInfo.processInfo.systemUptime
-            let groups = procs.map { ProcessAnalysis(processes: $0).groups }
-            Task { @MainActor in
-                guard let self else { return }
-                self.samplingInFlight = false
-                guard self.timer != nil else { return }
-                self.memory = m
-                if let m { self.memoryHistory.append(m) }
-                self.cpu = c
-                if let procs {
-                    self.processes = procs
-                    self.processCPU = self.cpuTracker.update(with: procs, at: uptime)
-                    self.processFacts = ProcessProbe.facts(procs, cpu: self.processCPU)
-                    self.memoryGrowth = self.growthTracker.update(self.processFacts)
-                }
-                self.observationSample = ObservationSample(uptime: uptime, usedMemory: m?.used, swap: m?.swapUsed,
-                    memoryPressure: m?.pressure.rawValue, appFootprint: own?.footprintBytes, appCPU: self.processCPU[ownPID])
-                if let groups { self.groups = groups }
-                self.sampled = true
-                self.autoQuitIdleApps()
-                self.updateRecommendations()
+        Task(priority: .utility) { [weak self, sampler] in
+            let sample = await sampler.read(includeProcesses: wantsProcesses)
+            guard let self else { return }
+            samplingInFlight = false
+            guard timer != nil else { return }
+            memory = sample.memory
+            if let memory { memoryHistory.append(memory) }
+            cpu = sample.cpu
+            if let details = sample.processes {
+                processes = details.samples
+                processCPU = details.cpu
+                processFacts = details.facts
+                memoryGrowth = details.growth
+                groups = details.groups
             }
+            observationSample = sample.observation
+            sampled = true
+            autoQuitIdleApps()
+            updateRecommendations()
         }
     }
 
@@ -234,7 +230,8 @@ final class AppModel {
             d.totalDiskBytes = root.total
         }
         d.windowServerFootprint = GraphicsProbe.windowServer(in: processes)?.footprintBytes
-        recommendations = RecommendationEngine.evaluate(d)
+        let updated = RecommendationEngine.evaluate(d)
+        if updated != recommendations { recommendations = updated }
     }
 
     // MARK: Planejamento e execução
@@ -397,15 +394,25 @@ final class AppModel {
     /// Fecha (pedido normal de "Encerrar") apps sem uso há mais tempo que o escolhido. Desligado por padrão.
     private func autoQuitIdleApps() {
         let hours = UserDefaults.standard.double(forKey: Preferences.autoQuitIdleHours)
-        guard hours > 0 else { return }
+        guard hours > 0 else { quitAttempts.removeAll(); return }
+        if UserDefaults.standard.bool(forKey: Preferences.autoQuitCriticalPressure),
+           MemoryProbe.pressureLevel() != .critical { return }
         let exceptions = Set((UserDefaults.standard.string(forKey: Preferences.autoQuitExceptions) ?? "")
-            .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
-            let id = app.bundleIdentifier ?? ""
-            guard !exceptions.contains(id), !AppThrottle.neverTouch.contains(id), !AppThrottle.terminals.contains(id),
+            .split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
+        let apps = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        let running = Set(apps.map(\.processIdentifier))
+        quitAttempts = quitAttempts.filter { running.contains($0.key) }
+        let now = Date()
+        for app in apps {
+            guard let id = app.bundleIdentifier, app.processIdentifier != getpid(), !app.isActive, !app.isTerminated else { continue }
+            guard !exceptions.contains(id.lowercased()), !AppThrottle.neverTouch.contains(id), !AppThrottle.terminals.contains(id),
                   app.bundleURL?.path.hasPrefix("/System/") != true,
-                  activity.idleTime(of: app) >= hours * 3600 else { continue }
-            app.terminate()
+                  AppThrottle.shared.mode(of: app.processIdentifier) != .frozen,
+                  activity.idleTime(of: app, now: now) >= hours * 3600 else { continue }
+            let attempt = quitAttempts[app.processIdentifier].flatMap { $0.launchedAt == app.launchDate ? $0 : nil }
+            guard attempt.map({ $0.nextTry > now }) != true else { continue }
+            let delay = app.terminate() ? 600 : min(600, (attempt?.delay ?? 30) * 2)
+            quitAttempts[app.processIdentifier] = QuitAttempt(launchedAt: app.launchDate, nextTry: now.addingTimeInterval(delay), delay: delay)
         }
     }
 
@@ -454,6 +461,49 @@ final class AppModel {
         guard !p.builtIn else { return }
         try? FileManager.default.removeItem(at: Self.userProfilesURL.appendingPathComponent("\(p.id).json"))
         profiles = BuiltInProfiles.all(catalog) + Self.loadUserProfiles(catalog: catalog)
+    }
+}
+
+/// Keeps process inspection and the state of the sampling counters off the UI thread.
+private actor SystemSampler {
+    struct Processes: Sendable {
+        let samples: [ProcessSample]
+        let cpu: [Int32: Double]
+        let facts: [ProcessFacts]
+        let growth: [Int32: Double]
+        let groups: [ProcessAnalysis.AppGroup]
+    }
+
+    struct Reading: Sendable {
+        let memory: MemorySnapshot?
+        let cpu: CPULoad?
+        let processes: Processes?
+        let observation: ObservationSample
+    }
+
+    private let cpuProbe = CPUProbe()
+    private var cpuTracker = CPUUsageTracker()
+    private var appTracker = CPUUsageTracker()
+    private var growthTracker = MemoryGrowthTracker()
+    private let ownPID = ProcessInfo.processInfo.processIdentifier
+
+    func read(includeProcesses: Bool) -> Reading {
+        let memory = MemoryProbe.snapshot()
+        let cpu = cpuProbe.sample()
+        let samples = includeProcesses ? ProcessProbe.snapshot() : nil
+        let own = samples?.first { $0.pid == ownPID } ?? ProcessProbe.sample(pid: ownPID)
+        let uptime = ProcessInfo.processInfo.systemUptime
+        let appCPU = appTracker.update(with: own.map { [$0] } ?? [], at: uptime)[ownPID]
+        let processes = samples.map { samples in
+            let usage = cpuTracker.update(with: samples, at: uptime)
+            let facts = ProcessProbe.facts(samples, cpu: usage)
+            return Processes(samples: samples, cpu: usage, facts: facts, growth: growthTracker.update(facts),
+                             groups: ProcessAnalysis(processes: samples).groups)
+        }
+        let observation = ObservationSample(uptime: uptime, usedMemory: memory?.used, swap: memory?.swapUsed,
+                                            memoryPressure: memory?.pressure.rawValue,
+                                            appFootprint: own?.footprintBytes, appCPU: appCPU)
+        return Reading(memory: memory, cpu: cpu, processes: processes, observation: observation)
     }
 }
 

@@ -70,8 +70,10 @@ public enum ProfileGuard {
     public static func plan(transactions: [ChangeTransaction], catalog: Catalog,
                             planner: OperationPlanner, backend: SystemBackend,
                             includePreferences: Bool = false) -> OperationPlan {
-        var requests = desiredDisabled(from: transactions).map { target -> (operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?) in
+        var requests = desiredDisabled(from: transactions).compactMap { target -> (operation: SystemOperation, risk: RiskLevel, service: ServiceEntry?)? in
             let service = catalog.service(label: target.label)
+            // A catalog update may move services from a built-in preset to individual selection.
+            guard service?.autoProfilesAllowed != false else { return nil }
             return (.disableService(label: target.label, domain: target.domain), service?.risk ?? .low, service)
         }
         if includePreferences {

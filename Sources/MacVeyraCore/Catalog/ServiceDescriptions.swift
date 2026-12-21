@@ -31,7 +31,10 @@ enum ServiceDescriptions {
         "textunderstandingd": t("Encontra datas, endereços e eventos nos textos", "Finds dates, addresses and events in text"),
         "triald": t("Testes de recursos que a Apple liga e desliga remotamente", "Feature trials Apple turns on and off remotely"),
         "corespeechd": t("\"E aí, Siri\" e reconhecimento de voz", "\"Hey Siri\" and speech recognition"),
-        "translationd": t("Tradução de textos do sistema", "System text translation"),
+        "translationd": t("Tradução e prévias de áudio e vídeo no Quick Look", "Translation and audio and video previews in Quick Look"),
+        "filesystems.fskitd": t("Monta volumes exFAT e FAT no macOS 27", "Mounts exFAT and FAT volumes on macOS 27"),
+        "fskit.fskit_agent": t("Ajuda o macOS 27 a montar volumes exFAT e FAT", "Helps macOS 27 mount exFAT and FAT volumes"),
+        "fskit.fskit_helper": t("Auxiliar de montagem de volumes exFAT e FAT", "Helper for mounting exFAT and FAT volumes"),
         // Telemetria e diagnósticos
         "analyticsd": t("Envia dados de uso e de falhas para a Apple", "Sends usage and crash data to Apple"),
         "analyticsagent": t("Coleta dados de uso para a Apple", "Collects usage data for Apple"),

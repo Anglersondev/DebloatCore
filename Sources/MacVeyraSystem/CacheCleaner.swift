@@ -127,7 +127,7 @@ public enum CacheCleaner {
 
     /// Pastas de cache que nunca são apagadas (dados que não se recriam sozinhos ou já estão em outra categoria).
     static let keptCacheFolders: Set<String> = [
-        "pip", "cloudkit", "familycircle",
+        "pip", "cloudkit", "familycircle", "sirientitycache",
     ]
 
     private static func isProtectedAppCache(_ name: String, running: Set<String>) -> Bool {

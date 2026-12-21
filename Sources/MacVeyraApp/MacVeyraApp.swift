@@ -12,6 +12,7 @@ struct MacVeyraApp: App {
     @ViewState private var launch: Result<AppModel, Error>
     @AppStorage(InterfaceLanguage.preferenceKey) private var language = InterfaceLanguage.system
     @AppStorage(Preferences.appearance) private var appearance = AppAppearance.system
+    @AppStorage(Preferences.showMenuBarMonitor) private var showMenuBarMonitor = false
 
     init() {
         // Executável SwiftPM: garante ícone no Dock e janela em primeiro plano.
@@ -51,6 +52,12 @@ struct MacVeyraApp: App {
                 Button(L("Voltar apps congelados ao normal", "Set frozen apps back to normal")) { AppThrottle.shared.releaseAll() }
             }
         }
+        MenuBarExtra("DebloatCore", systemImage: "gauge.with.dots.needle.67percent", isInserted: $showMenuBarMonitor) {
+            MenuBarMonitor()
+                .preferredColorScheme(appearance.colorScheme)
+                .environment(\.locale, Locale(identifier: language.rawValue))
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
@@ -145,6 +152,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
 struct RootView: View {
     @Environment(AppModel.self) var model
     @Environment(\.scenePhase) private var phase
+    @AppStorage(Preferences.autoCheckSources) private var autoCheckSources = true
 
     var body: some View {
         NavigationSplitView {
@@ -167,7 +175,9 @@ struct RootView: View {
         .onAppear {
             if phase == .active { model.startSampling() }
             model.refreshAll()
-            model.sources.start(currentMacOS: model.currentMacOSLabel)
+        }
+        .task(id: autoCheckSources) {
+            await model.sources.monitor(currentMacOS: model.currentMacOSLabel, automatically: autoCheckSources)
         }
         .onDisappear { model.stopSampling() }
         .onChange(of: phase) { _, value in
@@ -236,10 +246,12 @@ enum Preferences {
     static let backupBeforeEditing = "backupBeforeEditing"
     /// Horas sem uso para fechar apps sozinho (0 = desligado).
     static let autoQuitIdleHours = "autoQuitIdleHours"
+    static let autoQuitCriticalPressure = "autoQuitCriticalPressure"
     /// Identificadores de apps que nunca são fechados sozinhos, separados por vírgula.
     static let autoQuitExceptions = "autoQuitExceptions"
     /// Procurar builds do DebloatCore e novidades dos projetos de referência.
     static let autoCheckSources = "autoCheckSources"
+    static let showMenuBarMonitor = "showMenuBarMonitor"
 }
 
 enum AppAppearance: String, CaseIterable {
@@ -268,6 +280,7 @@ struct AppSettingsView: View {
     @AppStorage(Preferences.startPage) private var startPage = Module.dashboard.rawValue
     @AppStorage(Preferences.backupBeforeEditing) private var backupBeforeEditing = true
     @AppStorage(Preferences.autoCheckSources) private var autoCheckSources = true
+    @AppStorage(Preferences.showMenuBarMonitor) private var showMenuBarMonitor = false
 
     var body: some View {
         Form {
@@ -287,6 +300,7 @@ struct AppSettingsView: View {
                         Text(page.title).tag(page.rawValue)
                     }
                 }
+                Toggle(L("Mostrar monitor na barra de menus", "Show monitor in the menu bar"), isOn: $showMenuBarMonitor)
             }
             Section(L("Perfis", "Profiles")) {
                 Toggle(L("Sugerir backup ao editar um perfil", "Suggest a backup when editing a profile"),
@@ -295,8 +309,8 @@ struct AppSettingsView: View {
             Section(L("Atualizações", "Updates")) {
                 Toggle(L("Verificar atualizações automaticamente", "Check for updates automatically"),
                        isOn: $autoCheckSources)
-                Text(L("Consulta o DebloatCore ao abrir o app e os projetos de referência cerca de uma vez por dia.",
-                       "Checks DebloatCore when the app opens and the source projects about once a day."))
+                Text(L("Verifica ao abrir a janela e consulta as fontes a cada seis horas enquanto ela fica aberta.",
+                       "Checks when the window opens and refreshes sources every six hours while it stays open."))
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

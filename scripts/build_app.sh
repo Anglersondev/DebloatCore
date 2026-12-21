@@ -63,12 +63,16 @@ cat > "$STAGED_APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Assinatura ad hoc (sem Developer ID). Para distribuir sem aviso do Gatekeeper
-# consulte docs/VALIDACAO.md sobre Developer ID e notarização.
+# Assinatura ad hoc por padrão. Informe uma identidade Developer ID para preparar a notarização.
+SIGN_IDENTITY=${DEBLOATCORE_SIGN_IDENTITY:--}
+SIGN_FLAGS=(--force --sign "$SIGN_IDENTITY")
+if [[ "$SIGN_IDENTITY" != "-" ]]; then
+  SIGN_FLAGS+=(--options runtime --timestamp)
+fi
 plutil -lint "$STAGED_APP/Contents/Info.plist"
-codesign --force --sign - "$STAGED_APP/Contents/Helpers/DebloatCore"
-codesign --force --sign - "$STAGED_APP/Contents/Helpers/macveyra"
-codesign --force --sign - "$STAGED_APP"
+codesign "${SIGN_FLAGS[@]}" "$STAGED_APP/Contents/Helpers/DebloatCore"
+codesign "${SIGN_FLAGS[@]}" "$STAGED_APP/Contents/Helpers/macveyra"
+codesign "${SIGN_FLAGS[@]}" "$STAGED_APP"
 codesign --verify --deep --strict "$STAGED_APP"
 "$STAGED_APP/Contents/Helpers/DebloatCore" profiles > /dev/null
 "$STAGED_APP/Contents/Helpers/macveyra" profiles > /dev/null

@@ -3,82 +3,189 @@ import MacVeyraSystem
 import SwiftUI
 
 struct DashboardView: View {
-    @Environment(AppModel.self) var model
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("\(model.info.model) · \(model.info.chip) · macOS \(model.info.macOS.description) (\(model.info.build))")
-                    .foregroundStyle(.secondary)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 260), spacing: 14)], spacing: 14) {
-                    Card(title: L("Memória", "Memory"), symbol: "memorychip") {
-                        if let m = model.memory {
-                            let p = MemoryPressureLevelText(raw: m.pressure.rawValue)
-                            HStack {
-                                Circle().fill(p.color).frame(width: 10, height: 10).accessibilityHidden(true)
-                                Text(L("Pressão: \(p.text)", "Pressure: \(p.text)"))
-                            }
-                            HStack(spacing: 18) {
-                                Metric(label: L("Usada", "Used"), value: formatBytes(m.used))
-                                Metric(label: "Swap", value: m.swapUsed.map { formatBytes($0) } ?? L("Indisponível", "Unavailable"))
-                                Metric(label: L("Comprimida", "Compressed"), value: formatBytes(m.compressed))
-                            }
-                        } else {
-                            Text(model.sampled ? L("Memória indisponível", "Memory unavailable") : L("Lendo memória…", "Reading memory…"))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    Card(title: "CPU", symbol: "cpu") {
-                        if let c = model.cpu {
-                            Metric(label: L("Uso total", "Total usage"), value: String(format: "%.0f%%", c.total * 100))
-                            Text(L("Carga média: ", "Load average: ") + c.loadAverage.map { String(format: "%.2f", $0) }.joined(separator: " · "))
-                                .font(.caption).foregroundStyle(.secondary)
-                        } else { LoadingOrEmpty(text: L("Medindo…", "Measuring…")) }
-                    }
-                    Card(title: L("Armazenamento", "Storage"), symbol: "internaldrive") {
-                        if let root = model.volumes.first(where: \.isRoot) {
-                            Metric(label: L("Disponível", "Available"), value: (root.availableForImportantUsage ?? root.available)
-                                .map { formatBytes($0) } ?? L("Indisponível", "Unavailable"))
-                            Text(L("de \(formatBytes(root.total))", "of \(formatBytes(root.total))")).font(.caption).foregroundStyle(.secondary)
-                        } else { LoadingOrEmpty(text: L("Lendo volumes…", "Reading volumes…")) }
-                    }
-                    Card(title: L("Energia", "Energy"), symbol: "battery.75percent") {
-                        if let p = model.power {
-                            if p.hasBattery == true, let pct = p.percentage {
-                                Metric(label: L("Bateria", "Battery"), value: "\(pct)%")
-                            } else if p.hasBattery == false {
-                                Text(L("Sem bateria interna detectada", "No internal battery detected"))
-                            } else {
-                                Text(L("Nível da bateria indisponível", "Battery level unavailable"))
-                            }
-                            Text(L("Estado térmico: \(p.thermalState)", "Thermal state: \(p.thermalState)")).font(.caption).foregroundStyle(.secondary)
-                        } else { LoadingOrEmpty(text: L("Lendo energia…", "Reading power…")) }
-                    }
-                    Card(title: L("Serviços opcionais", "Optional services"), symbol: "square.stack.3d.down.right") {
-                        if model.serviceStates.isEmpty {
-                            LoadingOrEmpty(text: L("Verificando catálogo…", "Checking catalog…"))
-                        } else {
-                            let active = model.catalog.services.filter { model.serviceStates[$0.label] == .active }.count
-                            let disabled = model.catalog.services.filter { model.serviceStates[$0.label] == .disabled }.count
-                            HStack(spacing: 18) {
-                                Metric(label: L("Habilitados", "Enabled"), value: "\(active)")
-                                Metric(label: L("Desativados", "Disabled"), value: "\(disabled)")
-                            }
-                            Button(L("Abrir Deep Debloat", "Open Deep Debloat")) { model.selection = .debloat }.buttonStyle(.link)
-                        }
-                    }
+            LazyVStack(alignment: .leading, spacing: 18) {
+                overview
+                updateNotice
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 142), spacing: 12)], spacing: 12) {
+                    DashboardReading(kind: .memory)
+                    DashboardReading(kind: .cpu)
+                    DashboardReading(kind: .storage)
+                    DashboardReading(kind: .energy)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 250), spacing: 12)], spacing: 12) {
+                    DashboardServices()
                     Card(title: L("Perfil e alterações", "Profile and changes"), symbol: "slider.horizontal.3") {
-                        let name = model.profiles.first { $0.id == model.activeProfileID }?.name.localized ?? L("Nenhum aplicado", "None applied")
-                        Text(L("Último perfil aplicado no domínio do usuário: \(name)", "Last profile applied in the user domain: \(name)"))
+                        let name = model.profiles.first { $0.id == model.activeProfileID }?.name.localized
+                            ?? L("Nenhum aplicado", "None applied")
+                        LabeledContent(L("Último perfil", "Last applied profile"), value: name)
                         if let last = model.transactions.first {
-                            Text(L("Última alteração: \(last.title)", "Last change: \(last.title)")).font(.caption).foregroundStyle(.secondary)
+                            Text(last.title).font(.caption).foregroundStyle(.secondary)
                         }
                         Button(L("Ver histórico", "View history")) { model.selection = .history }.buttonStyle(.link)
                     }
                 }
                 RecommendationsList()
             }
-            .padding(20)
+            .padding(22)
+            .frame(maxWidth: 1130)
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var overview: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 16) {
+                Image(systemName: "desktopcomputer")
+                    .font(.system(size: 28, weight: .medium))
+                    .foregroundStyle(.teal)
+                    .frame(width: 58, height: 58)
+                    .background(.teal.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(model.info.hostName.isEmpty ? L("Seu Mac", "Your Mac") : model.info.hostName)
+                        .font(.title.bold()).lineLimit(1).accessibilityAddTraits(.isHeader)
+                    Text("\(model.info.chip)  ·  macOS \(model.info.macOS) (\(model.info.build))")
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            HStack(spacing: 10) {
+                Button { model.selection = .optimize } label: {
+                    Label(L("Otimizar agora", "Optimize now"), systemImage: "bolt")
+                }
+                .buttonStyle(.borderedProminent)
+                Button { model.selection = .storage } label: {
+                    Label(L("Abrir armazenamento", "Open storage"), systemImage: "internaldrive")
+                }
+                .buttonStyle(.bordered)
+            }
+            .controlSize(.large)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 18)
+                .fill(Color(nsColor: .controlBackgroundColor))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .fill(LinearGradient(colors: [.teal.opacity(0.13), .teal.opacity(0.015)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+        }
+        .overlay { RoundedRectangle(cornerRadius: 18).strokeBorder(.teal.opacity(0.18)) }
+    }
+
+    @ViewBuilder
+    private var updateNotice: some View {
+        let pending = model.sources.pendingNews.count
+        let title: String? = {
+            if case .newer(let release) = model.sources.releaseCheck {
+                return L("DebloatCore \(release.version) disponível", "DebloatCore \(release.version) is available")
+            }
+            if pending == 1 { return L("1 fonte com novidades", "1 source project has updates") }
+            if pending > 1 { return L("\(pending) fontes com novidades", "\(pending) source projects have updates") }
+            return nil
+        }()
+        if let title {
+            HStack {
+                Label(title, systemImage: "bell.badge").font(.callout.weight(.medium))
+                Spacer()
+                Button(L("Ver atualizações", "View updates")) { model.selection = .updates }
+                    .buttonStyle(.link)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .background(.orange.opacity(0.10), in: RoundedRectangle(cornerRadius: 10))
+        }
+    }
+}
+
+private struct DashboardReading: View {
+    enum Kind { case memory, cpu, storage, energy }
+
+    @Environment(AppModel.self) private var model
+    let kind: Kind
+
+    var body: some View {
+        switch kind {
+        case .memory:
+            if let m = model.memory {
+                let pressure = MemoryPressureLevelText(raw: m.pressure.rawValue)
+                reading(L("Memória", "Memory"), symbol: "memorychip", tint: pressure.color,
+                        value: formatBytes(m.used), detail: L("Pressão \(pressure.text.lowercased())", "\(pressure.text) pressure"),
+                        fraction: m.physical > 0 ? Double(m.used) / Double(m.physical) : nil)
+            } else {
+                reading(L("Memória", "Memory"), symbol: "memorychip", tint: .teal,
+                        value: "—", detail: model.sampled ? unavailable : measuring)
+            }
+        case .cpu:
+            reading("CPU", symbol: "cpu", tint: .blue, value: model.cpu.map { String(format: "%.0f%%", $0.total * 100) } ?? "—",
+                    detail: model.cpu == nil ? measuring : L("Uso total", "Total usage"), fraction: model.cpu?.total)
+        case .storage:
+            let volume = model.volumes.first(where: \.isRoot)
+            let available = volume.flatMap { $0.availableForImportantUsage ?? $0.available }
+            let fraction = volume.flatMap { root in
+                available.flatMap { root.total > 0 ? 1 - Double($0) / Double(root.total) : nil }
+            }
+            reading(L("Disco", "Disk"), symbol: "internaldrive", tint: .indigo,
+                    value: available.map { formatBytes($0) } ?? "—",
+                    detail: available == nil ? unavailable : L("Disponível", "Available"), fraction: fraction)
+        case .energy:
+            let charge = model.power?.percentage
+            let thermal = model.power?.thermalState
+            let detail = model.power?.hasBattery == false ? L("Sem bateria interna", "No internal battery") :
+                (thermal.map { L("Térmico: \($0)", "Thermal: \($0)") } ?? measuring)
+            reading(L("Energia", "Energy"), symbol: "battery.75percent", tint: .orange,
+                    value: charge.map { "\($0)%" } ?? "—", detail: detail, fraction: charge.map { Double($0) / 100 })
+        }
+    }
+
+    private var unavailable: String { L("Indisponível", "Unavailable") }
+    private var measuring: String { L("Medindo…", "Measuring…") }
+
+    private func reading(_ title: String, symbol: String, tint: Color, value: String, detail: String,
+                         fraction: Double? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Label(title, systemImage: symbol)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+            Text(value).font(.title2.weight(.semibold).monospacedDigit())
+            Text(detail).font(.caption).lineLimit(2).foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+            ProgressView(value: max(0, min(1, fraction ?? 0)))
+                .tint(tint)
+                .opacity(fraction == nil ? 0 : 1)
+                .accessibilityHidden(true)
+        }
+        .padding(13)
+        .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
+        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+        .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.primary.opacity(0.08)) }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct DashboardServices: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Card(title: L("Serviços opcionais", "Optional services"), symbol: "square.stack.3d.down.right") {
+            if model.serviceStates.isEmpty {
+                LoadingOrEmpty(text: L("Verificando catálogo…", "Checking catalog…"))
+            } else {
+                let counts = model.serviceStates.values.reduce(into: (active: 0, disabled: 0)) { counts, state in
+                    if state == .active { counts.active += 1 }
+                    if state == .disabled { counts.disabled += 1 }
+                }
+                HStack(spacing: 18) {
+                    Metric(label: L("Habilitados", "Enabled"), value: "\(counts.active)")
+                    Metric(label: L("Desativados", "Disabled"), value: "\(counts.disabled)")
+                }
+                Button(L("Abrir Deep Debloat", "Open Deep Debloat")) { model.selection = .debloat }.buttonStyle(.link)
+            }
         }
     }
 }

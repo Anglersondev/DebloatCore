@@ -46,6 +46,8 @@ struct LargeFilesCard: View {
     @ViewState private var dups: [FileFinder.DuplicateSet]?
     @ViewState private var selected = Set<String>()
     @ViewState private var scanning = false
+    @ViewState private var comparing = false
+    @ViewState private var visibleGroups = 20
     @ViewState private var message: String?
     @ViewState private var confirm = false
 
@@ -61,31 +63,46 @@ struct LargeFilesCard: View {
                    "Looks in Downloads, Desktop, Documents, Movies, Music and Pictures. Nothing is preselected; what you choose goes to the Trash and can be put back from Finder."))
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
-                Button(large == nil ? L("Procurar", "Search") : L("Procurar de novo", "Search again")) { Task { await scan() } }
-                    .disabled(scanning)
-                if scanning { ProgressView().controlSize(.small); Text(L("Pode levar alguns minutos…", "This may take a few minutes…")).font(.caption) }
-            }
-            if let dups, !dups.isEmpty {
-                Text(L("Duplicados (\(dups.count) grupos, \(formatBytes(dups.reduce(0) { $0 + $1.wasted })) repetidos)",
-                       "Duplicates (\(dups.count) groups, \(formatBytes(dups.reduce(0) { $0 + $1.wasted })) repeated)"))
-                    .font(.subheadline.weight(.semibold))
-                Button(L("Marcar as cópias (mantém a mais antiga)", "Select copies (keep the oldest)")) {
-                    for set in dups { for f in set.files.dropFirst() { selected.insert(f.path) } }
-                }.controlSize(.small)
-                ForEach(dups.prefix(50)) { set in
-                    VStack(alignment: .leading, spacing: 2) {
-                        ForEach(set.files) { f in fileRow(f) }
+                if scanning {
+                    ProgressView(comparing ? L("Conferindo o conteúdo das cópias…", "Comparing file contents…")
+                                          : L("Percorrendo as pastas…", "Scanning folders…"))
+                        .controlSize(.small)
+                    Spacer()
+                    Button(L("Cancelar", "Cancel")) { scanning = false }
+                } else {
+                    Button(large == nil ? L("Procurar arquivos", "Find files") : L("Procurar de novo", "Search again")) {
+                        comparing = false
+                        scanning = true
                     }
-                    Divider()
+                    .buttonStyle(.borderedProminent)
                 }
             }
-            if let large, !large.isEmpty {
+            if !scanning, let dups, !dups.isEmpty {
+                let shown = dups.prefix(visibleGroups)
+                Text(L("Duplicados (\(dups.count) grupos)", "Duplicates (\(dups.count) groups)"))
+                    .font(.subheadline.weight(.semibold))
+                Button(L("Marcar cópias exibidas (mantém a mais antiga)", "Select shown copies (keep the oldest)")) {
+                    for set in shown { for f in set.files.dropFirst() { selected.insert(f.path) } }
+                }.controlSize(.small)
+                LazyVStack(alignment: .leading, spacing: 8) {
+                    ForEach(shown) { set in
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(set.files) { f in fileRow(f) }
+                        }
+                        Divider()
+                    }
+                }
+                if dups.count > shown.count {
+                    Button(L("Mostrar mais grupos", "Show more groups")) { visibleGroups += 20 }
+                }
+            }
+            if !scanning, let large, !large.isEmpty {
                 Text(L("Maiores que 500 MB", "Larger than 500 MB")).font(.subheadline.weight(.semibold))
-                ForEach(large) { f in fileRow(f) }
-            } else if large != nil, dups?.isEmpty ?? true {
+                LazyVStack(alignment: .leading, spacing: 5) { ForEach(large) { f in fileRow(f) } }
+            } else if !scanning, large != nil, dups?.isEmpty ?? true {
                 Text(L("Nada grande ou repetido encontrado.", "Nothing large or duplicated found.")).foregroundStyle(.secondary)
             }
-            if !selected.isEmpty {
+            if !scanning, !selected.isEmpty {
                 Button(L("Mover \(selected.count) para a Lixeira (\(formatBytes(selectedBytes)))", "Move \(selected.count) to Trash (\(formatBytes(selectedBytes)))")) { confirm = true }
                     .buttonStyle(.borderedProminent)
             }
@@ -93,6 +110,9 @@ struct LargeFilesCard: View {
         }
         .confirmationDialog(L("Mover \(selected.count) arquivos para a Lixeira?", "Move \(selected.count) files to the Trash?"), isPresented: $confirm) {
             Button(L("Mover para a Lixeira", "Move to Trash"), role: .destructive) { trash() }
+        }
+        .task(id: scanning) {
+            if scanning { await scan() }
         }
     }
 
@@ -108,18 +128,36 @@ struct LargeFilesCard: View {
                 Text(formatBytes(f.bytes)).monospacedDigit().foregroundStyle(.secondary)
                 Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: f.path)]) } label: { Image(systemName: "magnifyingglass") }
                     .buttonStyle(.borderless).help(L("Mostrar no Finder", "Show in Finder"))
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(f.path, forType: .string)
+                } label: { Image(systemName: "doc.on.doc") }
+                    .buttonStyle(.borderless).help(L("Copiar caminho", "Copy path"))
             }
         }
         .toggleStyle(.checkbox)
     }
 
     private func scan() async {
-        scanning = true
-        message = nil
+        let (phases, continuation) = AsyncStream<Void>.makeStream()
+        let worker = Task.detached(priority: .utility) {
+            defer { continuation.finish() }
+            return FileFinder.scan(isCancelled: { Task.isCancelled }, willCompareContents: { continuation.yield(()) })
+        }
+        let found = await withTaskCancellationHandler {
+            for await _ in phases {
+                if !Task.isCancelled { comparing = true }
+            }
+            return await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+        guard !Task.isCancelled else { return }
+        large = found.large
+        dups = found.duplicates
         selected = []
-        let (l, d) = await Task.detached(priority: .utility) { (FileFinder.largeFiles(), FileFinder.duplicates()) }.value
-        large = l
-        dups = d
+        message = nil
+        visibleGroups = 20
         scanning = false
     }
 

@@ -4,16 +4,31 @@ Revisão de 8 de dezembro de 2026, atualizada depois de trazer as funções dos 
 
 Legenda: **Usado** = já está no DebloatCore · **Parcial** = existe, mas falta parte · **Falta** = não existe ainda · **Não trazer** = recusado por segurança.
 
-Desde 13 de dezembro de 2026 o DebloatCore dá crédito aos projetos, a pedido do dono: tela Atualizações (cartão Créditos) e seção Credits do README. A lista e a data até onde cada projeto foi revisto ficam em `Sources/MacVeyraCore/Resources/upstreams.json`. O app consulta o GitHub uma vez por dia e mostra o que mudou depois dessa data; atualizar os motores continua sendo uma nova versão, revisada à mão. Ao trazer algo novo, atualize `reviewedAt` do projeto (e `testedMacOS` quando revisar uma versão nova do macOS).
+Os créditos aparecem em **Atualizações → Créditos** e no README. O catálogo em `Sources/MacVeyraCore/Resources/upstreams.json` registra as 15 fontes e a data da revisão de cada uma. Com a verificação automática ativa, o app consulta releases e commits ao abrir a janela se a última consulta tiver mais de seis horas e volta a consultar periodicamente enquanto a janela estiver aberta. As mudanças entram no DebloatCore em uma nova versão após revisão manual.
 
 A licença decide *como* algo pode entrar. Projetos MIT podem ter código adaptado com crédito. Nos GPL, AGPL, Commons Clause ou sem licença, só a ideia pode ser reimplementada do zero, sem copiar código.
 
 ## Revisar e publicar a próxima build
 
-1. Em **Atualizações → Novidades das fontes**, clique em **Verificar agora** e depois em **Copiar para revisão**. O resumo reúne os projetos que mudaram, os links e as datas da última revisão e da mudança mais recente.
+1. Em **Atualizações → Novidades das fontes**, clique em **Verificar fontes** e depois em **Copiar para revisão**. O resumo reúne os projetos que mudaram, os links e as datas da última revisão e da mudança mais recente.
 2. Confira os commits e as releases. Se o resumo indicar mais commits, abra o histórico no GitHub antes de avançar a data. Registre no changelog as mudanças que entraram no DebloatCore. Em `Sources/MacVeyraCore/Resources/upstreams.json`, avance o `reviewedAt` de cada projeto até a última mudança conferida, inclusive quando a decisão for manter a implementação atual. Use o horário UTC do resumo e deixe as fontes que ainda aguardam avaliação na data anterior.
-3. Atualize `build` e aumente `updateSequence` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`. Compile, verifique o instalador e publique no GitHub usando a tag `v<versão>-build<updateSequence>`. A tag `v1.0-build10` identifica o instalador 1.0 build 1 e mantém a atualização visível para instalações anteriores.
+3. Atualize `version` e `build` e aumente `updateSequence` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`. Compile, verifique o instalador e publique no GitHub usando a tag `v<versão>-build<updateSequence>`. A tag `v1.1-build11` identifica o instalador 1.1 build 2.
 4. Na build publicada, confira **Atualizações**. A versão deve indicar a build mais recente. A seção **Créditos** mostra a data registrada para cada fonte, e as novidades posteriores aparecem na próxima consulta.
+
+## Revisão de 21 de dezembro de 2026
+
+As 15 fontes foram consultadas. O catálogo avança a data das oito com atividade.
+
+| Projeto | Decisão para o DebloatCore 1.1 |
+| --- | --- |
+| [mac-os-debloat 0.14.3](https://github.com/OleksandrKrupko/mac-os-debloat/releases/tag/v0.14.3) | FSKit e `translationd` ficam fora dos perfis automáticos, da seleção em lote e da reaplicação. |
+| [RemoveMacAI 1.4.1](https://github.com/omlahore/RemoveMacAI/releases/tag/v1.4.1) | O editor mostra quantos recursos o rascunho deixa livres e ajuda a manter os modelos compartilhados. O empacotamento aceita uma identidade Developer ID. A gestão do grafo pessoal pertence ao projeto original. |
+| [pared 2.3.0](https://github.com/4evy/pared/releases/tag/2.3.0) | A remoção experimental usa o serviço de assets por usuário no macOS 27.3 e envia pedidos por conjunto baixado. A exportação de perfis mantém o aviso de migração para bloqueios antigos. |
+| [PureMac 3.5.0](https://github.com/momenbasel/PureMac/releases/tag/v3.5.0) | A busca mostra a etapa em andamento e permite cancelar. O monitor da barra de menus usa as sondas do DebloatCore. A receita de Homebrew do PureMac se aplica ao projeto original. |
+| [machete](https://github.com/rayone/machete/commit/9c4bb159) | A comparação antes e depois foi incorporada ao Benchmarks para o uso local. Os perfis por SSH são voltados a hosts dedicados. |
+| [Mole](https://github.com/tw93/Mole/commits/) | A busca de arquivos passa uma vez pelas pastas, protege links na análise e antes de mover itens e oferece cópia de caminho. A limpeza também preserva o cache `SiriEntityCache`. |
+| [GreenRAM 0.15.0](https://github.com/lwj1994/greenram/releases/tag/v0.15.0) | Novos tempos em minutos, condição opcional de pressão crítica e espera progressiva após falhas de encerramento. O encerramento usa o pedido normal do macOS. |
+| [ProfileManifests](https://github.com/ProfileManifests/ProfileManifests/commit/616226f5) | A revisão do macOS 27.3 atualiza Setup Assistant e PPPC. O editor de Apple Intelligence usa outros payloads. |
 
 ## Revisão de 13 de dezembro de 2026
 

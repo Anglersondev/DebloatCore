@@ -1593,7 +1593,7 @@
    "risk": "medium",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.fskit.fskit_agent",
@@ -1602,7 +1602,7 @@
    "risk": "medium",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.fskit.fskit_helper",
@@ -1611,7 +1611,7 @@
    "risk": "medium",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.chronod",
@@ -2367,7 +2367,7 @@
    "risk": "medium",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.notes.exchangenotesd",

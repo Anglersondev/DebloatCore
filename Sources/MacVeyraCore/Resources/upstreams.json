@@ -10,7 +10,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-11-19T16:40:58Z",
+   "reviewedAt": "2026-12-16T19:22:04Z",
    "usedFor": {
     "pt-BR": "Catálogo de serviços do Deep Debloat, presets e reaplicar o perfil ao iniciar",
     "en": "Deep Debloat service catalog, presets and re-applying the profile at login"
@@ -24,7 +24,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-13T14:18:41Z",
+   "reviewedAt": "2026-12-21T12:57:23Z",
    "usedFor": {
     "pt-BR": "Controles da Apple Intelligence, ajustes de privacidade e remoção de modelos de IA",
     "en": "Apple Intelligence controls, privacy tweaks and AI model removal"
@@ -38,7 +38,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-11-23T14:45:00Z",
+   "reviewedAt": "2026-12-15T14:00:00Z",
    "usedFor": {
     "pt-BR": "Mapa dos modelos de IA da Apple e bloqueio de novos downloads (via RemoveMacAI)",
     "en": "Map of Apple's AI models and blocking new downloads (via RemoveMacAI)"
@@ -52,7 +52,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-13T04:47:42Z",
+   "reviewedAt": "2026-12-21T04:46:07Z",
    "usedFor": {
     "pt-BR": "Categorias de limpeza, caches de desenvolvedor, órfãos, duplicados e arquivos grandes",
     "en": "Cleanup categories, developer caches, orphans, duplicates and large files"
@@ -80,7 +80,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-08T00:00:00Z",
+   "reviewedAt": "2026-12-18T09:33:20Z",
    "usedFor": {
     "pt-BR": "Desligar extensões do sistema com restauração",
     "en": "Turning off system extensions with restore"
@@ -93,8 +93,8 @@
    "repository": "tw93/Mole",
    "license": "GPL-3.0",
    "relation": "inspired",
-   "track": "auto",
-   "reviewedAt": "2026-12-13T12:08:14Z",
+   "track": "both",
+   "reviewedAt": "2026-12-21T14:09:35Z",
    "usedFor": {
     "pt-BR": "Analisador de disco e manutenção sem senha",
     "en": "Disk analyzer and password-free maintenance"
@@ -107,7 +107,7 @@
    "repository": "alienator88/Pearcleaner",
    "license": "Apache-2.0 + Commons Clause",
    "relation": "inspired",
-   "track": "auto",
+   "track": "both",
    "reviewedAt": "2026-12-08T00:00:00Z",
    "usedFor": {
     "pt-BR": "Busca de arquivos órfãos, Homebrew e pacotes .pkg instalados",
@@ -121,7 +121,7 @@
    "repository": "objective-see/KnockKnock",
    "license": "GPL-3.0",
    "relation": "inspired",
-   "track": "auto",
+   "track": "both",
    "reviewedAt": "2026-12-08T00:00:00Z",
    "usedFor": {
     "pt-BR": "Itens de inicialização e de segundo plano em 11 categorias",
@@ -135,7 +135,7 @@
    "repository": "undergroundwires/privacy.sexy",
    "license": "AGPL-3.0",
    "relation": "reference",
-   "track": "auto",
+   "track": "both",
    "reviewedAt": "2026-12-08T00:00:00Z",
    "usedFor": {
     "pt-BR": "Referência para conferir ajustes de privacidade",
@@ -149,7 +149,7 @@
    "repository": "IntarsO/AppWrangler",
    "license": "GPL-2.0",
    "relation": "inspired",
-   "track": "auto",
+   "track": "both",
    "reviewedAt": "2026-12-08T00:00:00Z",
    "usedFor": {
     "pt-BR": "Mandar apps para os núcleos de eficiência e congelar apps ociosos",
@@ -163,8 +163,8 @@
    "repository": "lwj1994/greenram",
    "license": "",
    "relation": "inspired",
-   "track": "auto",
-   "reviewedAt": "2026-12-08T00:00:00Z",
+   "track": "both",
+   "reviewedAt": "2026-12-15T06:36:06Z",
    "usedFor": {
     "pt-BR": "Fechar sozinho apps esquecidos, com lista de exceções",
     "en": "Quitting forgotten apps automatically, with an exception list"
@@ -177,7 +177,7 @@
    "repository": "ut0mt8/Desolarium",
    "license": "",
    "relation": "reference",
-   "track": "auto",
+   "track": "both",
    "reviewedAt": "2026-06-22T20:11:07Z",
    "usedFor": {
     "pt-BR": "Consultado sobre o Liquid Glass. A técnica dele não entrou porque exige injetar código com o SIP desligado",
@@ -191,8 +191,8 @@
    "repository": "ProfileManifests/ProfileManifests",
    "license": "",
    "relation": "reference",
-   "track": "commits",
-   "reviewedAt": "2026-12-11T15:45:07Z",
+   "track": "both",
+   "reviewedAt": "2026-12-17T16:10:00Z",
    "usedFor": {
     "pt-BR": "Conferência das chaves dos perfis de configuração (.mobileconfig)",
     "en": "Checking configuration profile (.mobileconfig) keys"
@@ -205,7 +205,7 @@
    "repository": "blessed0x/macos-debloater",
    "license": "",
    "relation": "inspired",
-   "track": "auto",
+   "track": "both",
    "reviewedAt": "2026-09-13T13:48:29Z",
    "usedFor": {
     "pt-BR": "Ajustes de repouso (pmset) mostrados como comando para copiar",

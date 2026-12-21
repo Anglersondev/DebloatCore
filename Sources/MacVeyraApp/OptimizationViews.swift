@@ -64,6 +64,7 @@ struct DebloatView: View {
     var body: some View {
         let inScope = matching
         let available = inScope.filter(isAvailable)
+        let bulkSelectable = available.filter(\.autoProfilesAllowed)
         let blocked = inScope.filter(isBlocked)
         let services = filter == .available ? available : filter == .blocked ? blocked : inScope
         let selectedServices = model.catalog.services.filter { selected.contains($0.id) && isAvailable($0) }
@@ -171,6 +172,10 @@ struct DebloatView: View {
             if let inspected = services.first(where: { $0.id == inspectedID }) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(inspected.label).font(.caption.monospaced()).textSelection(.enabled)
+                    if !inspected.autoProfilesAllowed {
+                        Label(L("Seleção individual", "Individual selection"), systemImage: "hand.point.up.left")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     if case .blocked(let reason) = model.serviceAvailability[inspected.label] {
                         Text(reason.description).font(.callout)
                     }
@@ -180,8 +185,8 @@ struct DebloatView: View {
                 .background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
             }
             HStack {
-                Button(L("Marcar disponíveis", "Select available")) { selected.formUnion(available.map(\.id)) }
-                    .disabled(available.isEmpty || filter == .blocked || planning)
+                Button(L("Marcar disponíveis", "Select available")) { selected.formUnion(bulkSelectable.map(\.id)) }
+                    .disabled(bulkSelectable.isEmpty || filter == .blocked || planning)
                 Button(L("Limpar", "Clear")) { selected.removeAll() }
                     .disabled(selectedServices.isEmpty || planning)
                 Spacer()
@@ -223,7 +228,10 @@ extension SIPGuide.Direction: Identifiable {
 
 /// Apple Intelligence profile controls + MobileConfig Studio (seção 10).
 struct AIView: View {
+    private enum Page: Hashable { case profile, models }
+
     @Environment(AppModel.self) var model
+    @ViewState private var page = Page.profile
     @ViewState private var disabled = Set<String>()
     @ViewState private var tweaks = Set<String>()
     @ViewState private var name = AppIdentity.name
@@ -243,17 +251,41 @@ struct AIView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                Picker(L("Ferramentas da Apple Intelligence", "Apple Intelligence tools"), selection: $page) {
+                    Text(L("Perfil e restrições", "Profile and restrictions")).tag(Page.profile)
+                    Text(L("Modelos baixados", "Downloaded models")).tag(Page.models)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                if page == .models {
+                    AIModelsCard(disabledFeatures: disabled)
+                } else {
+                    profileCards
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    private var profileCards: some View {
+        let availableFeatures = model.catalog.aiFeatures.filter { $0.isAvailable(on: model.info.macOS) }
+        let retainedCount = availableFeatures.filter { !disabled.contains($0.id) }.count
+        return VStack(alignment: .leading, spacing: 14) {
                 Text(L("Selecione os recursos que deseja restringir. O DebloatCore gera um perfil (.mobileconfig) localmente. Ao remover o perfil, o macOS deixa de gerenciar as restrições que vieram dele.",
                        "Select the features you want to restrict. DebloatCore builds the .mobileconfig profile locally. Removing the profile lifts the restrictions it delivered."))
                     .foregroundStyle(.secondary)
-                AIModelsCard()
-                Card(title: "Apple Intelligence", symbol: "sparkles") {
+                Card(title: L("Recursos a restringir", "Features to restrict"), symbol: "sparkles") {
                     HStack {
                         Button(L("Selecionar tudo", "Select all")) {
-                            disabled = Set(model.catalog.aiFeatures.filter { $0.isAvailable(on: model.info.macOS) }.map(\.id))
+                            disabled = Set(availableFeatures.map(\.id))
                         }
                         Button(L("Desmarcar tudo", "Deselect all")) { disabled.removeAll() }
+                        Spacer()
+                        if !disabled.isEmpty {
+                            Text(L("\(retainedCount) sem restrição", "\(retainedCount) unrestricted"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
                     ForEach(model.catalog.aiFeatures) { f in
                         let available = f.isAvailable(on: model.info.macOS)
@@ -320,8 +352,6 @@ struct AIView: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-            }
-            .padding(20)
         }
     }
 

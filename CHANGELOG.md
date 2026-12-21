@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.1.0 (build 2)
+
+- Redesigned the Dashboard around CPU, memory, startup disk and energy readings, with shortcuts to Optimize and Storage and a banner for pending updates.
+- Added an optional menu bar monitor with CPU, memory pressure and startup disk readings. Live sampling runs while its panel is open.
+- Updates checks releases and commits from all 15 sources, refreshes periodically while the window is open, keeps cached results after partial failures, and retries the affected sources after GitHub limits reset. The review summary includes direct commit links.
+- Deep Debloat leaves FSKit and `translationd` out of built-in profiles, bulk selection and automatic reapplication. These services support exFAT and FAT volumes and Quick Look previews on macOS 27.
+- Split Apple Intelligence into profile and downloaded-model views. Select model sets unused by the profile draft while keeping shared sets. Experimental removal uses the per-user service on macOS 27.3 and makes independent requests for nonempty sets.
+- Search for large files and duplicates in a single directory pass. Cancel from the search card, compare candidates by contents, copy paths and review more duplicate groups. Duplicate detection skips additional links to the same file. It also checks for replaced links before moving files to the Trash.
+- Preserve the Siri entity cache and cancel cache scans when their view closes.
+- Moved process inspection off the UI thread and reduced unnecessary full process scans during performance observations. Benchmarks keeps a session baseline for before-and-after memory and swap measurements.
+- Added minute-based idle times, optional critical-memory-pressure gating and backoff for automatic app quit requests.
+- Added optional Developer ID signing with Hardened Runtime to the app build script.
+
 ## 1.0.0 (build 1, update 10)
 
 - Apple Intelligence profiles that opt into model download blocking use the revised URL from RemoveMacAI 1.3.4. An older installed profile needs to be exported again and replaced to pick up the change.

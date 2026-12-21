@@ -52,12 +52,12 @@ Para a observação de desempenho, registre versão, build, hardware, carga de t
 scripts/build_app.sh
 codesign --verify --deep --strict dist/DebloatCore.app
 scripts/make_dmg.sh
-hdiutil verify dist/DebloatCore-1.0.dmg
+hdiutil verify dist/DebloatCore-1.1.dmg
 (cd dist && shasum -a 256 -c SHA256SUMS.txt)
 open dist/DebloatCore.app
 ```
 
-A assinatura ad hoc serve para avaliação. O macOS pode exibir um aviso do Gatekeeper ao abrir o app publicado no GitHub. A assinatura com Developer ID e a notarização dependem de uma identidade de assinatura válida.
+A assinatura padrão é ad hoc. Com uma identidade Developer ID Application válida, passe seu nome em `DEBLOATCORE_SIGN_IDENTITY` ao executar `scripts/build_app.sh`. O script usa Hardened Runtime e carimbo de tempo nessa configuração. Envie o pacote para notarização conforme o fluxo da Apple antes de distribuir. [Notarização de software do macOS](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
 
 
 ## Ícone do aplicativo

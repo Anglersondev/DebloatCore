@@ -65,41 +65,46 @@ struct UpdatesView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Card(title: L("Versão instalada", "Installed version"), symbol: "shippingbox") {
-                    LabeledContent(AppIdentity.name, value: AppIdentity.displayVersion)
-                    LabeledContent("Build", value: AppIdentity.build)
-                }
-                Card(title: L("Releases no GitHub", "GitHub releases"), symbol: "arrow.down.circle") {
-                    Text(message).foregroundStyle(.secondary)
-                    HStack {
-                        Button(L("Verificar atualizações", "Check for updates")) { Task { await model.sources.checkForRelease() } }
-                            .buttonStyle(.borderedProminent)
-                            .disabled(model.sources.releaseCheck == .checking)
+            LazyVStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.title)
+                        .foregroundStyle(.teal)
+                        .frame(width: 48, height: 48)
+                        .background(.teal.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(AppIdentity.name) \(AppIdentity.displayVersion)").font(.title2.bold())
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Build \(AppIdentity.build) · \(message)").font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 8)
+                    if model.sources.releaseCheck == .checking { ProgressView().controlSize(.small) }
+                    VStack(alignment: .trailing, spacing: 6) {
                         if case .newer = model.sources.releaseCheck {
                             Link(L("Baixar atualização", "Download update"), destination: AppIdentity.releasesURL.appendingPathComponent("latest"))
-                        } else {
-                            Link(L("Acompanhar no GitHub", "Follow on GitHub"), destination: AppIdentity.releasesURL)
                         }
-                        if model.sources.releaseCheck == .checking { ProgressView().controlSize(.small) }
+                        Button(L("Verificar app", "Check app version")) { Task { await model.sources.checkForRelease() } }
+                            .buttonStyle(.bordered)
+                            .disabled(model.sources.releaseCheck == .checking)
                     }
                 }
-                MacOSReviewCard()
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.teal.opacity(0.08), in: RoundedRectangle(cornerRadius: 14))
                 SourceNewsCard()
+                MacOSReviewCard()
                 CreditsCard()
             }
-            .padding(20)
-        }
-        .task {
-            if model.sources.releaseCheck == .idle && UserDefaults.standard.bool(forKey: Preferences.autoCheckSources) {
-                await model.sources.checkForRelease()
-            }
+            .padding(22)
+            .frame(maxWidth: 1130)
+            .frame(maxWidth: .infinity)
         }
     }
 
     private var message: String {
         switch model.sources.releaseCheck {
-        case .idle: return L("Consulte o GitHub para verificar novas builds.", "Check GitHub for new builds.")
+        case .idle: return L("Versão instalada", "Installed version")
         case .checking: return L("Consultando o GitHub…", "Checking GitHub…")
         case .noRelease: return L("Ainda não há um release estável publicado.", "No stable release has been published yet.")
         case .current:

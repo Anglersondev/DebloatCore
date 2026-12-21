@@ -166,6 +166,11 @@ public struct UpstreamReport: Codable, Hashable, Sendable {
         var merged = statuses
         for (id, status) in newer.statuses {
             if let problem = status.problem, problem != .notFound, problem != .notConfigured, var old = merged[id] {
+                var tags = Set(status.releases.map(\.tag))
+                var shas = Set(status.commits.map(\.sha))
+                old.releases = status.releases + old.releases.filter { tags.insert($0.tag).inserted }
+                old.commits = status.commits + old.commits.filter { shas.insert($0.sha).inserted }
+                old.hasMoreCommits = status.hasMoreCommits || old.hasMoreCommits
                 old.problem = problem
                 merged[id] = old
             } else {
@@ -230,7 +235,7 @@ public enum UpstreamSummary {
                 lines.append("- Release \(release.tag) (\(day.string(from: release.date))): \(release.url.absoluteString)")
             }
             for commit in item.commits.prefix(maxCommits) {
-                lines.append("- Commit \(commit.sha.prefix(7)): \(commit.message)")
+                lines.append("- Commit \(commit.sha.prefix(7)): \(commit.message) (\(commit.url.absoluteString))")
             }
             let hidden = item.commits.count - min(item.commits.count, maxCommits)
             if hidden > 0 || item.hasMoreCommits {

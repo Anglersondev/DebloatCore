@@ -12,6 +12,8 @@ final class UpstreamTests: XCTestCase {
             XCTAssertFalse(source.name.isEmpty, source.id)
             XCTAssertFalse(source.usedFor.ptBR.isEmpty, source.id)
             XCTAssertFalse(source.usedFor.en.isEmpty, source.id)
+            XCTAssertNotNil(source.repository, source.id)
+            XCTAssertEqual(source.track, .both, source.id)
         }
     }
 
@@ -65,6 +67,19 @@ final class UpstreamTests: XCTestCase {
         XCTAssertEqual(gone.statuses["x"]?.commits, [])
     }
 
+    func testPartialCheckCombinesFreshReleasesWithCachedCommits() {
+        let url = URL(string: "https://github.com/a/b")!
+        let date = Date()
+        let previous = UpstreamCommit(sha: "aaa", message: "Cached", url: url, date: date - day)
+        let release = UpstreamRelease(tag: "v2", title: "Update", notes: "", url: url, date: date, isPrerelease: false)
+        let old = UpstreamReport(checkedAt: date - day, statuses: ["x": UpstreamStatus(commits: [previous])])
+        let partial = UpstreamReport(checkedAt: date, statuses: ["x": UpstreamStatus(releases: [release], problem: .failed)])
+        let merged = old.merging(partial).merging(partial)
+        XCTAssertEqual(merged.statuses["x"]?.releases, [release])
+        XCTAssertEqual(merged.statuses["x"]?.commits, [previous])
+        XCTAssertEqual(merged.statuses["x"]?.problem, .failed)
+    }
+
     func testSummaryListsReleasesAndCommitsWithLinks() throws {
         let source = try sampleSource()
         let url = URL(string: "https://github.com/a/b/releases/tag/v2")!
@@ -104,10 +119,11 @@ final class UpstreamTests: XCTestCase {
         }
     }
 
-    func testPublicBuildResetStillAdvancesTheUpdateSequence() throws {
-        let installed = try XCTUnwrap(AppReleaseVersion(tag: "v1.0-build9"))
+    func testNewMinorReleaseAdvancesThePublicVersionAndUpdateSequence() throws {
+        let installed = try XCTUnwrap(AppReleaseVersion(tag: "v1.0-build10"))
         let current = try XCTUnwrap(AppReleaseVersion(tag: AppIdentity.releaseTag))
-        XCTAssertEqual(current.version, installed.version)
+        XCTAssertGreaterThan(current.version, installed.version)
+        XCTAssertGreaterThan(AppIdentity.updateSequence, try XCTUnwrap(installed.build))
         XCTAssertEqual(current.status(comparedTo: installed), .updateAvailable)
     }
 

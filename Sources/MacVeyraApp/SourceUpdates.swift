@@ -23,11 +23,8 @@ final class SourceUpdates {
     private(set) var acknowledged: [String: Date]
     /// macOS da última vez que o aviso foi dispensado, como "27.3 (26C5056a)".
     private(set) var lastSeenMacOS: String?
-    @ObservationIgnored private var started = false
-
-    /// Uma verificação automática a cada ~20 h no máximo: 15 projetos cabem com folga
-    /// no limite de 60 consultas por hora do GitHub sem login.
-    static let automaticInterval: TimeInterval = 20 * 3600
+    /// As 15 fontes usam até 30 pedidos por verificação, dentro do limite público do GitHub.
+    static let automaticInterval: TimeInterval = 6 * 3600
     private static let acknowledgedKey = "upstreamAcknowledged"
     private static let lastSeenMacOSKey = "lastSeenMacOS"
 
@@ -58,6 +55,24 @@ final class SourceUpdates {
         }.filter { !$0.isEmpty }
     }
 
+    private var rateLimitEnd: Date? {
+        guard let report else { return nil }
+        return report.statuses.values.compactMap { status -> Date? in
+            guard case .rateLimited(let until)? = status.problem else { return nil }
+            return max(until?.addingTimeInterval(5) ?? report.checkedAt.addingTimeInterval(3600),
+                       report.checkedAt.addingTimeInterval(60))
+        }.max()
+    }
+
+    private var retryIDs: Set<String> {
+        Set(report?.statuses.compactMap { id, status -> String? in
+            switch status.problem {
+            case .failed?, .rateLimited?: return id
+            default: return nil
+            }
+        } ?? [])
+    }
+
     /// Número mostrado ao lado de "Atualizações" na barra lateral.
     func badgeCount(macOS: String) -> Int {
         let availableRelease: Int
@@ -76,38 +91,65 @@ final class SourceUpdates {
 
     // MARK: Ações
 
-    /// Lê o último relatório salvo e, se a opção estiver ligada, verifica uma vez por dia.
-    func start(currentMacOS: String) {
-        guard !started else { return }
-        started = true
+    /// Lê o cache sem rede e atualiza enquanto a janela do app estiver aberta.
+    func monitor(currentMacOS: String, automatically: Bool) async {
         if lastSeenMacOS == nil { acknowledgeMacOS(currentMacOS) }
-        Task { [weak self] in
+        if report == nil {
             let saved = await Task.detached(priority: .utility) { SourceUpdates.readReport() }.value
-            guard let self else { return }
-            if self.report == nil { self.report = saved }
-            guard UserDefaults.standard.bool(forKey: Preferences.autoCheckSources) else { return }
-            // Espera a abertura do app terminar antes de ir à rede.
-            try? await Task.sleep(for: .seconds(20))
-            guard UserDefaults.standard.bool(forKey: Preferences.autoCheckSources) else { return }
-            if self.releaseCheck == .idle { await self.checkForRelease() }
-            if self.report.map({ Date().timeIntervalSince($0.checkedAt) >= Self.automaticInterval }) ?? true {
-                await self.check()
+            if report == nil { report = saved }
+        }
+        guard automatically else { return }
+        do {
+            try await Task.sleep(for: .seconds(3))
+            var nextFullCheck = report?.checkedAt.addingTimeInterval(Self.automaticInterval) ?? .distantPast
+            var needsReleaseCheck = true
+            while !Task.isCancelled {
+                if let reset = rateLimitEnd, reset > Date() {
+                    try await Task.sleep(for: .seconds(reset.timeIntervalSinceNow))
+                    continue
+                }
+                let fullCheckDue = nextFullCheck <= Date()
+                let retryDue = retryAt.map { $0 <= Date() } == true
+                if needsReleaseCheck || fullCheckDue || (retryDue && releaseCheck == .unavailable) {
+                    await checkForRelease()
+                    needsReleaseCheck = false
+                }
+                if fullCheckDue {
+                    await check()
+                    nextFullCheck = Date().addingTimeInterval(Self.automaticInterval)
+                } else if retryDue {
+                    await check(retryingFailedSources: true)
+                }
+                let next = min(nextFullCheck, retryAt ?? .distantFuture)
+                try await Task.sleep(for: .seconds(min(15 * 60, max(5, next.timeIntervalSinceNow))))
             }
+        } catch {
+            // Closing the window or turning off automatic checks cancels this task.
         }
     }
 
-    func check() async {
-        guard let catalog, !isChecking else { return }
+    private var retryAt: Date? {
+        guard let report, !retryIDs.isEmpty else { return nil }
+        return rateLimitEnd ?? report.checkedAt.addingTimeInterval(15 * 60)
+    }
+
+    func check(retryingFailedSources: Bool = false) async {
+        guard let catalog, !isChecking, !Task.isCancelled else { return }
+        guard rateLimitEnd.map({ $0 > Date() }) != true else { return }
+        let retry = retryingFailedSources ? retryIDs : []
+        let sources = retryingFailedSources ? catalog.sources.filter { retry.contains($0.id) } : catalog.sources
+        guard !sources.isEmpty else { return }
         isChecking = true
         defer { isChecking = false }
-        let fresh = await UpstreamChecker.check(catalog.sources, acknowledged: [:])
+        let fresh = await UpstreamChecker.check(sources, acknowledged: [:])
+        guard !Task.isCancelled else { return }
         let merged = report?.merging(fresh) ?? fresh
         report = merged
-        Task.detached(priority: .utility) { SourceUpdates.writeReport(merged) }
+        await Task.detached(priority: .utility) { SourceUpdates.writeReport(merged) }.value
     }
 
     func checkForRelease() async {
-        guard releaseCheck != .checking else { return }
+        guard releaseCheck != .checking, !Task.isCancelled else { return }
         releaseCheck = .checking
         let path = "/repos" + AppIdentity.repositoryURL.path + "/releases/latest"
         let endpoint = URL(string: "https://api.github.com" + path)!
@@ -146,7 +188,10 @@ final class SourceUpdates {
     }
 
     func markAllSeen() {
-        for item in pendingNews { markSeen(item) }
+        for item in pendingNews {
+            if let newest = item.newestDate { acknowledged[item.source.id] = newest }
+        }
+        UserDefaults.standard.set(acknowledged.mapValues(\.timeIntervalSince1970), forKey: Self.acknowledgedKey)
     }
 
     func acknowledgeMacOS(_ current: String) {

@@ -173,7 +173,7 @@ public final class AppActivityTracker {
     /// Sem uso registrado: conta desde que o app (ou o DebloatCore) abriu, o que for mais recente.
     public func idleTime(of app: NSRunningApplication, now: Date = Date()) -> TimeInterval {
         if app.isActive { return 0 }
-        let since = lastActive[app.processIdentifier] ?? max(app.launchDate ?? startedAt, startedAt)
+        let since = max(lastActive[app.processIdentifier] ?? startedAt, app.launchDate ?? startedAt)
         return now.timeIntervalSince(since)
     }
 }

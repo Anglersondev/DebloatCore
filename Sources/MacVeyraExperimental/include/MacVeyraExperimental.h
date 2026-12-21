@@ -19,5 +19,6 @@ int64_t MVUAFDownloadedBytes(NSString *assetSet, NSError *_Nullable *_Nullable e
 NSDictionary *_Nullable MVUAFInformation(NSError *_Nullable *_Nullable error);
 /// Pede a remoção dos modelos baixados dos conjuntos. Lista vazia é recusada
 /// (o serviço interpreta lista ausente como "todos os conjuntos").
-void MVUAFResetAssetSets(NSArray<NSString *> *assetSets, void (^completion)(NSError *_Nullable error));
+void MVUAFResetAssetSets(NSArray<NSString *> *assetSets,
+                        void (^completion)(NSError *_Nullable error, BOOL receivedReply));
 NS_ASSUME_NONNULL_END

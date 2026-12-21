@@ -2,6 +2,29 @@ import XCTest
 @testable import MacVeyraCore
 
 final class ProfileGuardTests: XCTestCase {
+    func testPreservesFSKitAndTranslationAcrossBuiltInProfilesAndReapply() throws {
+        let protected = ["com.apple.filesystems.fskitd", "com.apple.fskit.fskit_agent",
+                         "com.apple.fskit.fskit_helper", "com.apple.translationd"]
+        let catalog = try Catalog.loadBundled()
+        for label in protected {
+            XCTAssertEqual(catalog.service(label: label)?.autoProfilesAllowed, false)
+        }
+        for profile in BuiltInProfiles.all(catalog) {
+            XCTAssertTrue(Set(profile.disabledServices).isDisjoint(with: protected), profile.id)
+        }
+        let journal = try TransactionJournal(directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString))
+        let backend = InMemoryBackend(existingServices: Set(protected.map { "user/" + $0 }))
+        let validator = OperationValidator(pathPolicy: PathPolicy(home: "/Users/tester"))
+        let planner = OperationPlanner(validator: validator, context: SystemContext(macOS: MacOSVersion(27, 3), sipEnabled: true))
+        let executor = OperationExecutor(backend: backend, journal: journal, validator: validator)
+        let requests = protected.map { (SystemOperation.disableService(label: $0, domain: .user), RiskLevel.medium, catalog.service(label: $0)) }
+        _ = try executor.apply(planner.plan(title: "Historical profile", requests: requests, backend: backend))
+        let transactions = journal.all().transactions
+        XCTAssertEqual(Set(ProfileGuard.desiredDisabled(from: transactions).map(\.label)), Set(protected))
+        for label in protected { backend.disabledServices["user/" + label] = false }
+        XCTAssertTrue(ProfileGuard.plan(transactions: transactions, catalog: catalog, planner: planner, backend: backend).steps.isEmpty)
+    }
+
     func testReappliesOnlyWhatMacOSTurnedBackOnAndForgetsRestoredItems() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let journal = try TransactionJournal(directory: dir)

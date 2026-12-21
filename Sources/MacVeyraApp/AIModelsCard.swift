@@ -4,7 +4,8 @@ import SwiftUI
 
 /// Modelos da Apple Intelligence já baixados e a remoção deles (EXPERIMENTAL; ideia do RemoveMacAI/pared, MIT).
 struct AIModelsCard: View {
-    @Environment(AppModel.self) var model
+    @Environment(AppModel.self) private var model
+    let disabledFeatures: Set<String>
     @ViewState private var status: [AIModelStore.Status] = []
     @ViewState private var selected = Set<String>()
     @ViewState private var loading = true
@@ -14,10 +15,17 @@ struct AIModelsCard: View {
 
     private var total: Int64 { status.filter { selected.contains($0.id) }.compactMap(\.bytes).reduce(0, +) }
 
+    private var unusedDownloadedSets: Set<String> {
+        let catalog = model.catalog
+        let kept = Set(catalog.aiFeatures.map(\.id)).subtracting(disabledFeatures)
+        let removable = Set(catalog.modelSetsRemovable(keeping: kept, on: model.info.macOS).map(\.id))
+        return Set(status.filter { removable.contains($0.id) && ($0.bytes ?? 0) > 0 }.map(\.id))
+    }
+
     var body: some View {
         Card(title: L("Modelos de IA baixados", "Downloaded AI models"), symbol: "externaldrive.badge.minus") {
-            Text(L("EXPERIMENTAL · usa uma interface interna da Apple. Apagar libera espaço, mas o macOS baixa de novo se o recurso continuar ligado. Para não voltar, gere o perfil abaixo com \"Bloquear downloads\" marcado.",
-                   "EXPERIMENTAL · uses an internal Apple interface. Removing frees space, but macOS downloads them again while the feature stays on. To keep them away, build the profile below with \"Block downloads\" checked."))
+            Text(L("A remoção é experimental. Um pedido aceito pelo macOS pode levar tempo para liberar espaço. Recursos ativos podem baixar os modelos novamente.",
+                   "Model removal is experimental. After macOS accepts a request, it can take time for space to free up. Active features may download their models again."))
                 .font(.callout).foregroundStyle(.secondary)
             if loading {
                 ProgressView().controlSize(.small)
@@ -33,8 +41,15 @@ struct AIModelsCard: View {
                                 .monospacedDigit().foregroundStyle(.secondary)
                         }
                     }
-                    .disabled((s.bytes ?? 0) == 0)
+                    .disabled((s.bytes ?? 0) == 0 || working)
                 }
+                Button(L("Selecionar modelos dispensados pelo perfil", "Select sets unused by the draft")) {
+                    selected = unusedDownloadedSets
+                }
+                .disabled(unusedDownloadedSets.isEmpty || working)
+                Text(L("A seleção pelo rascunho preserva os conjuntos usados pelos recursos que você deixou ligados. Confira se o perfil está instalado antes de apagar.",
+                       "Selection from the draft keeps sets used by features you left on. Check that the profile is installed before removing models."))
+                    .font(.caption).foregroundStyle(.secondary)
                 HStack {
                     Button(L("Apagar \(formatBytes(UInt64(max(total, 0))))", "Remove \(formatBytes(UInt64(max(total, 0))))"), role: .destructive) { confirm = true }
                         .buttonStyle(.borderedProminent).tint(.red)
@@ -55,7 +70,8 @@ struct AIModelsCard: View {
 
     private func reload() async {
         let catalog = model.catalog
-        let result = await Task.detached { AIModelStore.status(catalog) }.value
+        let result = await Task.detached(priority: .utility) { AIModelStore.status(catalog) }.value
+        guard !Task.isCancelled else { return }
         status = result
         selected = selected.filter { id in result.contains { $0.id == id && ($0.bytes ?? 0) > 0 } }
         loading = false
@@ -65,13 +81,21 @@ struct AIModelsCard: View {
         let sets = status.filter { selected.contains($0.id) }.map(\.modelSet)
         working = true
         Task {
-            let error = await Task.detached { () -> String? in
-                do { try AIModelStore.remove(sets); return nil } catch { return "\(error)" }
+            let outcome = await Task.detached(priority: .userInitiated) {
+                Result { try AIModelStore.remove(sets) }
             }.value
-            message = error ?? L("Pedido enviado. O macOS apaga os arquivos no próprio ritmo.", "Request sent. macOS deletes the files at its own pace.")
-            working = false
+            switch outcome {
+            case .success(0):
+                message = L("Nenhum modelo baixado nos conjuntos escolhidos.", "No downloaded models in the selected sets.")
+            case .success(let count):
+                message = L("Pedidos aceitos: \(count). Confira abaixo o espaço ainda ocupado.",
+                            "Requests accepted: \(count). Check the remaining model sizes below.")
+            case .failure(let error):
+                message = error.localizedDescription
+            }
             selected = []
             await reload()
+            working = false
         }
     }
 }

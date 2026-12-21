@@ -28,15 +28,20 @@ public enum UpstreamChecker {
         var statuses: [String: UpstreamStatus] = [:]
         await withTaskGroup(of: (String, UpstreamStatus).self) { group in
             var remaining = sources[...]
+            var rateLimit: UpstreamProblem?
             for _ in 0..<maxConcurrent {
                 guard let source = remaining.popFirst() else { break }
                 group.addTask { await entry(for: source, acknowledged: acknowledged, session: session) }
             }
             while let result = await group.next() {
                 statuses[result.0] = result.1
-                if let source = remaining.popFirst() {
+                if case .rateLimited? = result.1.problem { rateLimit = result.1.problem }
+                if rateLimit == nil, !Task.isCancelled, let source = remaining.popFirst() {
                     group.addTask { await entry(for: source, acknowledged: acknowledged, session: session) }
                 }
+            }
+            if let rateLimit {
+                for source in remaining { statuses[source.id] = UpstreamStatus(problem: rateLimit) }
             }
         }
         return UpstreamReport(checkedAt: now, statuses: statuses)
@@ -52,23 +57,26 @@ public enum UpstreamChecker {
 
     private static func status(of source: UpstreamSource, since: Date, session: URLSession) async -> UpstreamStatus {
         guard let repository = source.repository else { return UpstreamStatus(problem: .notConfigured) }
-        do {
-            var status = UpstreamStatus()
-            if source.track != .commits {
-                status.releases = try await releases(repository, session: session)
+        var status = UpstreamStatus()
+        if source.track != .commits {
+            do {
+                status.releases = try await releases(repository, session: session).filter { $0.date > since }
+            } catch {
+                status.problem = error as? UpstreamProblem ?? .failed
             }
-            let hasNewRelease = status.releases.contains { $0.date > since }
-            let wantsCommits = source.track == .commits || source.track == .both
-                || (source.track == .auto && !hasNewRelease)
-            if wantsCommits {
-                (status.commits, status.hasMoreCommits) = try await commits(repository, since: since, session: session)
-            }
-            return status
-        } catch let problem as UpstreamProblem {
-            return UpstreamStatus(problem: problem)
-        } catch {
-            return UpstreamStatus(problem: .failed)
         }
+        let wantsCommits = source.track == .commits || source.track == .both
+            || (source.track == .auto && status.releases.isEmpty)
+        if wantsCommits {
+            if case .notFound? = status.problem { return status }
+            if case .rateLimited? = status.problem { return status }
+            do {
+                (status.commits, status.hasMoreCommits) = try await commits(repository, since: since, session: session)
+            } catch {
+                status.problem = error as? UpstreamProblem ?? .failed
+            }
+        }
+        return status
     }
 
     private struct ReleaseDTO: Decodable {
@@ -142,8 +150,10 @@ public enum UpstreamChecker {
         case 404, 451: throw UpstreamProblem.notFound
         case 403, 429:
             let reset = http.value(forHTTPHeaderField: "X-RateLimit-Reset").flatMap { TimeInterval($0) }
-            if http.value(forHTTPHeaderField: "X-RateLimit-Remaining") == "0" || http.statusCode == 429 {
-                throw UpstreamProblem.rateLimited(until: reset.map(Date.init(timeIntervalSince1970:)))
+            let retryAfter = http.value(forHTTPHeaderField: "Retry-After").flatMap { TimeInterval($0) }
+            if http.value(forHTTPHeaderField: "X-RateLimit-Remaining") == "0" || http.statusCode == 429 || retryAfter != nil {
+                let until = retryAfter.map { Date().addingTimeInterval($0) } ?? reset.map(Date.init(timeIntervalSince1970:))
+                throw UpstreamProblem.rateLimited(until: until)
             }
             throw UpstreamProblem.failed
         default:

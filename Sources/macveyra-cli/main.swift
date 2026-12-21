@@ -202,7 +202,11 @@ case "ai-models":
         let ids = Array(args[(i + 1)...])
         let known = Set(catalog.aiModelSets.map(\.id))
         guard !ids.isEmpty, ids.allSatisfy(known.contains) else { fail("informe ids do catálogo: \(known.sorted().joined(separator: ", "))") }
-        do { try AIModelStore.remove(catalog.aiModelSets.filter { ids.contains($0.id) }); print("Pedido enviado. O macOS apaga os arquivos no próprio ritmo.") } catch { fail("\(error)") }
+        do {
+            let accepted = try AIModelStore.remove(catalog.aiModelSets.filter { ids.contains($0.id) })
+            print(accepted == 0 ? "Nenhum modelo baixado nos conjuntos escolhidos." :
+                    "\(accepted) pedido(s) aceito(s). O macOS apaga os arquivos no próprio ritmo.")
+        } catch { fail(error.localizedDescription) }
     }
 case "leaks":
     var tracker = CPUUsageTracker()

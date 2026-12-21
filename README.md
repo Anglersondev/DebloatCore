@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Anglersondev/DebloatCore/releases/latest/download/DebloatCore-1.0.dmg"><strong>Download DebloatCore 1.0 for macOS</strong></a>
+  <a href="https://github.com/Anglersondev/DebloatCore/releases/latest"><strong>Download DebloatCore for macOS</strong></a>
   · <a href="https://github.com/Anglersondev/DebloatCore/releases/latest">Release notes and checksums</a>
   · <a href="https://pixgg.com/Anglerson">Support DebloatCore</a>
 </p>
 
 DebloatCore is a free Mac cleaner, app uninstaller and system utility for Apple silicon. Review `launchd` services and login items, clean developer caches, configure Apple Intelligence restrictions, and monitor CPU, memory and disk usage in one native SwiftUI app. Preview supported changes and use **History** to restore settings tracked by DebloatCore.
 
-No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. The Updates screen can check public release information on GitHub.
+No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. Updates checks for DebloatCore releases and shows new releases and commits from all 15 reference projects.
 
 ## Screenshots
 
@@ -53,6 +53,7 @@ No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. 
 
 ### Performance and monitoring
 - Memory pressure, swap, CPU, energy and battery.
+- **Optional menu bar monitor.** Open the monitor for live CPU and memory readings and available startup disk space.
 - **Open apps manager:** send an app to efficiency cores, freeze it temporarily, or quit forgotten apps automatically.
 - **Developer tools:** AI agent sessions (Claude Code, Codex, Gemini CLI, Cursor), duplicated MCP servers and likely memory leaks.
 - **Background items audit:** login items, launch agents, app extensions and privileged helpers.
@@ -66,7 +67,7 @@ No account, subscription or telemetry. Diagnostics and cleanup run on your Mac. 
 
 ## Download and install
 
-1. Download `DebloatCore-1.0.dmg` from the [latest release](https://github.com/Anglersondev/DebloatCore/releases/latest).
+1. Download `DebloatCore-1.1.dmg` from the [latest release](https://github.com/Anglersondev/DebloatCore/releases/latest).
 2. Open the DMG and drag **DebloatCore** to **Applications**.
 3. The app is ad hoc signed. If Gatekeeper flags it, see [Apple’s guidance for opening an app](https://support.apple.com/en-us/102445).
 4. To verify the DMG, download `SHA256SUMS.txt` to the same folder and run `shasum -a 256 --ignore-missing -c SHA256SUMS.txt` from that folder.
@@ -110,7 +111,7 @@ Requires macOS 14 or later on Apple silicon and Swift 5.10 or later (Command Lin
 ```bash
 swift build
 scripts/build_app.sh   # creates dist/DebloatCore.app (ad hoc signed)
-scripts/make_dmg.sh    # creates dist/DebloatCore-1.0.dmg and SHA256SUMS.txt
+scripts/make_dmg.sh    # creates dist/DebloatCore-1.1.dmg and SHA256SUMS.txt
 ```
 
 More details: [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [validation guide](docs/VALIDACAO.md), [changelog](CHANGELOG.md).

@@ -48,27 +48,20 @@ struct SourceNewsCard: View {
         let sources = model.sources
         let pending = sources.pendingNews
         let changes = sources.changesSinceReview
+        let unread = Set(pending.map(\.source.id))
         Card(title: L("Novidades das fontes", "News from the source projects"), symbol: "dot.radiowaves.left.and.right") {
-            Text(L("Compara as novidades públicas do GitHub com a revisão de cada projeto incluída na build \(AppIdentity.build).",
-                   "Compares public GitHub activity with each project’s review included in build \(AppIdentity.build)."))
-                .font(.callout).foregroundStyle(.secondary)
             Text(statusLine(sources: sources, changedCount: changes.count))
-                .font(.callout)
-            if !changes.isEmpty {
-                Label(L("Novidades a caminho", "Upstream updates found"), systemImage: "bell")
-                    .font(.headline)
-                    .foregroundStyle(.orange)
-                Text(L("Há mudanças para o autor revisar antes da próxima versão. Acompanhe no GitHub para saber quando a atualização do DebloatCore sair.",
-                       "There are changes for the maintainer to review for the next release. Follow on GitHub to see when the DebloatCore update is available."))
-                    .font(.callout).foregroundStyle(.secondary)
-                Link(L("Acompanhar no GitHub", "Follow on GitHub"), destination: AppIdentity.releasesURL)
+                .font(.callout).foregroundStyle(.secondary)
+            if !pending.isEmpty {
+                Label(L("Novidades para revisar", "Updates to review"), systemImage: "bell.badge")
+                    .font(.callout.weight(.semibold)).foregroundStyle(.orange)
             }
             HStack {
-                Button(L("Verificar agora", "Check now")) { Task { await sources.check() } }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(sources.isChecking || sources.catalog == nil)
                 Button(copied ? L("Copiado", "Copied") : L("Copiar para revisão", "Copy review summary")) { copySummary() }
+                    .buttonStyle(.borderedProminent)
                     .disabled(changes.isEmpty && !model.isNewerThanTestedMacOS)
+                Button(L("Verificar fontes", "Check sources")) { Task { await sources.check() } }
+                    .disabled(sources.isChecking || sources.catalog == nil)
                 if !pending.isEmpty {
                     Button(L("Marcar tudo como visto", "Mark all as seen")) { sources.markAllSeen() }
                 }
@@ -79,30 +72,26 @@ struct SourceNewsCard: View {
             }
             ForEach(showSeen ? changes : pending, id: \.source.id) { item in
                 Divider()
-                SourceNewsRow(item: item, isUnread: pending.contains { $0.source.id == item.source.id })
+                SourceNewsRow(item: item, isUnread: unread.contains(item.source.id))
             }
             ForEach(problems(sources), id: \.self) { line in
                 Text(line).font(.caption).foregroundStyle(.secondary)
             }
         }
+        .onChange(of: sources.report?.checkedAt) { _, _ in copied = false }
     }
 
     private func statusLine(sources: SourceUpdates, changedCount: Int) -> String {
-        if sources.isChecking { return L("Consultando o GitHub…", "Checking GitHub…") }
+        let total = sources.catalog?.sources.count ?? 0
+        if sources.catalog == nil { return L("Catálogo das fontes indisponível.", "Source catalog unavailable.") }
+        if sources.isChecking { return L("Consultando \(total) fontes no GitHub…", "Checking \(total) GitHub source projects…") }
         guard let checked = sources.report?.checkedAt else {
-            return L("Ainda não verificado.", "Not checked yet.")
+            return L("\(total) fontes cadastradas. Aguardando a primeira consulta.", "\(total) source projects. Waiting for the first check.")
         }
         let when = checked.formatted(.relative(presentation: .named))
-        if changedCount > 0 {
-            return L("Projetos com novidades após a revisão: \(changedCount). Última verificação: \(when).",
-                     "Projects with changes since review: \(changedCount). Last check: \(when).")
-        }
-        if sources.uncheckedSourceCount > 0 {
-            return L("Verificação parcial. Projetos indisponíveis: \(sources.uncheckedSourceCount).",
-                     "Partial check. Unavailable projects: \(sources.uncheckedSourceCount).")
-        }
-        return L("Nenhuma novidade desde a revisão desta build. Última verificação: \(when).",
-                 "No changes since this build’s review. Last check: \(when).")
+        let succeeded = total - sources.uncheckedSourceCount
+        return L("\(succeeded) de \(total) fontes verificadas · \(changedCount) com mudanças desde a revisão · \(when)",
+                 "\(succeeded) of \(total) sources checked · \(changedCount) changed since review · \(when)")
     }
 
     /// Projetos que não puderam ser consultados, em linguagem simples.
@@ -199,9 +188,8 @@ struct CreditsCard: View {
 
     var body: some View {
         Card(title: L("Créditos", "Credits"), symbol: "book.closed") {
-            Text(L("O DebloatCore existe graças a estes projetos. Código só foi adaptado de projetos com licença MIT, com o aviso mantido em THIRD_PARTY_NOTICES.md. Dos demais, só a ideia foi refeita do zero.",
-                   "DebloatCore exists thanks to these projects. Code was only adapted from MIT-licensed projects, with the notice kept in THIRD_PARTY_NOTICES.md. From the others, only the idea was rebuilt from scratch."))
-                .font(.callout).foregroundStyle(.secondary)
+            Link(L("Licenças e avisos no GitHub", "Licenses and notices on GitHub"),
+                 destination: AppIdentity.repositoryURL.appendingPathComponent("blob/main/THIRD_PARTY_NOTICES.md"))
             ForEach(model.sources.catalog?.sources ?? [], id: \.id) { source in
                 Divider()
                 VStack(alignment: .leading, spacing: 2) {
