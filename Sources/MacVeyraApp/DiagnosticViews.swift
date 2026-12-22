@@ -180,6 +180,57 @@ struct NetworkView: View {
     }
 }
 
+/// Aparece quando os serviços que gravam relatórios de falha estão desligados, por este app ou por outro.
+struct CrashReportsCard: View {
+    @Environment(AppModel.self) private var model
+    @ViewState private var planBox: PlanBox?
+
+    private func isSystem(_ operation: SystemOperation) -> Bool {
+        if case .enableService(_, .system) = operation { return true }
+        return false
+    }
+
+    var body: some View {
+        let user = model.crashServicesOff.filter { !isSystem($0) }
+        let system = model.crashServicesOff.filter(isSystem)
+        VStack(spacing: 0) {
+            if !model.crashServicesOff.isEmpty {
+                Card(title: L("Relatórios de falha desligados", "Crash reports are off"), symbol: "exclamationmark.triangle") {
+                    Text(L("Sem estes serviços o macOS pode não registrar por que um app fechou ou o Mac travou. Vale ligar de novo se o Mac estiver reiniciando sozinho. A mudança vale depois de reiniciar.",
+                           "Without these services macOS may not record why an app quit or the Mac froze. Turn them back on if your Mac restarts by itself. The change takes effect after a restart."))
+                        .font(.callout).foregroundStyle(.secondary)
+                    ForEach(user + system, id: \.self) { operation in
+                        Text("• " + (model.catalog.summary(of: operation)?.localized ?? operation.subjectKey)).font(.callout)
+                    }
+                    if !user.isEmpty {
+                        Button(L("Ligar de novo…", "Turn back on…")) {
+                            Task {
+                                planBox = PlanBox(plan: await model.plan(user, title: L("Ligar relatórios de falha", "Turn crash reports on")))
+                            }
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(model.isBusy)
+                    }
+                    if !system.isEmpty {
+                        let commands = system.map { "sudo " + $0.displayCommand }.joined(separator: "\n")
+                        Text(L("Estes são do sistema e pedem senha de administrador. O DebloatCore não roda: copie e cole no Terminal.",
+                               "These belong to the system and need an administrator password. DebloatCore doesn't run them: copy and paste into Terminal."))
+                            .font(.caption).foregroundStyle(.secondary)
+                        HStack(alignment: .top) {
+                            Text(commands).font(.caption.monospaced()).textSelection(.enabled)
+                            Button(L("Copiar", "Copy")) {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(commands, forType: .string)
+                            }.controlSize(.small)
+                        }
+                    }
+                }
+            }
+        }
+        .sheet(item: $planBox) { box in PlanPreview(plan: box.plan) { model.apply(box.plan) } }
+    }
+}
+
 struct SystemHealthView: View {
     @Environment(AppModel.self) private var model
     @ViewState private var summary: IncidentSummary?
@@ -190,13 +241,15 @@ struct SystemHealthView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                CrashReportsCard()
                 MaintenanceCard()
                 Card(title: L("Sinais atuais", "Current signals"), symbol: "waveform.path") {
                     let unavailable = L("Indisponível", "Unavailable")
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 145), alignment: .leading)], alignment: .leading) {
                         Metric(label: L("Pressão de memória", "Memory pressure"),
                                value: model.memory.map { MemoryPressureLevelText(raw: $0.pressure.rawValue).text } ?? unavailable)
-                        Metric(label: L("Estado térmico", "Thermal state"), value: model.power?.thermalState ?? unavailable)
+                        Metric(label: L("Temperatura", "Temperature"),
+                               value: model.power.map { ThermalStateText(raw: $0.thermalState).text } ?? unavailable)
                         Metric(label: L("Espaço livre", "Free space"),
                                value: model.volumes.first(where: \.isRoot)?.available.map { formatFileSize($0) } ?? unavailable)
                     }

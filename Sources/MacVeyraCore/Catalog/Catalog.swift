@@ -28,10 +28,29 @@ public struct Catalog: Sendable {
     public var aiModelSets: [AIModelSet]
     public var aiDownloadBlock: AIDownloadBlock
 
+    /// Serviços que gravam os relatórios de falha e de travamento. Sem eles não dá para descobrir por que
+    /// um app fechou ou o Mac reiniciou: ficam fora dos perfis e o app avisa quando estão desligados.
+    public static let crashReporting = [
+        "com.apple.ReportCrash", "com.apple.spindump", "com.apple.spindump_agent",
+        "com.apple.osanalytics.osanalyticshelper", "com.apple.CrashReporterSupportHelper", "com.apple.diagnosticd",
+    ]
+
     public func service(label: String) -> ServiceEntry? { services.first { $0.label == label } }
     public func tweak(id: String) -> Tweak? { tweaks.first { $0.id == id } }
     public func aiFeature(id: String) -> AIFeature? { aiFeatures.first { $0.id == id } }
     public func serviceCategory(id: String) -> ServiceCategory? { serviceCategories.first { $0.id == id } }
+
+    /// O que uma operação significa, em uma frase simples, quando o catálogo conhece o item.
+    public func summary(of operation: SystemOperation) -> LocalizedText? {
+        switch operation {
+        case .disableService(let label, _), .enableService(let label, _):
+            return service(label: label)?.summary
+        case .setPreference(let target, let value):
+            return tweaks.first { $0.changes.contains(.preference(target, value)) }?.title
+        default:
+            return nil
+        }
+    }
 
     /// Conjuntos de modelos que podem ser removidos quando os recursos de
     /// `kept` ficam ligados: um conjunto ainda usado por um recurso mantido fica.

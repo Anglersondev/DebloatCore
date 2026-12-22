@@ -7,6 +7,7 @@ import SwiftUI
 struct TrashCard: View {
     @ViewState private var confirm = false
     @ViewState private var message: String?
+    @ViewState private var emptying = false
 
     var body: some View {
         Card(title: L("Lixeira", "Trash"), symbol: "trash") {
@@ -15,9 +16,11 @@ struct TrashCard: View {
                 .font(.callout).foregroundStyle(.secondary)
             HStack {
                 Button(L("Esvaziar Lixeira…", "Empty Trash…"), role: .destructive) { confirm = true }
+                    .disabled(emptying)
                 Button(L("Abrir Lixeira", "Open Trash")) {
                     NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash"))
                 }
+                if emptying { ProgressView().controlSize(.small) }
             }
             if let message { Text(message).font(.caption) }
         }
@@ -29,13 +32,14 @@ struct TrashCard: View {
     }
 
     private func empty() {
-        var error: NSDictionary?
-        NSAppleScript(source: "tell application \"Finder\" to empty trash")?.executeAndReturnError(&error)
-        if let error {
-            message = L("O Finder não esvaziou: \(error[NSAppleScript.errorMessage] ?? "permissão negada"). Confira Ajustes do Sistema › Privacidade › Automação.",
-                        "Finder didn't empty it: \(error[NSAppleScript.errorMessage] ?? "permission denied"). Check System Settings › Privacy › Automation.")
-        } else {
-            message = L("Lixeira esvaziada.", "Trash emptied.")
+        emptying = true
+        message = nil
+        Task {
+            let failure = await Task.detached(priority: .userInitiated) { () -> String? in
+                do { try AppRemovalSupport.emptyTrashWithFinder(); return nil } catch { return "\(error)" }
+            }.value
+            message = failure ?? L("Lixeira esvaziada.", "Trash emptied.")
+            emptying = false
         }
     }
 }
@@ -51,10 +55,18 @@ struct LargeFilesCard: View {
     @ViewState private var message: String?
     @ViewState private var confirm = false
 
-    private var selectedBytes: Int64 {
-        let all = (large ?? []) + (dups ?? []).flatMap(\.files)
-        var seen = Set<String>()
-        return all.filter { selected.contains($0.path) && seen.insert($0.path).inserted }.reduce(0) { $0 + $1.bytes }
+    @ViewState private var trashing = false
+    /// Tamanho por caminho, montado uma vez por busca: somar a seleção não percorre a lista inteira.
+    @ViewState private var sizes: [String: Int64] = [:]
+    /// Grupo de cópias de cada arquivo, para nunca deixar marcar todas.
+    @ViewState private var copies: [String: [String]] = [:]
+
+    private var selectedBytes: Int64 { selected.reduce(0) { $0 + (sizes[$1] ?? 0) } }
+
+    /// A última cópia que sobrou de um grupo não pode ser marcada.
+    private func isLastCopy(_ path: String) -> Bool {
+        guard !selected.contains(path), let group = copies[path] else { return false }
+        return group.allSatisfy { $0 == path || selected.contains($0) }
     }
 
     var body: some View {
@@ -82,7 +94,10 @@ struct LargeFilesCard: View {
                 Text(L("Duplicados (\(dups.count) grupos)", "Duplicates (\(dups.count) groups)"))
                     .font(.subheadline.weight(.semibold))
                 Button(L("Marcar cópias exibidas (mantém a mais antiga)", "Select shown copies (keep the oldest)")) {
-                    for set in shown { for f in set.files.dropFirst() { selected.insert(f.path) } }
+                    for set in shown {
+                        if let oldest = set.files.first { selected.remove(oldest.path) }
+                        for f in set.files.dropFirst() { selected.insert(f.path) }
+                    }
                 }.controlSize(.small)
                 LazyVStack(alignment: .leading, spacing: 8) {
                     ForEach(shown) { set in
@@ -105,7 +120,9 @@ struct LargeFilesCard: View {
             if !scanning, !selected.isEmpty {
                 Button(L("Mover \(selected.count) para a Lixeira (\(formatFileSize(selectedBytes)))", "Move \(selected.count) to Trash (\(formatFileSize(selectedBytes)))")) { confirm = true }
                     .buttonStyle(.borderedProminent)
+                    .disabled(trashing)
             }
+            if trashing { ProgressView(L("Movendo para a Lixeira…", "Moving to the Trash…")).controlSize(.small) }
             if let message { Text(message).font(.caption) }
         }
         .confirmationDialog(L("Mover \(selected.count) arquivos para a Lixeira?", "Move \(selected.count) files to the Trash?"), isPresented: $confirm) {
@@ -117,7 +134,8 @@ struct LargeFilesCard: View {
     }
 
     private func fileRow(_ f: FileFinder.File) -> some View {
-        Toggle(isOn: Binding(get: { selected.contains(f.path) }, set: { if $0 { selected.insert(f.path) } else { selected.remove(f.path) } })) {
+        let last = isLastCopy(f.path)
+        return Toggle(isOn: Binding(get: { selected.contains(f.path) }, set: { if $0 { selected.insert(f.path) } else { selected.remove(f.path) } })) {
             HStack {
                 VStack(alignment: .leading, spacing: 0) {
                     Text((f.path as NSString).lastPathComponent).lineLimit(1)
@@ -136,6 +154,8 @@ struct LargeFilesCard: View {
             }
         }
         .toggleStyle(.checkbox)
+        .disabled(last || trashing)
+        .help(last ? L("Última cópia: pelo menos uma precisa ficar.", "Last copy: at least one has to stay.") : "")
     }
 
     private func scan() async {
@@ -155,6 +175,8 @@ struct LargeFilesCard: View {
         guard !Task.isCancelled else { return }
         large = found.large
         dups = found.duplicates
+        sizes = Dictionary((found.large + found.duplicates.flatMap(\.files)).map { ($0.path, $0.bytes) }, uniquingKeysWith: { a, _ in a })
+        indexCopies()
         selected = []
         message = nil
         visibleGroups = 20
@@ -162,14 +184,38 @@ struct LargeFilesCard: View {
     }
 
     private func trash() {
-        let paths = Array(selected)
-        let r = FileFinder.moveToTrash(paths)
+        // Confere de novo no disco: só apaga cópias de um grupo se outra continuar no lugar.
+        let chosen = selected
+        let groups = (dups ?? []).map { $0.files.map(\.path) }
+        trashing = true
+        message = nil
+        Task {
+            let (paths, r) = await Task.detached(priority: .userInitiated) {
+                let paths = FileFinder.keepingOneCopy(chosen, groups: groups)
+                return (paths, FileFinder.moveToTrash(paths))
+            }.value
+            finishTrash(paths, r, kept: chosen.count - paths.count)
+            trashing = false
+        }
+    }
+
+    private func indexCopies() {
+        copies = [:]
+        for set in dups ?? [] {
+            let paths = set.files.map(\.path)
+            for path in paths { copies[path] = paths }
+        }
+    }
+
+    private func finishTrash(_ paths: [String], _ r: (moved: Int64, failed: [String]), kept: Int) {
         message = L("\(formatFileSize(r.moved)) foram para a Lixeira.", "\(formatFileSize(r.moved)) moved to the Trash.")
             + (r.failed.isEmpty ? "" : L(" \(r.failed.count) não puderam ser movidos.", " \(r.failed.count) couldn't be moved."))
+            + (kept == 0 ? "" : L(" \(kept) ficaram porque eram a última cópia.", " \(kept) stayed because they were the last copy."))
         selected = []
         let gone = Set(paths).subtracting(r.failed)
         large = large?.filter { !gone.contains($0.path) }
         dups = dups?.map { var s = $0; s.files.removeAll { gone.contains($0.path) }; return s }.filter { $0.files.count > 1 }
+        indexCopies()
     }
 }
 

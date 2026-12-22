@@ -12,8 +12,18 @@ A licença decide *como* algo pode entrar. Projetos MIT podem ter código adapta
 
 1. Em **Atualizações → Novidades das fontes**, clique em **Verificar fontes** e depois em **Copiar para revisão**. O resumo reúne os projetos que mudaram, os links e as datas da última revisão e da mudança mais recente.
 2. Confira os commits e as releases. Se o resumo indicar mais commits, abra o histórico no GitHub antes de avançar a data. Registre no changelog as mudanças que entraram no DebloatCore. Em `Sources/MacVeyraCore/Resources/upstreams.json`, avance o `reviewedAt` de cada projeto até a última mudança conferida, inclusive quando a decisão for manter a implementação atual. Use o horário UTC do resumo e deixe as fontes que ainda aguardam avaliação na data anterior.
-3. Atualize `version` e `build` e aumente `updateSequence` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`. Compile, verifique o instalador e publique no GitHub usando a tag `v<versão>-build<updateSequence>`. A tag `v1.1-build11` identifica o instalador 1.1 build 2.
+3. Atualize `version` e `build` e aumente `updateSequence` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`. Compile, verifique o instalador e publique no GitHub usando a tag `v<versão>-build<updateSequence>`. A tag `v1.1.1-build12` identifica o instalador 1.1.1 build 3.
 4. Na build publicada, confira **Atualizações**. A versão deve indicar a build mais recente. A seção **Créditos** mostra a data registrada para cada fonte, e as novidades posteriores aparecem na próxima consulta.
+
+## Revisão de 22 de dezembro de 2026
+
+Três fontes tinham novidades. As outras 12 ficam com a data da revisão anterior. Do Mole (GPL-3.0) entraram só ideias, com implementação própria.
+
+| Projeto | Decisão para o DebloatCore 1.1.1 |
+| --- | --- |
+| [RemoveMacAI 1.4.2 e 1.5.0](https://github.com/omlahore/RemoveMacAI/releases/tag/v1.5.0) | O diário do DebloatCore já é gravado antes de cada mudança e mantém o item quando desfazer falha. O Histórico agora avisa quando um registro não pôde ser lido. O novo desenho e a página Pro pertencem ao projeto original. |
+| [PureMac 3.6.0](https://github.com/momenbasel/PureMac/releases/tag/v3.6.0) | Seleção e envio de duplicados para a Lixeira sem travar a janela. Arquivos que só existem na nuvem ficam fora da busca. Arquivos vazios já ficavam de fora pelo mínimo de 10 MB. As correções da barra lateral e da barra de revisão não se aplicam, porque o DebloatCore usa a lista nativa. |
+| [Mole](https://github.com/tw93/Mole/commits/) | O estado do `mise` fica fora da limpeza, caches de apps abertos são reconhecidos por nome e fabricante, e o analisador marca pastas medidas pela metade. As correções de proxy, listas do Finder e papel de parede tratam de funções que o DebloatCore não tem. Os commits restantes são testes, dependências e documentação. |
 
 ## Revisão de 21 de dezembro de 2026
 

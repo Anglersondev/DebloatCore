@@ -1,4 +1,5 @@
 import MacVeyraCore
+import MacVeyraSystem
 import SwiftUI
 
 // Resolve the property wrapper explicitly. The macOS 27 SDK also exports a
@@ -85,11 +86,40 @@ struct MemoryPressureLevelText {
     }
 }
 
+/// Estado térmico em palavras comuns.
+struct ThermalStateText {
+    let raw: String
+    var text: String {
+        switch raw {
+        case "nominal": return L("Normal", "Normal")
+        case "fair": return L("Morno", "Warm")
+        case "serious": return L("Quente", "Hot")
+        case "critical": return L("Muito quente", "Very hot")
+        default: return L("Desconhecido", "Unknown")
+        }
+    }
+}
+
+extension PowerStatus {
+    /// Ícone que acompanha a carga.
+    var batterySymbol: String {
+        guard hasBattery != false else { return "powerplug" }
+        switch percentage ?? 75 {
+        case ..<13: return "battery.0percent"
+        case ..<38: return "battery.25percent"
+        case ..<63: return "battery.50percent"
+        case ..<88: return "battery.75percent"
+        default: return "battery.100percent"
+        }
+    }
+}
+
 /// Prévia de um plano antes da autorização (Ver o que muda → Autorizar).
 struct PlanPreview: View {
     let plan: OperationPlan
     var applyTitle: String? = nil
     let onApply: () -> Void
+    @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @ViewState private var confirmHighRisk = false
     private var canApply: Bool { !plan.executable.isEmpty }
@@ -133,7 +163,11 @@ struct PlanPreview: View {
                         ForEach(plan.executable) { step in
                             HStack {
                                 RiskBadge(risk: step.risk)
-                                Text(step.operation.displayCommand).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    if let text = summary(step.operation) { Text(text) }
+                                    Text(step.operation.displayCommand).font(.system(.caption, design: .monospaced))
+                                        .foregroundStyle(.secondary).textSelection(.enabled)
+                                }
                             }
                         }
                     }
@@ -142,6 +176,7 @@ struct PlanPreview: View {
                     Section(L("Bloqueado", "Blocked")) {
                         ForEach(plan.blocked) { step in
                             VStack(alignment: .leading) {
+                                if let text = summary(step.operation) { Text(text) }
                                 Text(describe(step.operation)).font(.callout.weight(.medium)).textSelection(.enabled)
                                 Text(step.explanation ?? "").font(.caption).foregroundStyle(.secondary)
                             }
@@ -151,7 +186,10 @@ struct PlanPreview: View {
                 if !plan.skipped.isEmpty {
                     Section(L("Já aplicado", "Already applied")) {
                         ForEach(plan.skipped) { step in
-                            Text(step.operation.subjectKey).font(.system(.caption, design: .monospaced))
+                            VStack(alignment: .leading, spacing: 1) {
+                                if let text = summary(step.operation) { Text(text) }
+                                Text(step.operation.subjectKey).font(.system(.caption, design: .monospaced)).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -181,6 +219,9 @@ struct PlanPreview: View {
                    "These changes may interrupt macOS features. Review the eligible changes before confirming. You can review and restore changes in History."))
         }
     }
+
+    /// O que a mudança significa, em uma frase. Sem frase no catálogo, fica só o comando.
+    private func summary(_ operation: SystemOperation) -> String? { model.catalog.summary(of: operation)?.localized }
 
     private func describe(_ operation: SystemOperation) -> String {
         switch operation {

@@ -55,6 +55,7 @@ public enum AppRemovalSupport {
         case cancelled
         case automationDenied
         case failed(String)
+        case trashNotEmptied(String)
 
         public var description: String {
             switch self {
@@ -62,11 +63,14 @@ public enum AppRemovalSupport {
                 return LocalizedText(ptBR: "Só apps na pasta Aplicativos podem ir para a Lixeira por aqui.",
                                      en: "Only apps in the Applications folder can be moved to the Trash here.").localized
             case .cancelled:
-                return LocalizedText(ptBR: "Você cancelou a autorização. O app ficou no lugar.",
-                                     en: "You cancelled the authorization. The app was left in place.").localized
+                return LocalizedText(ptBR: "Você cancelou. Nada foi apagado.",
+                                     en: "You cancelled. Nothing was removed.").localized
             case .automationDenied:
                 return LocalizedText(ptBR: "O macOS não deixou o DebloatCore pedir ao Finder. Libere em Ajustes do Sistema › Privacidade e Segurança › Automação.",
                                      en: "macOS didn't let DebloatCore ask Finder. Allow it in System Settings › Privacy & Security › Automation.").localized
+            case .trashNotEmptied(let detail):
+                return LocalizedText(ptBR: "O Finder não esvaziou a Lixeira (\(detail)). Você pode esvaziar pelo Dock.",
+                                     en: "Finder didn't empty the Trash (\(detail)). You can empty it from the Dock.").localized
             case .failed(let detail):
                 return LocalizedText(ptBR: "O Finder não moveu o app (\(detail)). Você pode arrastá-lo para a Lixeira.",
                                      en: "Finder didn't move the app (\(detail)). You can drag it to the Trash.").localized
@@ -100,18 +104,37 @@ public enum AppRemovalSupport {
             files.insert(NSAppleEventDescriptor(fileURL: URL(fileURLWithPath: path)), at: index + 1)
         }
         event.setParam(files, forKeyword: fourCharCode("----"))
-        do {
-            // Tempo longo: o Finder espera a pessoa digitar a senha.
-            _ = try event.sendEvent(options: [.waitForReply, .canInteract], timeout: 300)
-        } catch {
-            let code = (error as NSError).code
-            switch code {
-            case -128: throw FinderTrashError.cancelled
-            case -1743, -1744: throw FinderTrashError.automationDenied
-            default: throw FinderTrashError.failed("\(code)")
-            }
-        }
+        try send(event)
         guard !checked.contains(where: { FileManager.default.fileExists(atPath: $0) }) else { throw FinderTrashError.cancelled }
+    }
+
+    /// Esvazia a Lixeira pelo Finder (evento "empty" do dicionário dele). Bloqueia até a resposta: chame fora da main.
+    public static func emptyTrashWithFinder() throws {
+        let finder = NSAppleEventDescriptor(bundleIdentifier: "com.apple.finder")
+        do {
+            try send(NSAppleEventDescriptor(eventClass: fourCharCode("fndr"), eventID: fourCharCode("empt"),
+                                            targetDescriptor: finder, returnID: -1, transactionID: 0))
+        } catch FinderTrashError.failed(let code) {
+            throw FinderTrashError.trashNotEmptied(code)
+        }
+    }
+
+    /// Envia e espera. O tempo é longo porque o Finder pode estar esperando a pessoa digitar a senha.
+    private static func send(_ event: NSAppleEventDescriptor) throws {
+        let code: Int
+        do {
+            let reply = try event.sendEvent(options: [.waitForReply, .canInteract], timeout: 300)
+            // Alguns erros do Finder voltam dentro da resposta, sem lançar.
+            code = Int(reply.paramDescriptor(forKeyword: fourCharCode("errn"))?.int32Value ?? 0)
+        } catch {
+            code = (error as NSError).code
+        }
+        switch code {
+        case 0: return
+        case -128: throw FinderTrashError.cancelled
+        case -1743, -1744: throw FinderTrashError.automationDenied
+        default: throw FinderTrashError.failed("\(code)")
+        }
     }
 
     private static func fourCharCode(_ text: String) -> FourCharCode {

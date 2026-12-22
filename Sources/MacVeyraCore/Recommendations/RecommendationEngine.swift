@@ -29,6 +29,8 @@ public struct DiagnosticInput: Sendable {
     public var freeDiskBytes: Int64?
     public var totalDiskBytes: Int64?
     public var windowServerFootprint: UInt64?
+    /// Quantos serviços de relatório de falha estão desligados.
+    public var crashServicesOff = 0
 
     public init(physicalMemory: UInt64, topApps: [AppUsage] = []) {
         self.physicalMemory = physicalMemory
@@ -147,6 +149,14 @@ public enum RecommendationEngine {
                 detail: LocalizedText(ptBR: "O DebloatCore não exige SIP desligado. Reative-o pelo Recovery se não tiver um motivo específico.",
                                       en: "DebloatCore doesn't need SIP off. Re-enable it from Recovery unless you have a specific reason."),
                 impact: .medium, evidence: .measured, risk: .low, action: .openModule("privacy")))
+        }
+        if d.crashServicesOff > 0 {
+            out.append(Recommendation(
+                id: "diagnostics.crash-reports-off",
+                title: LocalizedText(ptBR: "Relatórios de falha desligados", en: "Crash reports are off"),
+                detail: LocalizedText(ptBR: "Sem eles o macOS pode não registrar por que um app fechou ou o Mac travou. Veja como ligar de novo em Saúde do sistema.",
+                                      en: "Without them macOS may not record why an app quit or the Mac froze. See how to turn them back on in System health."),
+                impact: .medium, evidence: .measured, risk: .low, action: .openModule("health")))
         }
         if d.thermalState == "serious" || d.thermalState == "critical" {
             out.append(Recommendation(

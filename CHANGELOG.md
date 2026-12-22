@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.1 (build 3)
+
+- Cleanup keeps the caches of open apps even when they use another folder name, such as Google, Firefox, Brave, Edge, Arc and JetBrains, along with their updater caches. The mise tool state is preserved, and the Poetry cache is counted once.
+- Cleanup lists the largest items in each group before you clean.
+- Large and duplicate file search skips files stored only in iCloud or another cloud drive, so a search no longer downloads them. At least one copy of every duplicate group always stays, checked again on disk before moving files to the Trash.
+- Selecting many duplicates and moving them to the Trash no longer freezes the window. Emptying the Trash also runs in the background.
+- Built-in profiles, bulk selection and automatic reapplication preserve the macOS services that record crashes, hangs and system statistics. System health and the Dashboard recommendations show when crash reporting is off and how to turn it back on.
+- Older custom profiles and backups that include a newly preserved service still open. The service is left out of the profile.
+- Automatic quit for forgotten apps keeps working while the DebloatCore window is in the background or minimized.
+- The notice that macOS undid your changes is now shown in Deep Debloat and Updates.
+- Leftovers from an app removed during the current session show up in the next search. The disk analyzer marks folders it could not measure in full.
+- Storage has separate tabs for cleanup, files, apps and leftovers, and disk. Dashboard readings open their module, and warn about low disk space and low battery.
+- Previews and History describe each change in plain language next to the technical command. History uses clear status labels and reports records it could not read.
+- Disk and file sizes use the same units as Finder. Temperature uses plain words.
+- Restoring a profile from History clears it as the last applied profile.
+- Reviewed the latest changes in RemoveMacAI, PureMac and Mole.
+
 ## 1.1.0 (build 2)
 
 - Redesigned the Dashboard around CPU, memory, startup disk and energy readings, with shortcuts to Optimize and Storage and a banner for pending updates.

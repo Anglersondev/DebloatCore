@@ -145,6 +145,28 @@ public enum FileFinder {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Tira da seleção as cópias que deixariam um grupo sem nenhum arquivo. O sobrevivente é conferido
+    /// no disco: a cópia não marcada pode ter sido apagada ou mudada depois da busca.
+    public static func keepingOneCopy(_ selected: Set<String>, groups: [[String]]) -> [String] {
+        var allowed = selected
+        for group in groups {
+            let chosen = group.filter(selected.contains)
+            guard !chosen.isEmpty else { continue }
+            let sizes = Set(chosen.compactMap(regularFileSize))
+            let survivor = group.contains { path in
+                !selected.contains(path) && regularFileSize(path).map(sizes.contains) == true
+            }
+            if !survivor { allowed.subtract(chosen) }
+        }
+        return allowed.sorted()
+    }
+
+    private static func regularFileSize(_ path: String) -> Int64? {
+        var info = stat()
+        guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        return Int64(info.st_size)
+    }
+
     /// Manda para a Lixeira (recuperável pelo Finder). Só arquivos da conta do usuário dentro da pasta pessoal.
     public static func moveToTrash(_ paths: [String], home: String = NSHomeDirectory()) -> (moved: Int64, failed: [String]) {
         var moved: Int64 = 0

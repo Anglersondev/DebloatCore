@@ -31,7 +31,11 @@ final class AppModel {
     var info: SystemInfo = SystemInfoProbe.read()
     var serviceStates: [String: ServiceState] = [:]
     private(set) var serviceAvailability: [String: ServiceAvailability] = [:]
+    /// Pedidos para ligar de novo os serviços de relatório de falha que estão desligados.
+    private(set) var crashServicesOff: [SystemOperation] = []
     var transactions: [ChangeTransaction] = []
+    /// Registros do Histórico que não puderam ser lidos.
+    private(set) var unreadableTransactions = 0
     var recommendations: [Recommendation] = []
     var profiles: [OptimizationProfile] = []
     var activeProfileID: String? = UserDefaults.standard.string(forKey: "activeProfileID")
@@ -55,6 +59,7 @@ final class AppModel {
     let journal: TransactionJournal?
     private let sampler = SystemSampler()
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var autoQuitTimer: Timer?
     private let pressureMonitor = MemoryPressureMonitor()
     private let work = DispatchQueue(label: "macveyra.probes", qos: .utility)
     @ObservationIgnored private var samplingInFlight = false
@@ -104,6 +109,18 @@ final class AppModel {
         refreshFast()
     }
 
+    /// Separado da coleta: precisa continuar com a janela em segundo plano ou minimizada.
+    /// Com a opção desligada, cada passagem só lê uma preferência.
+    func startAutoQuit() {
+        guard autoQuitTimer == nil else { return }
+        let t = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.autoQuitIdleApps() }
+        }
+        t.tolerance = 10
+        RunLoop.main.add(t, forMode: .common)
+        autoQuitTimer = t
+    }
+
     func stopSampling() {
         timer?.invalidate()
         timer = nil
@@ -135,7 +152,6 @@ final class AppModel {
             }
             observationSample = sample.observation
             sampled = true
-            autoQuitIdleApps()
             updateRecommendations()
         }
     }
@@ -181,6 +197,14 @@ final class AppModel {
                 else if values.allSatisfy({ $0 == false }) { states[s.label] = .active }
                 else { states[s.label] = .mixed }
             }
+            var crashOff: [SystemOperation] = []
+            for label in Catalog.crashReporting {
+                for domain in backend.serviceDomains(label: label)
+                where (try? backend.isServiceDisabled(label: label, domain: domain)) == true {
+                    crashOff.append(.enableService(label: label, domain: domain))
+                }
+            }
+            let crashServicesOff = crashOff
             var planner = currentPlanner
             if planner.context.sipEnabled == nil {
                 let sip = SecurityProbe.sip()
@@ -204,6 +228,7 @@ final class AppModel {
             Task { @MainActor in
                 self?.serviceRefreshInFlight = false
                 self?.serviceStates = states
+                self?.crashServicesOff = crashServicesOff
                 self?.serviceAvailability = availability
                 self?.updateRecommendations()
             }
@@ -229,6 +254,7 @@ final class AppModel {
             d.freeDiskBytes = root.availableForImportantUsage ?? root.available
             d.totalDiskBytes = root.total
         }
+        d.crashServicesOff = crashServicesOff.count
         d.windowServerFootprint = GraphicsProbe.windowServer(in: processes)?.footprintBytes
         let updated = RecommendationEngine.evaluate(d)
         if updated != recommendations { recommendations = updated }
@@ -361,8 +387,14 @@ final class AppModel {
             Task { @MainActor in
                 self?.isBusy = false
                 if case .failure(let e) = result { self?.lastError = String(describing: e) }
-                if case .success(let report) = result, !report.failed.isEmpty {
-                    self?.lastError = L("Restauração parcial. Veja os detalhes no Histórico.", "Partial restore. See details in History.")
+                if case .success(let report) = result {
+                    if !report.failed.isEmpty {
+                        self?.lastError = L("Restauração parcial. Veja os detalhes no Histórico.", "Partial restore. See details in History.")
+                    } else if entries == nil, let id = t.profileID, self?.activeProfileID == id {
+                        // O perfil foi desfeito: deixa de ser o último aplicado.
+                        self?.activeProfileID = nil
+                        UserDefaults.standard.removeObject(forKey: "activeProfileID")
+                    }
                 }
                 self?.reloadHistory()
                 self?.refreshServices()
@@ -417,7 +449,9 @@ final class AppModel {
     }
 
     func reloadHistory() {
-        transactions = journal?.all().transactions ?? []
+        let history = journal?.all()
+        transactions = history?.transactions ?? []
+        unreadableTransactions = history?.unreadable.count ?? 0
     }
 
     // MARK: Perfis do usuário

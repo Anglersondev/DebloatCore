@@ -132,7 +132,10 @@ struct CPUView: View {
 }
 
 struct StorageView: View {
+    private enum Page: Hashable { case cleanup, files, apps, disk }
+
     @Environment(AppModel.self) var model
+    @ViewState private var page = Page.cleanup
     @ViewState private var snapshots: [String]?
     @ViewState private var queriedSnapshots = false
     @ViewState private var readingSnapshots = false
@@ -140,55 +143,73 @@ struct StorageView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                Card(title: L("Disco de inicialização", "Startup disk"), symbol: "internaldrive") {
-                    if let root = model.volumes.first(where: \.isRoot) {
-                        LabeledContent(L("Volume", "Volume"), value: root.name)
-                        if let available = root.available {
-                            let used = max(0, root.total - available)
-                            ProgressView(value: min(Double(used), Double(root.total)), total: Double(max(root.total, 1))) {
-                                Text(L("Ocupação", "Space use"))
-                            }
-                            HStack(spacing: 28) {
-                                Metric(label: L("Disponível agora", "Available now"), value: formatFileSize(available))
-                                Metric(label: L("Capacidade", "Capacity"), value: formatFileSize(root.total))
-                            }
-                        }
-                        if let important = root.availableForImportantUsage, important != root.available {
-                            Text(L("Estimativa do macOS para uso importante: \(formatFileSize(important)).",
-                                   "macOS estimate for important usage: \(formatFileSize(important))."))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    } else {
-                        Text(L("Não foi possível ler o disco de inicialização.", "Startup disk information is unavailable."))
-                            .foregroundStyle(.secondary)
-                    }
-                    Button(L("Atualizar volumes", "Refresh volumes")) { model.refreshAll() }
+                Picker(L("Ferramentas de armazenamento", "Storage tools"), selection: $page) {
+                    Text(L("Limpeza", "Cleanup")).tag(Page.cleanup)
+                    Text(L("Arquivos", "Files")).tag(Page.files)
+                    Text(L("Apps e sobras", "Apps and leftovers")).tag(Page.apps)
+                    Text(L("Disco", "Disk")).tag(Page.disk)
                 }
-                let otherVolumes = model.volumes.filter { !$0.isRoot }
-                if !otherVolumes.isEmpty {
-                    Card(title: L("Outros volumes", "Other volumes"), symbol: "externaldrive") {
-                        ForEach(otherVolumes) { v in volume(v) }
-                    }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                switch page {
+                case .cleanup:
+                    CleanupView()
+                    TrashCard()
+                case .files:
+                    LargeFilesCard()
+                    DiskAnalyzerCard()
+                case .apps:
+                    OptionalAppleContentCard()
+                    OrphansCard()
+                case .disk:
+                    diskCards
                 }
-                Card(title: L("Snapshots locais do Time Machine", "Local Time Machine snapshots"), symbol: "clock.arrow.circlepath") {
-                    if let snapshots, !snapshots.isEmpty {
-                        ForEach(snapshots, id: \.self) { Text($0).font(.caption.monospaced()).textSelection(.enabled) }
-                    } else if queriedSnapshots {
-                        Text(snapshots == nil ? L("Leitura dos snapshots indisponível.", "Snapshot query unavailable.") :
-                             L("Nenhum snapshot local informado.", "No local snapshots reported."))
-                            .foregroundStyle(.secondary)
-                    }
-                    Button(L("Consultar snapshots", "Check snapshots")) { Task { await readSnapshots() } }
-                        .disabled(readingSnapshots)
-                }
-                CleanupView()
-                DiskAnalyzerCard()
-                OptionalAppleContentCard()
-                TrashCard()
-                OrphansCard()
-                LargeFilesCard()
             }
             .padding(20)
+        }
+    }
+
+    @ViewBuilder private var diskCards: some View {
+        Card(title: L("Disco de inicialização", "Startup disk"), symbol: "internaldrive") {
+            if let root = model.volumes.first(where: \.isRoot) {
+                LabeledContent(L("Volume", "Volume"), value: root.name)
+                if let available = root.available {
+                    let used = max(0, root.total - available)
+                    ProgressView(value: min(Double(used), Double(root.total)), total: Double(max(root.total, 1))) {
+                        Text(L("Ocupação", "Space use"))
+                    }
+                    HStack(spacing: 28) {
+                        Metric(label: L("Disponível agora", "Available now"), value: formatFileSize(available))
+                        Metric(label: L("Capacidade", "Capacity"), value: formatFileSize(root.total))
+                    }
+                }
+                if let important = root.availableForImportantUsage, important != root.available {
+                    Text(L("Estimativa do macOS para uso importante: \(formatFileSize(important)).",
+                           "macOS estimate for important usage: \(formatFileSize(important))."))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            } else {
+                Text(L("Não foi possível ler o disco de inicialização.", "Startup disk information is unavailable."))
+                    .foregroundStyle(.secondary)
+            }
+            Button(L("Atualizar volumes", "Refresh volumes")) { model.refreshAll() }
+        }
+        let otherVolumes = model.volumes.filter { !$0.isRoot }
+        if !otherVolumes.isEmpty {
+            Card(title: L("Outros volumes", "Other volumes"), symbol: "externaldrive") {
+                ForEach(otherVolumes) { v in volume(v) }
+            }
+        }
+        Card(title: L("Snapshots locais do Time Machine", "Local Time Machine snapshots"), symbol: "clock.arrow.circlepath") {
+            if let snapshots, !snapshots.isEmpty {
+                ForEach(snapshots, id: \.self) { Text($0).font(.caption.monospaced()).textSelection(.enabled) }
+            } else if queriedSnapshots {
+                Text(snapshots == nil ? L("Leitura dos snapshots indisponível.", "Snapshot query unavailable.") :
+                     L("Nenhum snapshot local informado.", "No local snapshots reported."))
+                    .foregroundStyle(.secondary)
+            }
+            Button(L("Consultar snapshots", "Check snapshots")) { Task { await readSnapshots() } }
+                .disabled(readingSnapshots)
         }
     }
 
@@ -242,8 +263,8 @@ struct EnergyView: View {
                         } else {
                             Text(L("Dados da bateria indisponíveis.", "Battery data unavailable."))
                         }
-                        Text(L("Modo de Pouca Energia: \(p.lowPowerMode ? "ligado" : "desligado") · Estado térmico: \(p.thermalState)",
-                               "Low Power Mode: \(p.lowPowerMode ? "on" : "off") · Thermal state: \(p.thermalState)"))
+                        Text(L("Modo de Pouca Energia: \(p.lowPowerMode ? "ligado" : "desligado") · Temperatura: \(ThermalStateText(raw: p.thermalState).text)",
+                               "Low Power Mode: \(p.lowPowerMode ? "on" : "off") · Temperature: \(ThermalStateText(raw: p.thermalState).text)"))
                             .font(.caption).foregroundStyle(.secondary)
                     } else { LoadingOrEmpty(text: L("Lendo…", "Reading…")) }
                 }

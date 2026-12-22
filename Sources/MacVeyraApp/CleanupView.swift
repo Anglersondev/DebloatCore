@@ -56,6 +56,23 @@ struct CleanupView: View {
                     }
                     .toggleStyle(.checkbox)
                     .disabled(cleaning)
+                    DisclosureGroup(L("Ver o que entra (\(group.items.count))", "See what's included (\(group.items.count))")) {
+                        ForEach(group.items.prefix(15), id: \.path) { item in
+                            HStack {
+                                Text(item.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).lineLimit(1).truncationMode(.middle)
+                                Spacer()
+                                Text(formatFileSize(item.bytes)).monospacedDigit()
+                            }
+                            .font(.caption).foregroundStyle(.secondary)
+                        }
+                        if group.items.count > 15 {
+                            Text(L("e mais \(group.items.count - 15) menores", "and \(group.items.count - 15) smaller ones"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.caption)
+                    .padding(.leading, 20)
+                    Divider()
                 }
                 HStack {
                     Button(L("Calcular de novo", "Measure again")) { scanID += 1 }.disabled(cleaning)

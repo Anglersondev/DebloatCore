@@ -24,7 +24,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-21T12:57:23Z",
+   "reviewedAt": "2026-12-21T17:16:50Z",
    "usedFor": {
     "pt-BR": "Controles da Apple Intelligence, ajustes de privacidade e remoção de modelos de IA",
     "en": "Apple Intelligence controls, privacy tweaks and AI model removal"
@@ -52,7 +52,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-21T04:46:07Z",
+   "reviewedAt": "2026-12-22T09:20:48Z",
    "usedFor": {
     "pt-BR": "Categorias de limpeza, caches de desenvolvedor, órfãos, duplicados e arquivos grandes",
     "en": "Cleanup categories, developer caches, orphans, duplicates and large files"
@@ -94,7 +94,7 @@
    "license": "GPL-3.0",
    "relation": "inspired",
    "track": "both",
-   "reviewedAt": "2026-12-21T14:09:35Z",
+   "reviewedAt": "2026-12-22T09:01:58Z",
    "usedFor": {
     "pt-BR": "Analisador de disco e manutenção sem senha",
     "en": "Disk analyzer and password-free maintenance"
