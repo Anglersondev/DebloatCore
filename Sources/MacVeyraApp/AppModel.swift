@@ -510,3 +510,8 @@ private actor SystemSampler {
 func formatBytes<T: BinaryInteger>(_ b: T) -> String {
     ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .memory)
 }
+
+/// Disco e arquivos: mesma conta do Finder (1 GB = 1.000 MB). Memória usa `formatBytes`.
+func formatFileSize<T: BinaryInteger>(_ b: T) -> String {
+    ByteCountFormatter.string(fromByteCount: Int64(b), countStyle: .file)
+}

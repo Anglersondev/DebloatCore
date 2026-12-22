@@ -103,7 +103,7 @@ struct LargeFilesCard: View {
                 Text(L("Nada grande ou repetido encontrado.", "Nothing large or duplicated found.")).foregroundStyle(.secondary)
             }
             if !scanning, !selected.isEmpty {
-                Button(L("Mover \(selected.count) para a Lixeira (\(formatBytes(selectedBytes)))", "Move \(selected.count) to Trash (\(formatBytes(selectedBytes)))")) { confirm = true }
+                Button(L("Mover \(selected.count) para a Lixeira (\(formatFileSize(selectedBytes)))", "Move \(selected.count) to Trash (\(formatFileSize(selectedBytes)))")) { confirm = true }
                     .buttonStyle(.borderedProminent)
             }
             if let message { Text(message).font(.caption) }
@@ -125,7 +125,7 @@ struct LargeFilesCard: View {
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
-                Text(formatBytes(f.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                Text(formatFileSize(f.bytes)).monospacedDigit().foregroundStyle(.secondary)
                 Button { NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: f.path)]) } label: { Image(systemName: "magnifyingglass") }
                     .buttonStyle(.borderless).help(L("Mostrar no Finder", "Show in Finder"))
                 Button {
@@ -164,7 +164,7 @@ struct LargeFilesCard: View {
     private func trash() {
         let paths = Array(selected)
         let r = FileFinder.moveToTrash(paths)
-        message = L("\(formatBytes(r.moved)) foram para a Lixeira.", "\(formatBytes(r.moved)) moved to the Trash.")
+        message = L("\(formatFileSize(r.moved)) foram para a Lixeira.", "\(formatFileSize(r.moved)) moved to the Trash.")
             + (r.failed.isEmpty ? "" : L(" \(r.failed.count) não puderam ser movidos.", " \(r.failed.count) couldn't be moved."))
         selected = []
         let gone = Set(paths).subtracting(r.failed)
@@ -196,7 +196,7 @@ struct OrphansCard: View {
                                 Text(o.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                             }
                             Spacer()
-                            Text(formatBytes(o.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                            Text(formatFileSize(o.bytes)).monospacedDigit().foregroundStyle(.secondary)
                         }
                     }
                     .toggleStyle(.checkbox)
@@ -259,7 +259,7 @@ struct OptionalAppleContentCard: View {
                                     Text(item.detail.localized).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Text(formatBytes(item.bytes)).monospacedDigit()
+                                Text(formatFileSize(item.bytes)).monospacedDigit()
                             }
                         }
                         .toggleStyle(.checkbox)
@@ -268,7 +268,7 @@ struct OptionalAppleContentCard: View {
                     HStack {
                         Spacer()
                         if working { ProgressView().controlSize(.small) }
-                        Button(L("Mover para a Lixeira (\(formatBytes(chosenBytes)))", "Move to Trash (\(formatBytes(chosenBytes)))"), role: .destructive) {
+                        Button(L("Mover para a Lixeira (\(formatFileSize(chosenBytes)))", "Move to Trash (\(formatFileSize(chosenBytes)))"), role: .destructive) {
                             confirm = true
                         }
                         .disabled(chosen.isEmpty || working)
@@ -305,8 +305,8 @@ struct OptionalAppleContentCard: View {
                 do { try OptionalAppleContent.moveToTrash(list); return nil } catch { return "\(error)" }
             }.value
             let bytes = list.reduce(0) { $0 + $1.bytes }
-            message = failure ?? L("Pronto: \(formatBytes(bytes)) foram para a Lixeira. Esvazie a Lixeira para liberar o espaço.",
-                                   "Done: \(formatBytes(bytes)) moved to the Trash. Empty the Trash to free the space.")
+            message = failure ?? L("Pronto: \(formatFileSize(bytes)) foram para a Lixeira. Esvazie a Lixeira para liberar o espaço.",
+                                   "Done: \(formatFileSize(bytes)) moved to the Trash. Empty the Trash to free the space.")
             selected = []
             working = false
             revision += 1

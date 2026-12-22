@@ -131,7 +131,7 @@ private struct DashboardReading: View {
                 available.flatMap { root.total > 0 ? 1 - Double($0) / Double(root.total) : nil }
             }
             reading(L("Disco", "Disk"), symbol: "internaldrive", tint: .indigo,
-                    value: available.map { formatBytes($0) } ?? "—",
+                    value: available.map { formatFileSize($0) } ?? "—",
                     detail: available == nil ? unavailable : L("Disponível", "Available"), fraction: fraction)
         case .energy:
             let charge = model.power?.percentage
@@ -245,7 +245,7 @@ struct DiagnosisView: View {
                         Metric(label: L("Swap em uso", "Swap used"),
                                value: model.memory?.swapUsed.map { formatBytes($0) } ?? unavailable)
                         Metric(label: L("Espaço disponível", "Available storage"),
-                               value: (disk?.availableForImportantUsage ?? disk?.available).map { formatBytes($0) } ?? unavailable)
+                               value: (disk?.availableForImportantUsage ?? disk?.available).map { formatFileSize($0) } ?? unavailable)
                     }
                     Button(L("Atualizar leituras", "Refresh readings")) { model.refreshAll() }
                 }

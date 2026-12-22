@@ -37,7 +37,7 @@ struct AIModelsCard: View {
                         HStack {
                             Text(s.modelSet.title.localized)
                             Spacer()
-                            Text(s.bytes.map { $0 > 0 ? formatBytes(UInt64($0)) : L("não baixado", "not downloaded") } ?? "—")
+                            Text(s.bytes.map { $0 > 0 ? formatFileSize(UInt64($0)) : L("não baixado", "not downloaded") } ?? "—")
                                 .monospacedDigit().foregroundStyle(.secondary)
                         }
                     }
@@ -51,7 +51,7 @@ struct AIModelsCard: View {
                        "Selection from the draft keeps sets used by features you left on. Check that the profile is installed before removing models."))
                     .font(.caption).foregroundStyle(.secondary)
                 HStack {
-                    Button(L("Apagar \(formatBytes(UInt64(max(total, 0))))", "Remove \(formatBytes(UInt64(max(total, 0))))"), role: .destructive) { confirm = true }
+                    Button(L("Apagar \(formatFileSize(UInt64(max(total, 0))))", "Remove \(formatFileSize(UInt64(max(total, 0))))"), role: .destructive) { confirm = true }
                         .buttonStyle(.borderedProminent).tint(.red)
                         .disabled(selected.isEmpty || working)
                     if working { ProgressView().controlSize(.small) }

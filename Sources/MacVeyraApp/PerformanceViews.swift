@@ -149,13 +149,13 @@ struct StorageView: View {
                                 Text(L("Ocupação", "Space use"))
                             }
                             HStack(spacing: 28) {
-                                Metric(label: L("Disponível agora", "Available now"), value: formatBytes(available))
-                                Metric(label: L("Capacidade", "Capacity"), value: formatBytes(root.total))
+                                Metric(label: L("Disponível agora", "Available now"), value: formatFileSize(available))
+                                Metric(label: L("Capacidade", "Capacity"), value: formatFileSize(root.total))
                             }
                         }
                         if let important = root.availableForImportantUsage, important != root.available {
-                            Text(L("Estimativa do macOS para uso importante: \(formatBytes(important)).",
-                                   "macOS estimate for important usage: \(formatBytes(important))."))
+                            Text(L("Estimativa do macOS para uso importante: \(formatFileSize(important)).",
+                                   "macOS estimate for important usage: \(formatFileSize(important))."))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                     } else {
@@ -197,11 +197,11 @@ struct StorageView: View {
                 Text(v.name).fontWeight(.semibold)
                 if let available = v.available {
                     ProgressView(value: Double(max(0, v.total - available)), total: Double(max(v.total, 1)))
-                    Text(L("\(formatBytes(available)) livres de \(formatBytes(v.total))", "\(formatBytes(available)) free of \(formatBytes(v.total))"))
+                    Text(L("\(formatFileSize(available)) livres de \(formatFileSize(v.total))", "\(formatFileSize(available)) free of \(formatFileSize(v.total))"))
                         .font(.caption).foregroundStyle(.secondary)
                     if let important = v.availableForImportantUsage, important > available {
-                        Text(L("Espaço estimado pelo macOS para uso importante: \(formatBytes(important)).",
-                               "macOS estimates \(formatBytes(important)) available for important use."))
+                        Text(L("Espaço estimado pelo macOS para uso importante: \(formatFileSize(important)).",
+                               "macOS estimates \(formatFileSize(important)) available for important use."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 } else {

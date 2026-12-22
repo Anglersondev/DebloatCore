@@ -198,7 +198,7 @@ struct SystemHealthView: View {
                                value: model.memory.map { MemoryPressureLevelText(raw: $0.pressure.rawValue).text } ?? unavailable)
                         Metric(label: L("Estado térmico", "Thermal state"), value: model.power?.thermalState ?? unavailable)
                         Metric(label: L("Espaço livre", "Free space"),
-                               value: model.volumes.first(where: \.isRoot)?.available.map { formatBytes($0) } ?? unavailable)
+                               value: model.volumes.first(where: \.isRoot)?.available.map { formatFileSize($0) } ?? unavailable)
                     }
                 }
                 Card(title: L("Relatórios dos últimos sete dias", "Reports from the last seven days"), symbol: "waveform.path.ecg") {
