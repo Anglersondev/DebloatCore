@@ -80,6 +80,11 @@ struct DiskAnalyzerCard: View {
                 }
                 if let entries {
                     let top = max(entries.first?.bytes ?? 1, 1)
+                    if entries.contains(where: \.isPartial) {
+                        Text(L("Algumas pastas são grandes demais para medir por inteiro. O sinal > mostra o que já foi contado; entre na pasta para ver o resto.",
+                               "Some folders are too large to measure in full. The > sign shows what was counted so far; open the folder to see the rest."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
                     ForEach(entries.prefix(40)) { e in
                         Button {
                             guard e.isDirectory, !e.isCloud, !loading else { return }
@@ -95,7 +100,8 @@ struct DiskAnalyzerCard: View {
                                         .frame(width: g.size.width * CGFloat(Double(e.bytes) / Double(top)))
                                 }
                                 .frame(width: 120, height: 8)
-                                Text(e.isCloud ? L("na nuvem", "in the cloud") : formatBytes(e.bytes)).monospacedDigit().frame(width: 80, alignment: .trailing)
+                                Text(e.isCloud ? L("na nuvem", "in the cloud") : (e.isPartial ? "> " : "") + formatFileSize(e.bytes))
+                                    .monospacedDigit().frame(width: 90, alignment: .trailing)
                             }
                             .contentShape(Rectangle())
                         }

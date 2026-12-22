@@ -114,6 +114,9 @@ public struct ProfileValidator: Sendable {
         dec.dateDecodingStrategy = .iso8601
         var p = try dec.decode(OptimizationProfile.self, from: data)
         p.builtIn = false
+        // Perfis e backups antigos podem trazer serviços que o catálogo passou a preservar.
+        // Eles saem da lista em vez de tornar o perfil ilegível.
+        p.disabledServices.removeAll { catalog.service(label: $0)?.autoProfilesAllowed == false }
         try validate(p)
         return p
     }

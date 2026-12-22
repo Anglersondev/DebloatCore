@@ -36,8 +36,8 @@ struct BrewCard: View {
                 Text(L("O Homebrew não está instalado neste Mac.", "Homebrew isn't installed on this Mac.")).foregroundStyle(.secondary)
             } else if let packages {
                 let old = packages.reduce(0) { $0 + $1.oldVersionsBytes }
-                Text(L("\(packages.count) pacotes, \(formatBytes(packages.reduce(0) { $0 + $1.bytes })). Versões antigas: \(formatBytes(old)).",
-                       "\(packages.count) packages, \(formatBytes(packages.reduce(0) { $0 + $1.bytes })). Old versions: \(formatBytes(old))."))
+                Text(L("\(packages.count) pacotes, \(formatFileSize(packages.reduce(0) { $0 + $1.bytes })). Versões antigas: \(formatFileSize(old)).",
+                       "\(packages.count) packages, \(formatFileSize(packages.reduce(0) { $0 + $1.bytes })). Old versions: \(formatFileSize(old))."))
                     .font(.callout)
                 HStack {
                     Button(L("Limpar versões antigas e downloads (brew cleanup)", "Remove old versions and downloads (brew cleanup)")) { confirmCleanup = true }
@@ -51,7 +51,7 @@ struct BrewCard: View {
                             Text(p.versions.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(formatBytes(p.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                        Text(formatFileSize(p.bytes)).monospacedDigit().foregroundStyle(.secondary)
                         Button(L("Desinstalar", "Uninstall")) { removing = p }.controlSize(.small).disabled(working)
                     }
                 }

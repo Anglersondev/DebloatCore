@@ -66,6 +66,8 @@ public enum DiskAnalyzer {
         public var isDirectory: Bool
         /// Pastas de nuvem (iCloud, Google Drive…): medir poderia demorar muito e não reflete o disco.
         public var isCloud: Bool = false
+        /// O tempo acabou antes de medir a pasta toda: o tamanho real é maior.
+        public var isPartial: Bool = false
     }
 
     /// Não são medidas: arquivos na nuvem e pastas que o macOS protege.
@@ -92,10 +94,11 @@ public enum DiskAnalyzer {
             if isSkipped(path) {
                 entry = Entry(name: names[i], path: path, bytes: 0, isDirectory: dir, isCloud: true)
             } else {
-                entry = Entry(name: names[i], path: path, bytes: CacheCleaner.allocatedSize(path, deadline: deadline), isDirectory: dir)
+                let size = CacheCleaner.measure(path, deadline: deadline)
+                entry = Entry(name: names[i], path: path, bytes: size.bytes, isDirectory: dir, isPartial: !size.complete)
             }
             lock.lock(); results[i] = entry; lock.unlock()
         }
-        return results.compactMap { $0 }.filter { $0.bytes > 0 || $0.isCloud }.sorted { $0.bytes > $1.bytes }
+        return results.compactMap { $0 }.filter { $0.bytes > 0 || $0.isCloud || $0.isPartial }.sorted { $0.bytes > $1.bytes }
     }
 }

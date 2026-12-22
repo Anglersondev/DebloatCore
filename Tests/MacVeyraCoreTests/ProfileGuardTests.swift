@@ -25,6 +25,34 @@ final class ProfileGuardTests: XCTestCase {
         XCTAssertTrue(ProfileGuard.plan(transactions: transactions, catalog: catalog, planner: planner, backend: backend).steps.isEmpty)
     }
 
+    func testCrashReportingStaysOutOfBuiltInProfiles() throws {
+        let catalog = try Catalog.loadBundled()
+        for label in Catalog.crashReporting {
+            XCTAssertEqual(catalog.service(label: label)?.autoProfilesAllowed, false, label)
+            XCTAssertNotNil(catalog.service(label: label)?.summary, label)
+        }
+        for profile in BuiltInProfiles.all(catalog) {
+            XCTAssertTrue(Set(profile.disabledServices).isDisjoint(with: Catalog.crashReporting), profile.id)
+        }
+    }
+
+    func testOlderProfilesStillOpenWithoutServicesTheCatalogNowPreserves() throws {
+        let catalog = try Catalog.loadBundled()
+        let validator = ProfileValidator(catalog: catalog)
+        var old = OptimizationProfile(id: "perfil-antigo", name: LocalizedText(ptBR: "Antigo", en: "Old"),
+                                      summary: LocalizedText(ptBR: "", en: ""))
+        old.disabledServices = ["com.apple.ReportCrash", "com.apple.metrickitd"]
+        XCTAssertEqual(try validator.importProfile(validator.export(old)).disabledServices, ["com.apple.metrickitd"])
+        XCTAssertThrowsError(try validator.validate(old))
+    }
+
+    func testCatalogExplainsOperationsInPlainLanguage() throws {
+        let catalog = try Catalog.loadBundled()
+        let service = SystemOperation.enableService(label: "com.apple.ReportCrash", domain: .user)
+        XCTAssertEqual(catalog.summary(of: service)?.en, "Creates reports when an app crashes")
+        XCTAssertNil(catalog.summary(of: .quarantine(path: "~/Library/Caches/x")))
+    }
+
     func testReappliesOnlyWhatMacOSTurnedBackOnAndForgetsRestoredItems() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let journal = try TransactionJournal(directory: dir)

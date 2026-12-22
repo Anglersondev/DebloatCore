@@ -109,7 +109,22 @@ private struct DashboardReading: View {
     @Environment(AppModel.self) private var model
     let kind: Kind
 
+    private var destination: Module {
+        switch kind {
+        case .memory: return .memory
+        case .cpu: return .cpu
+        case .storage: return .storage
+        case .energy: return .energy
+        }
+    }
+
     var body: some View {
+        Button { model.selection = destination } label: { content }
+            .buttonStyle(.plain)
+            .help(L("Abrir \(destination.title)", "Open \(destination.title)"))
+    }
+
+    @ViewBuilder private var content: some View {
         switch kind {
         case .memory:
             if let m = model.memory {
@@ -130,15 +145,18 @@ private struct DashboardReading: View {
             let fraction = volume.flatMap { root in
                 available.flatMap { root.total > 0 ? 1 - Double($0) / Double(root.total) : nil }
             }
-            reading(L("Disco", "Disk"), symbol: "internaldrive", tint: .indigo,
-                    value: available.map { formatBytes($0) } ?? "—",
+            // Pouco espaço: o macOS precisa de folga para memória virtual e atualizações.
+            let tint: Color = (fraction ?? 0) > 0.95 ? .red : (fraction ?? 0) > 0.9 ? .orange : .indigo
+            reading(L("Disco", "Disk"), symbol: "internaldrive", tint: tint,
+                    value: available.map { formatFileSize($0) } ?? "—",
                     detail: available == nil ? unavailable : L("Disponível", "Available"), fraction: fraction)
         case .energy:
             let charge = model.power?.percentage
             let thermal = model.power?.thermalState
             let detail = model.power?.hasBattery == false ? L("Sem bateria interna", "No internal battery") :
-                (thermal.map { L("Térmico: \($0)", "Thermal: \($0)") } ?? measuring)
-            reading(L("Energia", "Energy"), symbol: "battery.75percent", tint: .orange,
+                (thermal.map { L("Temperatura: \(ThermalStateText(raw: $0).text.lowercased())", "Temperature: \(ThermalStateText(raw: $0).text.lowercased())") } ?? measuring)
+            reading(L("Energia", "Energy"), symbol: model.power?.batterySymbol ?? "battery.75percent",
+                    tint: (charge ?? 100) <= 20 && model.power?.hasBattery == true ? .red : .orange,
                     value: charge.map { "\($0)%" } ?? "—", detail: detail, fraction: charge.map { Double($0) / 100 })
         }
     }
@@ -149,9 +167,13 @@ private struct DashboardReading: View {
     private func reading(_ title: String, symbol: String, tint: Color, value: String, detail: String,
                          fraction: Double? = nil) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            Label(title, systemImage: symbol)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(.secondary)
+            HStack {
+                Label(title, systemImage: symbol)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.caption2).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
             Text(value).font(.title2.weight(.semibold).monospacedDigit())
             Text(detail).font(.caption).lineLimit(2).foregroundStyle(.secondary)
             Spacer(minLength: 0)
@@ -164,6 +186,7 @@ private struct DashboardReading: View {
         .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
         .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(.primary.opacity(0.08)) }
+        .contentShape(RoundedRectangle(cornerRadius: 12))
         .accessibilityElement(children: .combine)
     }
 }
@@ -224,7 +247,7 @@ struct RecommendationsList: View {
                     }
                 }
                 .padding(.vertical, 4)
-                Divider()
+                if r.id != model.recommendations.last?.id { Divider() }
             }
         }
     }
@@ -245,7 +268,7 @@ struct DiagnosisView: View {
                         Metric(label: L("Swap em uso", "Swap used"),
                                value: model.memory?.swapUsed.map { formatBytes($0) } ?? unavailable)
                         Metric(label: L("Espaço disponível", "Available storage"),
-                               value: (disk?.availableForImportantUsage ?? disk?.available).map { formatBytes($0) } ?? unavailable)
+                               value: (disk?.availableForImportantUsage ?? disk?.available).map { formatFileSize($0) } ?? unavailable)
                     }
                     Button(L("Atualizar leituras", "Refresh readings")) { model.refreshAll() }
                 }

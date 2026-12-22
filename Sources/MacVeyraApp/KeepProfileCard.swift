@@ -87,7 +87,8 @@ struct RebootCheckCard: View {
     private var returned: [PlannedStep] { plan?.executable ?? [] }
 
     var body: some View {
-        Group {
+        // VStack em vez de Group: vazio, um Group não inicia o `.task` e o aviso nunca apareceria.
+        VStack(spacing: 0) {
             if compact {
                 if !returned.isEmpty {
                     HStack {

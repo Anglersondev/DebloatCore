@@ -13,6 +13,12 @@ final class RecommendationTests: XCTestCase {
         XCTAssertTrue(RecommendationEngine.evaluate(d).isEmpty)
     }
 
+    func testDisabledCrashReportingIsReported() {
+        var d = DiagnosticInput(physicalMemory: 24 * gb)
+        d.crashServicesOff = 2
+        XCTAssertEqual(RecommendationEngine.evaluate(d).map(\.id), ["diagnostics.crash-reports-off"])
+    }
+
     func testPressureAndHeavyAppsAreReportedWithMeasuredEvidence() {
         var d = DiagnosticInput(physicalMemory: 24 * gb, topApps: [
             .init(name: "Navegador", footprintBytes: 6 * gb, processCount: 40),

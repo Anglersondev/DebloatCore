@@ -324,7 +324,7 @@
    "risk": "low",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.spindump",
@@ -333,7 +333,7 @@
    "risk": "low",
    "requiresSIPDisabled": true,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.ap.adprivacyd",
@@ -2052,7 +2052,7 @@
    "risk": "low",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.diagnosticextensionsd",
@@ -2106,7 +2106,7 @@
    "risk": "low",
    "requiresSIPDisabled": true,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.spindump_agent",
@@ -2115,7 +2115,7 @@
    "risk": "low",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.metadata.mds.spindump",
@@ -2178,7 +2178,7 @@
    "risk": "low",
    "requiresSIPDisabled": true,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.DiagnosticsReporter",
@@ -2268,7 +2268,7 @@
    "risk": "low",
    "requiresSIPDisabled": true,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.systemstats.daily",
@@ -2277,7 +2277,7 @@
    "risk": "low",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.systemstats.microstackshot_periodic",
@@ -2286,7 +2286,7 @@
    "risk": "low",
    "requiresSIPDisabled": false,
    "minimumMacOS": null,
-   "autoProfilesAllowed": true
+   "autoProfilesAllowed": false
   },
   {
    "id": "svc.com.apple.signpost.signpost_reporter",

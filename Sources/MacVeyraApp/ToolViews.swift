@@ -337,6 +337,16 @@ struct HistoryView: View {
                 .tag(t.id)
             }
             .frame(minWidth: 260, maxWidth: 340)
+            .safeAreaInset(edge: .bottom) {
+                if model.unreadableTransactions > 0 {
+                    Label(L("\(model.unreadableTransactions) registro(s) não puderam ser lidos. Eles continuam guardados no Mac.",
+                            "\(model.unreadableTransactions) record(s) couldn't be read. They are still stored on this Mac."),
+                          systemImage: "exclamationmark.triangle")
+                        .font(.caption).foregroundStyle(.orange).padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.bar)
+                }
+            }
             .overlay {
                 if model.transactions.isEmpty {
                     ContentUnavailableView(L("Nenhuma alteração ainda", "No changes yet"), systemImage: "clock",
@@ -351,9 +361,13 @@ struct HistoryView: View {
                     Text("macOS \(t.macOSVersion) · \(t.entries.count) \(L("itens", "items"))").foregroundStyle(.secondary)
                     List(t.entries) { e in
                         HStack(alignment: .top) {
-                            Text(e.status.rawValue).font(.caption.monospaced()).frame(width: 70, alignment: .leading)
-                            VStack(alignment: .leading) {
-                                Text(e.operation.displayCommand).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+                            Label(statusText(e.status), systemImage: statusSymbol(e.status))
+                                .font(.caption).foregroundStyle(statusColor(e.status))
+                                .frame(width: 110, alignment: .leading)
+                            VStack(alignment: .leading, spacing: 1) {
+                                if let text = model.catalog.summary(of: e.operation) { Text(text.localized) }
+                                Text(e.operation.displayCommand).font(.system(.caption, design: .monospaced))
+                                    .foregroundStyle(.secondary).textSelection(.enabled)
                                 if let m = e.message { Text(m).font(.caption).foregroundStyle(.secondary) }
                             }
                         }
@@ -382,6 +396,36 @@ struct HistoryView: View {
             if selectedID == nil {
                 selectedID = model.transactions.first { $0.kind == .apply && !$0.restorableEntries.isEmpty }?.id
             }
+        }
+    }
+
+    private func statusText(_ s: EntryStatus) -> String {
+        switch s {
+        case .pending: return L("Não confirmado", "Unconfirmed")
+        case .applied: return L("Aplicado", "Applied")
+        case .verified: return L("Feito", "Done")
+        case .skipped: return L("Já estava", "Already set")
+        case .failed: return L("Falhou", "Failed")
+        case .restored: return L("Desfeito", "Undone")
+        }
+    }
+
+    private func statusSymbol(_ s: EntryStatus) -> String {
+        switch s {
+        case .pending: return "questionmark.circle"
+        case .applied, .verified: return "checkmark.circle.fill"
+        case .skipped: return "minus.circle"
+        case .failed: return "xmark.octagon.fill"
+        case .restored: return "arrow.uturn.backward.circle"
+        }
+    }
+
+    private func statusColor(_ s: EntryStatus) -> Color {
+        switch s {
+        case .applied, .verified: return .green
+        case .failed: return .red
+        case .pending: return .orange
+        case .skipped, .restored: return .secondary
         }
     }
 

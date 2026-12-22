@@ -118,9 +118,13 @@ struct LeaksCard: View {
     }
 
     private func stop(_ f: LeakFinding) {
-        let sample = model.processes.first { $0.pid == f.process.pid }
+        // Sem a hora de início não dá para saber se o número ainda é do mesmo processo.
+        guard let started = model.processes.first(where: { $0.pid == f.process.pid })?.startTime else {
+            message = L("\(f.process.name) já não está aberto.", "\(f.process.name) is no longer running.")
+            return
+        }
         do {
-            try ProcessProbe.terminate(pid: f.process.pid, startedAt: sample?.startTime)
+            try ProcessProbe.terminate(pid: f.process.pid, startedAt: started)
             message = L("Pedido de encerramento enviado para \(f.process.name).", "Quit request sent to \(f.process.name).")
         } catch {
             message = "\(error)"

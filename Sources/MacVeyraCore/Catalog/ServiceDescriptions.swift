@@ -41,6 +41,7 @@ enum ServiceDescriptions {
         "cloudtelemetryd": t("Envia medições do iCloud para a Apple", "Sends iCloud measurements to Apple"),
         "ReportCrash": t("Cria relatórios quando um app fecha sozinho", "Creates reports when an app crashes"),
         "CrashReporterSupportHelper": t("Ajuda a enviar relatórios de falhas", "Helps send crash reports"),
+        "osanalytics.osanalyticshelper": t("Grava os relatórios de falha e de reinício inesperado", "Writes crash and unexpected restart reports"),
         "DiagnosticsReporter": t("Envia diagnósticos para a Apple", "Sends diagnostics to Apple"),
         "SubmitDiagInfo": t("Envia relatórios de diagnóstico para a Apple", "Submits diagnostic reports to Apple"),
         "spindump": t("Registra o que travou quando o Mac fica lento", "Records what hung when the Mac slows down"),

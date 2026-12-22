@@ -174,6 +174,7 @@ struct RootView: View {
         }
         .onAppear {
             if phase == .active { model.startSampling() }
+            model.startAutoQuit()
             model.refreshAll()
         }
         .task(id: autoCheckSources) {

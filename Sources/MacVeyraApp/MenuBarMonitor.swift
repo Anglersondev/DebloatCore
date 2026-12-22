@@ -15,7 +15,7 @@ struct MenuBarMonitor: View {
             LabeledContent(L("Memória usada", "Memory used"), value: memory.map { formatBytes($0.used) } ?? "—")
             LabeledContent(L("Pressão de memória", "Memory pressure"),
                            value: memory.map { MemoryPressureLevelText(raw: $0.pressure.rawValue).text } ?? "—")
-            LabeledContent(L("Disco disponível", "Disk available"), value: disk.map { formatBytes($0) } ?? "—")
+            LabeledContent(L("Disco disponível", "Disk available"), value: disk.map { formatFileSize($0) } ?? "—")
             Divider()
             Button(L("Abrir DebloatCore", "Open DebloatCore")) {
                 openWindow(id: "main")

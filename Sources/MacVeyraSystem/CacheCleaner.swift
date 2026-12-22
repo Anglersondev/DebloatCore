@@ -127,19 +127,21 @@ public enum CacheCleaner {
 
     /// Pastas de cache que nunca são apagadas (dados que não se recriam sozinhos ou já estão em outra categoria).
     static let keptCacheFolders: Set<String> = [
-        "pip", "cloudkit", "familycircle", "sirientitycache",
+        "pip", "pypoetry", "cloudkit", "familycircle", "sirientitycache",
+        // O mise guarda aqui o estado das ferramentas instaladas, não só downloads.
+        "mise",
     ]
 
-    private static func isProtectedAppCache(_ name: String, running: Set<String>) -> Bool {
-        let name = name.lowercased()
-        return name.hasPrefix("com.apple.") || keptCacheFolders.contains(name) || running.contains(name)
+    private static func isProtectedAppCache(_ name: String, openApps: Set<OpenApp>) -> Bool {
+        let lower = name.lowercased()
+        return lower.hasPrefix("com.apple.") || keptCacheFolders.contains(lower)
+            || CacheOwnership.isInUse(folder: name, by: openApps)
     }
 
-    public static func scan(home: String = NSHomeDirectory(), runningBundleIDs: Set<String> = runningBundleIDs(),
+    public static func scan(home: String = NSHomeDirectory(), openApps: Set<OpenApp> = openApps(),
                             isCancelled: () -> Bool = { false }) -> [Group] {
         let fm = FileManager.default
         let weekAgo = Date().addingTimeInterval(-7 * 86_400)
-        let running = Set(runningBundleIDs.map { $0.lowercased() })
         var groups: [Group] = []
         for category in Category.allCases {
             if isCancelled() { break }
@@ -152,7 +154,7 @@ public enum CacheCleaner {
                 switch category {
                 case .appCaches:
                     // Serviços da Apple rodam em segundo plano sem aparecer como app aberto.
-                    if isProtectedAppCache(name, running: running) { continue }
+                    if isProtectedAppCache(name, openApps: openApps) { continue }
                 case .oldLogs:
                     // A data da pasta não diz a idade dos registros dentro dela. Pasta inteira só
                     // quando todos os arquivos são antigos; senão, só os arquivos antigos.
@@ -220,8 +222,10 @@ public enum CacheCleaner {
         return id.hasPrefix("com.apple.InstallAssistant")
     }
 
-    public static func runningBundleIDs() -> Set<String> {
-        Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
+    public static func openApps() -> Set<OpenApp> {
+        Set(NSWorkspace.shared.runningApplications.compactMap { app in
+            app.bundleIdentifier.map { OpenApp(bundleID: $0, name: app.localizedName) }
+        })
     }
 
     /// Apaga os itens. Apps removidos vão para a Lixeira em vez de serem apagados.
@@ -247,9 +251,8 @@ public enum CacheCleaner {
                     guard lstat(path, &info) == 0 else { continue }
                     guard info.st_uid == geteuid() else { throw CocoaError(.fileWriteNoPermission) }
                     if group.category == .appCaches {
-                        let running = Set(runningBundleIDs().map { $0.lowercased() })
                         let name = URL(fileURLWithPath: path).lastPathComponent
-                        guard !isProtectedAppCache(name, running: running) else { throw CocoaError(.fileWriteNoPermission) }
+                        guard !isProtectedAppCache(name, openApps: openApps()) else { throw CocoaError(.fileWriteNoPermission) }
                     }
                     var removedBytes = item.bytes
                     if group.category.isCache {
@@ -305,22 +308,27 @@ public enum CacheCleaner {
     }
 
     /// Tamanho ocupado em disco, sem seguir links simbólicos.
-    public static func allocatedSize(_ path: String, deadline: Date = .distantFuture) -> Int64 {
+    public static func allocatedSize(_ path: String) -> Int64 {
+        measure(path, deadline: .distantFuture).bytes
+    }
+
+    /// Como `allocatedSize`, mas avisa quando o tempo acabou antes de percorrer a pasta toda.
+    public static func measure(_ path: String, deadline: Date) -> (bytes: Int64, complete: Bool) {
         var info = stat()
-        guard lstat(path, &info) == 0 else { return 0 }
-        if info.st_mode & S_IFMT != S_IFDIR { return Int64(info.st_blocks) * 512 }
+        guard lstat(path, &info) == 0 else { return (0, true) }
+        if info.st_mode & S_IFMT != S_IFDIR { return (Int64(info.st_blocks) * 512, true) }
         var total: Int64 = 0
         guard let e = FileManager.default.enumerator(at: URL(fileURLWithPath: path),
                                                      includingPropertiesForKeys: [.totalFileAllocatedSizeKey, .isSymbolicLinkKey],
-                                                     options: [], errorHandler: { _, _ in true }) else { return 0 }
+                                                     options: [], errorHandler: { _, _ in true }) else { return (0, true) }
         var count = 0
         for case let url as URL in e {
             count += 1
-            if count % 2048 == 0, Date() > deadline { break }
+            if count % 2048 == 0, Date() > deadline { return (total, false) }
             let v = try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey, .isSymbolicLinkKey])
             if v?.isSymbolicLink == true { continue }
             total += Int64(v?.totalFileAllocatedSize ?? 0)
         }
-        return total
+        return (total, true)
     }
 }

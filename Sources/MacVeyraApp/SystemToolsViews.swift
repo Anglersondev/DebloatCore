@@ -252,7 +252,7 @@ struct UninstallerView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(app.name).font(.title2.weight(.semibold))
                 if let v = app.version { Text(L("Versão \(v)", "Version \(v)")).foregroundStyle(.secondary) }
-                if let d = details { Text(formatBytes(d.appBytes)).foregroundStyle(.secondary) }
+                if let d = details { Text(formatFileSize(d.appBytes)).foregroundStyle(.secondary) }
             }
         }
         if !app.isRemovable, OptionalAppleContent.bundleIDs.contains(app.bundleID) {
@@ -284,7 +284,7 @@ struct UninstallerView: View {
                                             "Folder with the app's name but not its identifier. Check before selecting."))
                             }
                             Spacer()
-                            Text(formatBytes(item.bytes)).monospacedDigit().foregroundStyle(.secondary)
+                            Text(formatFileSize(item.bytes)).monospacedDigit().foregroundStyle(.secondary)
                         }
                     }
                     .toggleStyle(.checkbox)
@@ -297,7 +297,7 @@ struct UninstallerView: View {
                 if let working { ProgressView().controlSize(.small); Text(working).foregroundStyle(.secondary) }
                 Spacer()
                 Button(role: .destructive) { confirming = true } label: {
-                    Text(L("Desinstalar (\(formatBytes(total)))", "Uninstall (\(formatBytes(total)))")).frame(minWidth: 160)
+                    Text(L("Desinstalar (\(formatFileSize(total)))", "Uninstall (\(formatFileSize(total)))")).frame(minWidth: 160)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(.red)

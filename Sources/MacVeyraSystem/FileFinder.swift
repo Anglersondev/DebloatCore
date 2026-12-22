@@ -31,7 +31,14 @@ public enum FileFinder {
         ["Downloads", "Desktop", "Documents", "Movies", "Music", "Pictures"].map { home + "/" + $0 }
     }
 
-    /// Percorre as pastas sem entrar em pacotes (.app, .photoslibrary…) e sem seguir links.
+    /// Só existe na nuvem (iCloud, Google Drive, Dropbox…): não ocupa o disco, abrir baixa o arquivo
+    /// e apagar tira a cópia da nuvem.
+    static func isCloudOnly(_ info: stat) -> Bool {
+        info.st_flags & UInt32(SF_DATALESS) != 0
+    }
+
+    /// Percorre as pastas sem entrar em pacotes (.app, .photoslibrary…), sem seguir links
+    /// e sem tocar em arquivos que só existem na nuvem.
     private static func walk(_ folders: [String], isCancelled: () -> Bool, _ body: (File, Int64) -> Void) {
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey,
                                         .totalFileAllocatedSizeKey, .contentModificationDateKey]
@@ -46,6 +53,8 @@ public enum FileFinder {
                 if isCancelled() { return }
                 guard let v = try? url.resourceValues(forKeys: keys), v.isRegularFile == true, v.isSymbolicLink != true,
                       let logical = v.fileSize, let allocated = v.totalFileAllocatedSize else { continue }
+                var info = stat()
+                guard lstat(url.path, &info) == 0, !isCloudOnly(info) else { continue }
                 body(File(path: url.path, bytes: Int64(allocated), modified: v.contentModificationDate), Int64(logical))
             }
         }
@@ -107,7 +116,9 @@ public enum FileFinder {
 
     private static func digest(_ path: String, size: Int64, checked: inout Set<FileIdentity>,
                                isCancelled: () -> Bool) -> String? {
-        guard !isCancelled() else { return nil }
+        // Conferido de novo: o macOS pode ter mandado o arquivo para a nuvem depois da varredura.
+        var current = stat()
+        guard !isCancelled(), lstat(path, &current) == 0, !isCloudOnly(current) else { return nil }
         let descriptor = open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
         guard descriptor != -1 else { return nil }
         let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
@@ -134,6 +145,28 @@ public enum FileFinder {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
+    /// Tira da seleção as cópias que deixariam um grupo sem nenhum arquivo. O sobrevivente é conferido
+    /// no disco: a cópia não marcada pode ter sido apagada ou mudada depois da busca.
+    public static func keepingOneCopy(_ selected: Set<String>, groups: [[String]]) -> [String] {
+        var allowed = selected
+        for group in groups {
+            let chosen = group.filter(selected.contains)
+            guard !chosen.isEmpty else { continue }
+            let sizes = Set(chosen.compactMap(regularFileSize))
+            let survivor = group.contains { path in
+                !selected.contains(path) && regularFileSize(path).map(sizes.contains) == true
+            }
+            if !survivor { allowed.subtract(chosen) }
+        }
+        return allowed.sorted()
+    }
+
+    private static func regularFileSize(_ path: String) -> Int64? {
+        var info = stat()
+        guard lstat(path, &info) == 0, info.st_mode & S_IFMT == S_IFREG else { return nil }
+        return Int64(info.st_size)
+    }
+
     /// Manda para a Lixeira (recuperável pelo Finder). Só arquivos da conta do usuário dentro da pasta pessoal.
     public static func moveToTrash(_ paths: [String], home: String = NSHomeDirectory()) -> (moved: Int64, failed: [String]) {
         var moved: Int64 = 0
@@ -148,7 +181,8 @@ public enum FileFinder {
             let url = URL(fileURLWithPath: resolved)
             guard !resolved.lowercased().hasPrefix(canonicalHome.lowercased() + "/library/"),
                   url.resolvingSymlinksInPath().path == resolved, lstat(resolved, &info) == 0,
-                  info.st_mode & S_IFMT == S_IFREG, info.st_uid == geteuid() else { failed.append(path); continue }
+                  info.st_mode & S_IFMT == S_IFREG, info.st_uid == geteuid(),
+                  !isCloudOnly(info) else { failed.append(path); continue }
             do {
                 try FileManager.default.trashItem(at: url, resultingItemURL: nil)
                 if info.st_nlink == 1 { moved += Int64(info.st_blocks) * 512 }
@@ -184,12 +218,15 @@ public enum OrphanFinder {
     }
 
     /// `known` devolve se há um app com o identificador (instalado ou aberto).
-    public static func scan(home: String = NSHomeDirectory(), known: (String) -> Bool = OrphanFinder.isKnown) -> [Orphan] {
+    public static func scan(home: String = NSHomeDirectory(), known: ((String) -> Bool)? = nil) -> [Orphan] {
+        // Lista refeita a cada busca: um app removido há pouco já conta como removido.
+        let apps = known == nil ? knownApps() : []
+        let isKnown = known ?? { Self.isKnown($0, apps: apps) }
         var out: [Orphan] = []
         for loc in locations {
             let dir = home + "/Library/" + loc
             for name in (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [] {
-                guard let id = bundleID(fromItemName: name), !known(id) else { continue }
+                guard let id = bundleID(fromItemName: name), !isKnown(id) else { continue }
                 let path = dir + "/" + name
                 out.append(Orphan(bundleID: id, path: path, bytes: CacheCleaner.allocatedSize(path)))
             }
@@ -197,29 +234,23 @@ public enum OrphanFinder {
         return out.sorted { ($0.bundleID, $0.path) < ($1.bundleID, $1.path) }
     }
 
-    nonisolated(unsafe) private static var installedIDs: Set<String>?
+    /// Identificadores dos apps abertos e dos instalados em Aplicativos.
+    private static func knownApps() -> Set<String> {
+        var ids = Set(NSWorkspace.shared.runningApplications.compactMap { $0.bundleIdentifier?.lowercased() })
+        for dir in ["/Applications", "/Applications/Utilities", NSHomeDirectory() + "/Applications"] {
+            for app in (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [] where app.hasSuffix(".app") {
+                if let id = Bundle(path: dir + "/" + app)?.bundleIdentifier { ids.insert(id.lowercased()) }
+            }
+        }
+        return ids
+    }
 
     /// Um identificador é conhecido se um app com ele (ou com um prefixo dele, para auxiliares
     /// como com.empresa.app.helper) existe ou está aberto, ou se pertence ao próprio DebloatCore.
-    public static func isKnown(_ id: String) -> Bool {
-        if id.lowercased().hasPrefix(AppIdentity.bundleIdentifier.lowercased()) { return true }
-        if NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil { return true }
-        let running = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier))
-        let installed = installedIDs ?? {
-            var ids = Set<String>()
-            for dir in ["/Applications", "/Applications/Utilities", NSHomeDirectory() + "/Applications"] {
-                for app in (try? FileManager.default.contentsOfDirectory(atPath: dir)) ?? [] where app.hasSuffix(".app") {
-                    if let b = Bundle(path: dir + "/" + app)?.bundleIdentifier { ids.insert(b) }
-                }
-            }
-            installedIDs = ids
-            return ids
-        }()
-        let all = running.union(installed)
+    private static func isKnown(_ id: String, apps: Set<String>) -> Bool {
         let lower = id.lowercased()
-        return all.contains { known in
-            let k = known.lowercased()
-            return lower == k || lower.hasPrefix(k + ".") || k.hasPrefix(lower + ".")
-        }
+        if lower.hasPrefix(AppIdentity.bundleIdentifier.lowercased()) { return true }
+        if NSWorkspace.shared.urlForApplication(withBundleIdentifier: id) != nil { return true }
+        return apps.contains { lower == $0 || lower.hasPrefix($0 + ".") || $0.hasPrefix(lower + ".") }
     }
 }

@@ -23,12 +23,12 @@ struct CleanupView: View {
                    "Deletes temporary files that apps recreate on their own. Your documents, photos, passwords and history are never included."))
                 .font(.callout).foregroundStyle(.secondary)
             if let result {
-                Label(L("Pronto: \(formatBytes(result.removedBytes)) liberados.", "Done: \(formatBytes(result.removedBytes)) freed."),
+                Label(L("Pronto: \(formatFileSize(result.removedBytes)) liberados.", "Done: \(formatFileSize(result.removedBytes)) freed."),
                       systemImage: "checkmark.circle.fill")
                     .foregroundStyle(.green).font(.headline)
                 if let freeSpace {
-                    Text(L("Espaço livre no disco: \(formatBytes(freeSpace.before)) antes, \(formatBytes(freeSpace.after)) agora. O macOS pode levar alguns minutos para mostrar todo o espaço.",
-                           "Free disk space: \(formatBytes(freeSpace.before)) before, \(formatBytes(freeSpace.after)) now. macOS may take a few minutes to show all the space."))
+                    Text(L("Espaço livre no disco: \(formatFileSize(freeSpace.before)) antes, \(formatFileSize(freeSpace.after)) agora. O macOS pode levar alguns minutos para mostrar todo o espaço.",
+                           "Free disk space: \(formatFileSize(freeSpace.before)) before, \(formatFileSize(freeSpace.after)) now. macOS may take a few minutes to show all the space."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 if !result.skipped.isEmpty {
@@ -51,24 +51,41 @@ struct CleanupView: View {
                                 Text(group.category.detail.localized).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Text(formatBytes(group.bytes)).monospacedDigit().fontWeight(.medium)
+                            Text(formatFileSize(group.bytes)).monospacedDigit().fontWeight(.medium)
                         }
                     }
                     .toggleStyle(.checkbox)
                     .disabled(cleaning)
+                    DisclosureGroup(L("Ver o que entra (\(group.items.count))", "See what's included (\(group.items.count))")) {
+                        ForEach(group.items.prefix(15), id: \.path) { item in
+                            HStack {
+                                Text(item.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).lineLimit(1).truncationMode(.middle)
+                                Spacer()
+                                Text(formatFileSize(item.bytes)).monospacedDigit()
+                            }
+                            .font(.caption).foregroundStyle(.secondary)
+                        }
+                        if group.items.count > 15 {
+                            Text(L("e mais \(group.items.count - 15) menores", "and \(group.items.count - 15) smaller ones"))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .font(.caption)
+                    .padding(.leading, 20)
+                    Divider()
                 }
                 HStack {
                     Button(L("Calcular de novo", "Measure again")) { scanID += 1 }.disabled(cleaning)
                     Spacer()
                     if cleaning { ProgressView().controlSize(.small) }
-                    Button(L("Limpar \(formatBytes(chosenBytes))", "Clean \(formatBytes(chosenBytes))")) { confirming = true }
+                    Button(L("Limpar \(formatFileSize(chosenBytes))", "Clean \(formatFileSize(chosenBytes))")) { confirming = true }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.large)
                         .disabled(chosen.isEmpty || cleaning)
                 }
             }
         }
-        .confirmationDialog(L("Limpar \(formatBytes(chosenBytes))?", "Clean \(formatBytes(chosenBytes))?"), isPresented: $confirming) {
+        .confirmationDialog(L("Limpar \(formatFileSize(chosenBytes))?", "Clean \(formatFileSize(chosenBytes))?"), isPresented: $confirming) {
             Button(L("Limpar", "Clean"), role: .destructive) { Task { await clean() } }
         } message: {
             Text(L("Arquivos temporários são apagados de vez (instaladores e apps removidos vão para a Lixeira). Os apps recriam o que precisarem; alguns podem abrir um pouco mais devagar na primeira vez.",
