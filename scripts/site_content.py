@@ -38,7 +38,7 @@ HOME = {
 <tr><th scope="row">Clean your Mac</th><td>App caches, old logs, Xcode builds, simulator, npm, pip, pnpm, Bun, Gradle, Cargo and Go caches, old iPhone updates and leftover macOS installers. Caches of open apps are kept.</td></tr>
 <tr><th scope="row">Find large and duplicate files</th><td>Files over 500 MB and copies compared by content. At least one copy always stays.</td></tr>
 <tr><th scope="row">Uninstall apps</th><td>The app plus its preferences, caches and containers. Also Homebrew packages and leftovers from apps you already deleted.</td></tr>
-<tr><th scope="row">Disable background services</th><td>A catalog of 307 macOS services in 26 categories, each with a risk level, plus plain descriptions of what they do and 13 profiles.</td></tr>
+<tr><th scope="row">Disable background services</th><td>A catalog of 307 macOS services in 26 categories, each with a risk level, plain descriptions for 145 of them and 13 profiles.</td></tr>
 <tr><th scope="row">Restrict Apple Intelligence</th><td>A configuration profile built on your Mac, plus a list of the AI models already downloaded.</td></tr>
 <tr><th scope="row">Watch performance</th><td>Memory pressure, swap, CPU, battery and likely memory leaks. You can freeze an app or have forgotten apps quit on their own.</td></tr>
 </tbody></table></div>
@@ -66,7 +66,7 @@ HOME = {
 <tr><th scope="row">Limpar o Mac</th><td>Cache dos apps, registros antigos, compilações do Xcode, simuladores, npm, pip, pnpm, Bun, Gradle, Cargo e Go, atualizações antigas de iPhone e instaladores do macOS. O cache de apps abertos fica.</td></tr>
 <tr><th scope="row">Achar arquivos grandes e duplicados</th><td>Arquivos com mais de 500 MB e cópias comparadas pelo conteúdo. Pelo menos uma cópia sempre fica.</td></tr>
 <tr><th scope="row">Desinstalar apps</th><td>O app com preferências, caches e dados. Também pacotes do Homebrew e sobras de apps que você já apagou.</td></tr>
-<tr><th scope="row">Desligar serviços em segundo plano</th><td>Catálogo com 307 serviços do macOS em 26 categorias, com nível de risco, descrições simples do que eles fazem e 13 perfis.</td></tr>
+<tr><th scope="row">Desligar serviços em segundo plano</th><td>Catálogo com 307 serviços do macOS em 26 categorias, com nível de risco, descrição simples em 145 deles e 13 perfis.</td></tr>
 <tr><th scope="row">Restringir a Apple Intelligence</th><td>Um perfil de configuração criado no próprio Mac e a lista dos modelos de IA já baixados.</td></tr>
 <tr><th scope="row">Acompanhar o desempenho</th><td>Pressão de memória, swap, CPU, bateria e prováveis vazamentos. Dá para congelar um app ou fechar sozinho os esquecidos.</td></tr>
 </tbody></table></div>
