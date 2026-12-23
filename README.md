@@ -12,10 +12,12 @@
 <p align="center">
   <a href="https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.1-build12/DebloatCore-1.1.1.dmg"><strong>Download DebloatCore 1.1.1</strong></a>
   · <a href="https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12">Release notes and checksums</a>
+  · <a href="https://anglersondev.github.io/DebloatCore/">Website</a>
+  · <a href="https://anglersondev.github.io/DebloatCore/pt/">Português</a>
   · <a href="https://pixgg.com/Anglerson">Support DebloatCore</a>
 </p>
 
-Use DebloatCore to clean developer caches, uninstall apps and their leftovers, review background services, and export Apple Intelligence restrictions. Preview system changes and use **History and restore** to undo changes recorded by the app.
+DebloatCore is a free macOS app for Apple silicon Macs. Use it to clean caches, find large and duplicate files, uninstall apps and their leftovers, review background services, and export Apple Intelligence restrictions. Preview system changes and use **History and restore** to undo changes recorded by the app.
 
 Diagnostics and cleanup run on your Mac. DebloatCore is free and requires no account. It sends no telemetry.
 
@@ -37,6 +39,15 @@ Diagnostics and cleanup run on your Mac. DebloatCore is free and requires no acc
 | [![Deep Debloat with service descriptions, risk levels and availability filters](docs/screenshots/deep-debloat.png)](docs/screenshots/deep-debloat.png) | [![Apple Intelligence with tabs for profile restrictions and downloaded models](docs/screenshots/apple-intelligence.png)](docs/screenshots/apple-intelligence.png) |
 
 DebloatCore 1.1 on macOS 27.3 with example readings.
+
+## Guides
+
+- [How to disable Apple Intelligence on a Mac](https://anglersondev.github.io/DebloatCore/disable-apple-intelligence-mac/)
+- [How to debloat macOS without breaking it](https://anglersondev.github.io/DebloatCore/debloat-macos/)
+- [How to free up disk space on a Mac](https://anglersondev.github.io/DebloatCore/free-up-disk-space-mac/)
+- [How to completely uninstall an app on a Mac](https://anglersondev.github.io/DebloatCore/uninstall-apps-mac/)
+
+Em português: [Apple Intelligence](https://anglersondev.github.io/DebloatCore/pt/desativar-apple-intelligence-mac/) · [debloat do macOS](https://anglersondev.github.io/DebloatCore/pt/debloat-macos/) · [liberar espaço](https://anglersondev.github.io/DebloatCore/pt/liberar-espaco-mac/) · [desinstalar apps](https://anglersondev.github.io/DebloatCore/pt/desinstalar-apps-mac/)
 
 ## Features
 

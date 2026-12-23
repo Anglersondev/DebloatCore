@@ -1,0 +1,52 @@
+# DebloatCore
+
+> DebloatCore is a free Mac app that cleans caches, finds large and duplicate files, uninstalls apps, disables optional macOS background services and builds profiles to restrict Apple Intelligence.
+
+- Current version: 1.1.1 (v1.1.1-build12)
+- Download: https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.1-build12/DebloatCore-1.1.1.dmg
+- Release notes: https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12
+- Source code: https://github.com/Anglersondev/DebloatCore
+- Price: free, no account, no telemetry
+- Requirements: Apple silicon (M1 or later), macOS 14 Sonoma or later
+- Languages: English, Brazilian Portuguese
+- Developer: Anglerson (https://anglerson.com.br/)
+
+## Guides
+
+- [How to disable Apple Intelligence on a Mac](https://anglersondev.github.io/DebloatCore/disable-apple-intelligence-mac/): Turn off Siri AI, summaries and Smart Replies in macOS 27 settings, or restrict Apple Intelligence features with a removable configuration profile.
+- [How to debloat macOS without breaking it](https://anglersondev.github.io/DebloatCore/debloat-macos/): Which macOS background services you can turn off, which ones to leave alone, the launchctl commands, and how to undo it if something breaks.
+- [How to free up disk space on a Mac](https://anglersondev.github.io/DebloatCore/free-up-disk-space-mac/): Find what fills your Mac's disk: Trash, old iPhone updates, developer caches, duplicates, snapshots and unused Apple apps. What is safe to delete and what isn't.
+- [How to completely uninstall an app on a Mac](https://anglersondev.github.io/DebloatCore/uninstall-apps-mac/): Remove a Mac app and the files it leaves in Library: preferences, caches, containers and login items. Manual steps and a free uninstaller.
+
+## Guias em português
+
+- [Como desativar a Apple Intelligence no Mac](https://anglersondev.github.io/DebloatCore/pt/desativar-apple-intelligence-mac/): Desligue a Siri com IA, os resumos e as respostas inteligentes no macOS 27, ou restrinja a Apple Intelligence com um perfil que dá para remover.
+- [Como fazer debloat no macOS sem quebrar nada](https://anglersondev.github.io/DebloatCore/pt/debloat-macos/): Quais serviços em segundo plano do macOS dá para desligar, quais deixar ligados, os comandos launchctl e como desfazer se algo parar.
+- [Como liberar espaço no Mac](https://anglersondev.github.io/DebloatCore/pt/liberar-espaco-mac/): Descubra o que enche o disco do Mac: Lixeira, atualizações de iPhone, caches de desenvolvimento, duplicados e apps da Apple. O que apagar e o que não apagar.
+- [Como desinstalar um app do Mac por completo](https://anglersondev.github.io/DebloatCore/pt/desinstalar-apps-mac/): Remova um app do Mac e os arquivos que ele deixa na Biblioteca: preferências, caches, dados e itens de início. Passo a passo e desinstalador grátis.
+
+## FAQ
+
+### Is DebloatCore free?
+
+Yes. DebloatCore is free, needs no account and has no paid version. Donations are optional.
+
+### Which Macs does it support?
+
+Macs with Apple silicon (M1 or later) running macOS 14 Sonoma or later. Version 1.1.1 was checked on macOS 27.3. Intel Macs aren't supported.
+
+### Is it safe to debloat macOS?
+
+It is reasonably safe if you only turn off optional services and can undo it. DebloatCore blocks critical services, shows a preview and keeps a history. Start with the Safe or Balanced profile, and keep a Time Machine backup.
+
+### Is DebloatCore an alternative to CleanMyMac?
+
+For cleaning caches, finding large files, uninstalling apps and managing background items, yes. It doesn't include a malware scanner, and it adds macOS service control and Apple Intelligence profiles.
+
+### Does DebloatCore collect data?
+
+No. It sends no telemetry. The optional update check reads public project information from GitHub.
+
+### How do I remove DebloatCore?
+
+If you turned off services, restore them in History and restore first. Then turn off the login check, if you enabled it, and move the app to the Trash.
