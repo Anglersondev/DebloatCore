@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to Debloat macOS Safely: Services to Disable and Keep | DebloatCore</title>
+<meta name="description" content="Which macOS background services you can turn off, which ones to leave alone, the launchctl commands, and how to undo it if something breaks.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<link rel="canonical" href="https://anglersondev.github.io/DebloatCore/debloat-macos/"><link rel="alternate" hreflang="en" href="https://anglersondev.github.io/DebloatCore/debloat-macos/"><link rel="alternate" hreflang="pt-BR" href="https://anglersondev.github.io/DebloatCore/pt/debloat-macos/"><link rel="alternate" hreflang="x-default" href="https://anglersondev.github.io/DebloatCore/debloat-macos/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="DebloatCore">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="How to Debloat macOS Safely: Services to Disable and Keep | DebloatCore">
+<meta property="og:description" content="Which macOS background services you can turn off, which ones to leave alone, the launchctl commands, and how to undo it if something breaks.">
+<meta property="og:url" content="https://anglersondev.github.io/DebloatCore/debloat-macos/">
+<meta property="og:image" content="https://anglersondev.github.io/DebloatCore/site/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../site/icon.png">
+<link rel="stylesheet" href="../site/style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "@id": "https://anglersondev.github.io/DebloatCore/#app", "name": "DebloatCore", "url": "https://anglersondev.github.io/DebloatCore/", "description": "DebloatCore is a free Mac app that cleans caches, finds large and duplicate files, uninstalls apps, disables optional macOS background services and builds profiles to restrict Apple Intelligence.", "applicationCategory": "UtilitiesApplication", "operatingSystem": "macOS 14 or later", "processorRequirements": "Apple silicon", "softwareVersion": "1.1.1", "downloadUrl": "https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.1-build12/DebloatCore-1.1.1.dmg", "releaseNotes": "https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12", "isAccessibleForFree": true, "inLanguage": ["en", "pt-BR"], "screenshot": "https://anglersondev.github.io/DebloatCore/site/dashboard.webp", "image": "https://anglersondev.github.io/DebloatCore/site/icon.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@type": "Person", "name": "Anglerson", "url": "https://anglerson.com.br/", "sameAs": ["https://github.com/Anglersondev"]}, "sameAs": ["https://github.com/Anglersondev/DebloatCore"]}, {"@type": "FAQPage", "@id": "https://anglersondev.github.io/DebloatCore/debloat-macos/#faq", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "Does debloating make a Mac faster?", "acceptedAnswer": {"@type": "Answer", "text": "It can reduce background work and memory use, but the gain varies and is often small on recent Macs. Measure before and after with the same apps open. DebloatCore includes a 60-second baseline for that."}}, {"@type": "Question", "name": "Do I have to disable SIP to debloat macOS?", "acceptedAnswer": {"@type": "Answer", "text": "Not for most user services. Some system services are protected by SIP, and turning it off weakens the whole Mac. DebloatCore marks those items and never turns SIP off."}}, {"@type": "Question", "name": "Will a macOS update undo my changes?", "acceptedAnswer": {"@type": "Answer", "text": "It can. Updates often turn services back on, so check again after each one."}}]}, {"@type": "TechArticle", "@id": "https://anglersondev.github.io/DebloatCore/debloat-macos/#article", "headline": "How to debloat macOS without breaking it", "description": "Which macOS background services you can turn off, which ones to leave alone, the launchctl commands, and how to undo it if something breaks.", "inLanguage": "en", "datePublished": "2026-12-22", "dateModified": "2026-12-22", "author": {"@type": "Person", "name": "Anglerson", "url": "https://anglerson.com.br/", "sameAs": ["https://github.com/Anglersondev"]}, "image": "https://anglersondev.github.io/DebloatCore/site/og.png", "mainEntityOfPage": "https://anglersondev.github.io/DebloatCore/debloat-macos/", "about": {"@id": "https://anglersondev.github.io/DebloatCore/#app"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "DebloatCore", "item": "https://anglersondev.github.io/DebloatCore/"}, {"@type": "ListItem", "position": 2, "name": "How to debloat macOS without breaking it", "item": "https://anglersondev.github.io/DebloatCore/debloat-macos/"}]}]}</script>
+</head>
+<body>
+<header>
+<a class="brand" href="../"><img src="../site/icon.png" width="34" height="34" alt="">DebloatCore</a>
+<nav aria-label="Guides"><a href="../disable-apple-intelligence-mac/">Apple Intelligence</a><a href="../debloat-macos/" aria-current=page>Debloat macOS</a><a href="../free-up-disk-space-mac/">Free up space</a><a href="../uninstall-apps-mac/">Uninstall apps</a><a href="../pt/debloat-macos/" hreflang="pt-BR" lang="pt-BR">Português</a></nav>
+</header>
+<main class="guide">
+<p class="crumb"><a href="../">DebloatCore</a> › Debloat macOS · <time datetime="2026-12-22">Updated December 22, 2026</time></p><div class="hero"><h1>How to debloat macOS without breaking it</h1><p class="lead">Turn off only optional services, a few at a time, and write down what you changed. Leave security, power, backup, search and crash reporting alone.</p></div>
+<h2>Services that are usually optional</h2>
+<ul>
+<li><strong>Usage data and advertising:</strong> services that send analytics or personalize Apple ads.</li>
+<li><strong>Suggestions:</strong> Siri and Spotlight suggestions that come from the internet.</li>
+<li><strong>Things you don't use:</strong> Game Center, HomeKit, News, Stocks, Sidecar.</li>
+</ul>
+<p>"Optional" depends on you. If you use AirDrop, Handoff or an iPad as a second display, keep the Continuity services.</p>
+<h2>Services to leave on</h2>
+<div class="table"><table>
+<thead><tr><th scope="col">Service</th><th scope="col">Why keep it</th></tr></thead>
+<tbody>
+<tr><th scope="row"><code>ReportCrash</code>, <code>spindump</code></th><td>They record why an app quit or the Mac froze. Without them, a Mac that restarts by itself is much harder to diagnose.</td></tr>
+<tr><th scope="row"><code>fskitd</code>, <code>fskit_agent</code></th><td>On macOS 27 they mount exFAT and FAT drives, such as USB sticks and camera cards.</td></tr>
+<tr><th scope="row"><code>translationd</code></th><td>Besides translation, Quick Look previews of audio and video depend on it on macOS 27.</td></tr>
+<tr><th scope="row"><code>backupd</code></th><td>Time Machine backups.</td></tr>
+<tr><th scope="row"><code>mds</code>, <code>corespotlightd</code></th><td>Spotlight, and the search inside Mail and other apps.</td></tr>
+<tr><th scope="row"><code>powerd</code>, <code>thermalmonitord</code></th><td>Battery, sleep and temperature.</td></tr>
+</tbody></table></div>
+<h2>Do it with launchctl</h2>
+<p>List what is already disabled for your user, then turn one service off and on again:</p>
+<pre><code>launchctl print-disabled gui/$UID
+launchctl disable gui/$UID/com.apple.gamed
+launchctl enable gui/$UID/com.apple.gamed</code></pre>
+<p>Log out and back in for the change to take effect. macOS updates can turn services back on.</p>
+<h2>Do it with DebloatCore</h2>
+<ol>
+<li>Open <strong>Optimize now</strong> and choose <strong>Safe</strong> or <strong>Balanced</strong>.</li>
+<li>Click <strong>Preview changes</strong>. You see each service, what it does and what is blocked.</li>
+<li>Apply, restart, and use your Mac for a few days before going further.</li>
+</ol>
+<img class="shot" src="../site/deep-debloat.webp" width="1220" height="770" alt="Deep Debloat screen listing macOS services with a description, risk level and status" loading="lazy">
+<p>After a restart or a macOS update, the app shows which services came back and lets you turn them off again.</p>
+<h2>If something stops working</h2>
+<p>Open <strong>History and restore</strong>, pick the change and restore it. Without the app, run <code>launchctl enable</code> with the same service name and log in again.</p>
+<h2 id="faq">Questions and answers</h2><h3>Does debloating make a Mac faster?</h3><p>It can reduce background work and memory use, but the gain varies and is often small on recent Macs. Measure before and after with the same apps open. DebloatCore includes a 60-second baseline for that.</p><h3>Do I have to disable SIP to debloat macOS?</h3><p>Not for most user services. Some system services are protected by SIP, and turning it off weakens the whole Mac. DebloatCore marks those items and never turns SIP off.</p><h3>Will a macOS update undo my changes?</h3><p>It can. Updates often turn services back on, so check again after each one.</p><h2>Get DebloatCore</h2><div class="cta"><a class="btn" href="https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.1-build12/DebloatCore-1.1.1.dmg">Download DebloatCore 1.1.1</a><a href="https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12">Release notes and checksums</a><a href="https://github.com/Anglersondev/DebloatCore">GitHub</a></div><p class="note">Free. Apple silicon (M1 or later), macOS 14 Sonoma or later. English and Brazilian Portuguese.</p><h2>Mac guides</h2><ul class="guides"><li><a href="../disable-apple-intelligence-mac/">How to disable Apple Intelligence on a Mac</a><span>The settings to turn off in macOS 27, and when a configuration profile helps.</span></li><li><a href="../free-up-disk-space-mac/">How to free up disk space on a Mac</a><span>Where the space goes, in the order worth checking, and what not to delete.</span></li><li><a href="../uninstall-apps-mac/">How to completely uninstall an app on a Mac</a><span>Where apps leave files behind, and how to remove them with a way back.</span></li></ul>
+</main>
+<footer><div><p>DebloatCore is developed by <a href="https://anglerson.com.br/">Anglerson</a>. <a href="https://github.com/Anglersondev/DebloatCore">Source code and releases on GitHub</a>.</p><p>Apple, macOS, Siri and Apple Intelligence are trademarks of Apple Inc. DebloatCore isn't affiliated with Apple.</p></div></footer>
+</body>
+</html>
