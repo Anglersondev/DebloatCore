@@ -41,7 +41,7 @@ Revisão de 6 de dezembro de 2026, na branch do PR #2. O pacote completo compilo
 | 33 | Dashboard | Parcial | Dashboard aberto no build com leituras de memória, CPU, energia e armazenamento. Faltam GPU e verificação abrangente de acessibilidade. |
 | 34 | Atualizações do app | Parcial | Consulta manual de releases estáveis no GitHub, comparação de versões e link para releases. Faltam download, atualização automática, assinatura e verificação de pacote. |
 | 35 | Contratos de acompanhamento | Implementada | Arquivos públicos de status e compatibilidade. Registro e painel ficam no repositório privado e seguem a regra do proprietário. |
-| 36 | Identidade, licença e pesquisa | Parcial | Tela Sobre e identidade própria. Evidências de licenças permanecem privadas. A licença final de distribuição ainda precisa de definição. |
+| 36 | Identidade, licença e pesquisa | Parcial | Tela Sobre e identidade própria. Evidências de licenças permanecem privadas. O projeto é distribuído sob a GPL-3.0. |
 | 37 | Consumo do produto | Parcial | Coleta de baixa frequência com eventos de pressão e pausa em segundo plano; captura local do footprint e CPU. Uma leitura externa de 60 s com o app em segundo plano registrou pico de 104,99 MiB e CPU média de 0,023% de um núcleo. Falta medir a janela ativa em carga controlada. |
 | 38 | GitHub e distribuição | Parcial | App arm64, DMG e SHA-256 gerados e verificados. Developer ID e notarização pendentes. |
 | 39 | Testes | Parcial | 63 corpos de teste do núcleo passaram em executor isolado no Mac. A suíte XCTest exige Xcode completo. Faltam testes completos de UI, permissões e helper. |
