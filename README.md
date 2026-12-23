@@ -143,6 +143,12 @@ scripts/make_dmg.sh    # creates dist/DebloatCore-1.1.1.dmg and SHA256SUMS.txt
 
 More details: [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [validation guide](docs/VALIDACAO.md), [changelog](CHANGELOG.md).
 
+## License
+
+DebloatCore is free software under the [GNU General Public License v3.0](LICENSE).
+You can use, change and share it. If you distribute a modified version, you must share its source code under the same license.
+Code adapted from MIT-licensed projects keeps its original notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Credits
 
 DebloatCore stands on the work of these open projects. Thank you to every author.
