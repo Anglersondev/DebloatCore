@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.1-build12/DebloatCore-1.1.1.dmg"><strong>Download DebloatCore 1.1.1</strong></a>
-  · <a href="https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12">Release notes and checksums</a>
+  <a href="https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.2-build13/DebloatCore-1.1.2.dmg"><strong>Download DebloatCore 1.1.2</strong></a>
+  · <a href="https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.2-build13">Release notes and checksums</a>
   · <a href="https://anglersondev.github.io/DebloatCore/">Website</a>
   · <a href="https://anglersondev.github.io/DebloatCore/pt/">Português</a>
   · <a href="https://pixgg.com/Anglerson">Support DebloatCore</a>
@@ -23,14 +23,14 @@ Diagnostics and cleanup run on your Mac. DebloatCore is free and requires no acc
 
 [![DebloatCore 1.1 Dashboard with memory pressure, CPU, disk space, battery and shortcuts to Optimize and Storage](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
 
-## What's new in 1.1.1
+## What's new in 1.1.2
 
-- **Safer cleanup.** Caches of open browsers and editors stay in place, and you can see the largest items in each group before cleaning.
-- **Better duplicate search.** Cloud-only files are never downloaded, one copy always stays, and large selections no longer freeze the window.
-- **Crash reports stay on.** Built-in profiles preserve the macOS services that record crashes and hangs. **System health** shows when they are off and how to turn them back on.
-- **Clearer interface.** Storage is split into tabs, Dashboard readings open their module, and previews and History explain each change in plain language.
+- **See if the debloat saves RAM.** The new **RAM savings** screen measures your Mac without and with the debloat and tells you when the difference is real. It uses almost no CPU while open.
+- **Go back to macOS defaults without a backup.** Turn services back on and reset the settings DebloatCore changes, even with an empty History. You review every change first.
+- **Better AI model sizes.** Installed models no longer show as empty, and unknown sizes say so.
+- **Compare folders.** Measure a folder again to see what grew.
 
-[Full DebloatCore 1.1.1 release notes](https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12)
+[Full DebloatCore 1.1.2 release notes](https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.2-build13)
 
 ## Screenshots
 
@@ -94,7 +94,7 @@ Open **Updates** to check the current DebloatCore release and to see public rele
 
 ## Download and install
 
-1. Download `DebloatCore-1.1.1.dmg` from the [DebloatCore 1.1.1 release](https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12).
+1. Download `DebloatCore-1.1.2.dmg` from the [DebloatCore 1.1.2 release](https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.2-build13).
 2. Open the DMG and drag **DebloatCore** to **Applications**.
 3. The app is ad hoc signed. If Gatekeeper flags it, see [Apple’s guidance for opening an app](https://support.apple.com/en-us/102445).
 4. To verify the DMG, download `SHA256SUMS.txt` to the same folder and run `shasum -a 256 --ignore-missing -c SHA256SUMS.txt` from that folder.
@@ -138,7 +138,7 @@ Requires macOS 14 or later on Apple silicon and Swift 5.10 or later (Command Lin
 ```bash
 swift build
 scripts/build_app.sh   # creates dist/DebloatCore.app (ad hoc signed)
-scripts/make_dmg.sh    # creates dist/DebloatCore-1.1.1.dmg and SHA256SUMS.txt
+scripts/make_dmg.sh    # creates dist/DebloatCore-1.1.2.dmg and SHA256SUMS.txt
 ```
 
 More details: [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [validation guide](docs/VALIDACAO.md), [changelog](CHANGELOG.md).

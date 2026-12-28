@@ -27,7 +27,8 @@ public enum ProfileGuard {
                 case .disableService(let label, .user) where done || (t.kind == .apply && t.state != .rolledBack && e.status == .skipped):
                     let target = Target(label: label, domain: .user)
                     if wanted.insert(target).inserted { order.append(target) }
-                case .enableService(let label, .user) where done:
+                // Voltar ao padrão também encerra o cuidado com o que o macOS já tinha religado sozinho.
+                case .enableService(let label, .user) where done || (t.kind == .apply && t.state != .rolledBack && e.status == .skipped):
                     wanted.remove(Target(label: label, domain: .user))
                 default:
                     break
@@ -53,6 +54,7 @@ public enum ProfileGuard {
                     // Restaurado pelo usuário: o DebloatCore deixa de cuidar dessa chave.
                     wanted.removeValue(forKey: target)
                 case .apply where done || (t.state != .rolledBack && e.status == .skipped):
+                    if value == .absent { wanted.removeValue(forKey: target); continue }
                     wanted[target] = value
                     if !order.contains(target) { order.append(target) }
                 default:

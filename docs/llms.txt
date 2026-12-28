@@ -2,9 +2,9 @@
 
 > DebloatCore is a free Mac app that cleans caches, finds large and duplicate files, uninstalls apps, disables optional macOS background services and builds profiles to restrict Apple Intelligence.
 
-- Current version: 1.1.1 (v1.1.1-build12)
-- Download: https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.1-build12/DebloatCore-1.1.1.dmg
-- Release notes: https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.1-build12
+- Current version: 1.1.2 (v1.1.2-build13)
+- Download: https://github.com/Anglersondev/DebloatCore/releases/download/v1.1.2-build13/DebloatCore-1.1.2.dmg
+- Release notes: https://github.com/Anglersondev/DebloatCore/releases/tag/v1.1.2-build13
 - Source code: https://github.com/Anglersondev/DebloatCore
 - Price: free, no account, no telemetry
 - Requirements: Apple silicon (M1 or later), macOS 14 Sonoma or later
@@ -33,7 +33,7 @@ Yes. DebloatCore is free, needs no account and has no paid version. Donations ar
 
 ### Which Macs does it support?
 
-Macs with Apple silicon (M1 or later) running macOS 14 Sonoma or later. Version 1.1.1 was checked on macOS 27.3. Intel Macs aren't supported.
+Macs with Apple silicon (M1 or later) running macOS 14 Sonoma or later. Version 1.1.2 was checked on macOS 27.3. Intel Macs aren't supported.
 
 ### Is it safe to debloat macOS?
 

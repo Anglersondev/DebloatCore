@@ -295,11 +295,8 @@ struct OptimizeView: View {
                         Text(L("Padrão do sistema", "System defaults")).tag("system-defaults")
                     }
                     if selectedProfile == "system-defaults" {
-                        Text(L("Restaure os ajustes registrados pelo DebloatCore ao estado anterior a cada alteração.",
-                               "Restore changes recorded by DebloatCore to the state before each change."))
+                        Text(L("Devolve o Mac ao padrão da Apple, com ou sem backup.", "Puts the Mac back to Apple's defaults, with or without a backup."))
                             .font(.callout).foregroundStyle(.secondary)
-                        Button(L("Abrir Histórico e restauração", "Open History and restore")) { model.selection = .history }
-                            .buttonStyle(.borderedProminent)
                     } else if let p = model.profiles.first(where: { $0.id == selectedProfile }) {
                         Text(p.summary.localized).font(.callout).foregroundStyle(.secondary)
                         Button(L("Ver o que muda", "Preview changes")) {
@@ -313,6 +310,7 @@ struct OptimizeView: View {
                         .disabled(model.isBusy || planning)
                     }
                 }
+                if selectedProfile == "system-defaults" { FactoryDefaultsCard() }
                 RebootCheckCard()
                 KeepProfileCard()
             }

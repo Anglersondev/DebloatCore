@@ -27,7 +27,12 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
         disabledCache = [:]
     }
 
-    public func refreshObservedState() { invalidateCaches() }
+    /// Entre um passo e outro só o estado do launchd muda. Reler todos os plists a cada serviço
+    /// deixava um plano grande muito lento; eles são relidos quando um plano novo é montado.
+    public func refreshObservedState() {
+        lock.lock(); defer { lock.unlock() }
+        disabledCache = [:]
+    }
 
     private func defined() -> [LaunchdDomainKind: [String: Set<Bool>]] {
         lock.lock(); defer { lock.unlock() }
@@ -61,6 +66,11 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
     public func serviceDomains(label: String) -> [LaunchdDomainKind] {
         let d = defined()
         return LaunchdDomainKind.allCases.filter { d[$0]?[label] != nil }
+    }
+
+    public func serviceDisabledByDefault(label: String, domain: LaunchdDomainKind) -> Bool? {
+        guard let declared = defined()[domain]?[label], declared.count == 1 else { return nil }
+        return declared.first
     }
 
     public func readPreference(_ t: PreferenceTarget) throws -> PreferenceValue {
@@ -107,7 +117,7 @@ public final class LiveSystemBackend: SystemBackend, @unchecked Sendable {
         guard geteuid() != 0 else { throw BackendError.unsupported("execute o DebloatCore com sua conta de usuário") }
         let op = try OperationValidator(pathPolicy: quarantine.pathPolicy).validatedOperation(operation)
         if op.requiresPrivilege { throw BackendError.helperUnavailable }
-        defer { invalidateCaches() }
+        defer { refreshObservedState() }
         switch op {
         case .disableService(let label, let domain):
             let target = "\(domain.launchctlDomain(uid: getuid()))/\(label)"

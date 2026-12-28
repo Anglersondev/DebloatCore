@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.2 (build 4)
+
+- New **RAM savings** screen. Measure the Mac without and with the debloat, even across a restart, and see whether it really uses less memory. The result separates the memory freed by services you turned off from the change in the whole Mac, and says so when the difference is too small to prove anything.
+- The screen warns when the two measurements aren't comparable, for example with different apps open, and lists services that are turned off but still running.
+- While RAM savings is open, the app's regular sampling stops. It takes one light reading every 10 seconds and shows DebloatCore's own CPU and memory use. An estimate shows how much each profile could free before you apply it.
+- New **Go back to macOS defaults** option in Optimize now and in History. It works without a backup and without History: services return to the state Apple ships and the settings DebloatCore changes return to their defaults. Settings you customized yourself stay as they are. You see every change first, and the restore can be undone from History.
+- System services turned off outside your account need an administrator password. DebloatCore shows the command to copy. It also warns when the mac-os-debloat startup item is installed, since it would turn services off again.
+- After going back to defaults, the login check no longer turns those services off again.
+- Applying or restoring many services is faster.
+- Downloaded AI models: sizes come from the macOS inventory, so installed sets no longer show as empty and unknown sizes say so. Removing the foundation models warns that other apps using Apple's on-device model are affected.
+- The disk analyzer can measure a folder again and show what grew, shrank or appeared.
+- Leftovers never lists password manager data, and shows Terminal commands that point to removed apps.
+- Profile instructions explain that Lockdown Mode blocks manual installation.
+- Command line: new `savings` and `factory-defaults` commands. `reapply` returns an error code when a service fails.
+- Reviewed the latest changes in mac-os-debloat, RemoveMacAI, pared, PureMac and Mole.
+
 ## 1.1.1 (build 3)
 
 - Cleanup keeps the caches of open apps even when they use another folder name, such as Google, Firefox, Brave, Edge, Arc and JetBrains, along with their updater caches. The mise tool state is preserved, and the Poetry cache is counted once.

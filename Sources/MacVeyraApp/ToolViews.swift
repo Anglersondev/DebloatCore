@@ -324,36 +324,47 @@ struct HistoryView: View {
     @ViewState private var selectedID: UUID?
     @ViewState private var confirmRestore = false
 
+    @ViewState private var showDefaults = false
+
     var selected: ChangeTransaction? { model.transactions.first { $0.id == selectedID } }
 
     var body: some View {
         HSplitView {
-            List(model.transactions, selection: $selectedID) { t in
-                VStack(alignment: .leading) {
-                    Text(t.title).lineLimit(1)
-                    Text("\(t.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(stateText(t.state))")
-                        .font(.caption).foregroundStyle(.secondary)
+            VStack(spacing: 0) {
+                Button { showDefaults = true } label: {
+                    Label(L("Voltar ao padrão do macOS…", "Go back to macOS defaults…"), systemImage: "arrow.counterclockwise.circle")
+                        .frame(maxWidth: .infinity)
                 }
-                .tag(t.id)
-            }
-            .frame(minWidth: 260, maxWidth: 340)
-            .safeAreaInset(edge: .bottom) {
-                if model.unreadableTransactions > 0 {
-                    Label(L("\(model.unreadableTransactions) registro(s) não puderam ser lidos. Eles continuam guardados no Mac.",
-                            "\(model.unreadableTransactions) record(s) couldn't be read. They are still stored on this Mac."),
-                          systemImage: "exclamationmark.triangle")
-                        .font(.caption).foregroundStyle(.orange).padding(10)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(.bar)
+                .help(L("Funciona sem backup e sem itens no Histórico", "Works without a backup or History items"))
+                .padding(10)
+                Divider()
+                List(model.transactions, selection: $selectedID) { t in
+                    VStack(alignment: .leading) {
+                        Text(t.title).lineLimit(1)
+                        Text("\(t.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(stateText(t.state))")
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    .tag(t.id)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    if model.unreadableTransactions > 0 {
+                        Label(L("\(model.unreadableTransactions) registro(s) não puderam ser lidos. Eles continuam guardados no Mac.",
+                                "\(model.unreadableTransactions) record(s) couldn't be read. They are still stored on this Mac."),
+                              systemImage: "exclamationmark.triangle")
+                            .font(.caption).foregroundStyle(.orange).padding(10)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(.bar)
+                    }
+                }
+                .overlay {
+                    if model.transactions.isEmpty {
+                        ContentUnavailableView(L("Nenhuma alteração ainda", "No changes yet"), systemImage: "clock",
+                                               description: Text(L("Tudo que o DebloatCore alterar aparece aqui e pode ser desfeito.",
+                                                                   "Everything DebloatCore changes shows up here and can be undone.")))
+                    }
                 }
             }
-            .overlay {
-                if model.transactions.isEmpty {
-                    ContentUnavailableView(L("Nenhuma alteração ainda", "No changes yet"), systemImage: "clock",
-                                           description: Text(L("Tudo que o DebloatCore alterar aparece aqui e pode ser desfeito.",
-                                                               "Everything DebloatCore changes shows up here and can be undone.")))
-                }
-            }
+            .frame(minWidth: 260, maxWidth: 340, maxHeight: .infinity)
 
             if let t = selected {
                 VStack(alignment: .leading, spacing: 10) {
@@ -390,7 +401,16 @@ struct HistoryView: View {
                 }
             } else {
                 ContentUnavailableView(L("Escolha uma transação", "Choose a transaction"), systemImage: "clock.arrow.circlepath")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+        }
+        .sheet(isPresented: $showDefaults) {
+            VStack(alignment: .trailing, spacing: 12) {
+                ScrollView { FactoryDefaultsCard(inSheet: true) }
+                Button(L("Fechar", "Close")) { showDefaults = false }.keyboardShortcut(.cancelAction)
+            }
+            .padding(20)
+            .frame(width: 640, height: 460)
         }
         .onAppear {
             if selectedID == nil {

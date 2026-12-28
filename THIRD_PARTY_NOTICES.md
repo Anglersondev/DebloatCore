@@ -10,7 +10,7 @@ reimplementados do zero (ver `docs/UPSTREAM_COVERAGE.md`).
 | [mac-os-debloat](https://github.com/OleksandrKrupko/mac-os-debloat) — © 2026 Oleksandr Krupko | MIT | ideia de reaplicar desativações ao iniciar (`ProfileGuard`, `LoginAgent`) e parte do catálogo de serviços |
 | [RemoveMacAI](https://github.com/omlahore/RemoveMacAI) — © 2026 omlahore | MIT | catálogo de recursos de IA, remoção experimental de modelos e URL de bloqueio de downloads revisada na v1.3.4 |
 | [pared](https://github.com/4evy/pared) — © 2026 4evy | MIT | mapeamento original do Unified Asset Framework, conjuntos de modelos e bloqueio de downloads (via RemoveMacAI) |
-| [PureMac](https://github.com/momenbasel/PureMac) — © 2026 PureMac Contributors | MIT | categorias de limpeza |
+| [PureMac](https://github.com/momenbasel/PureMac) — © 2026 PureMac Contributors | MIT | categorias de limpeza e comparação de pastas |
 | [machete](https://github.com/rayone/machete) — © 2026 Machete Contributors | MIT | ideias de ajustes |
 
 ## Texto da licença MIT

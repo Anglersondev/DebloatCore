@@ -10,7 +10,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-16T19:22:04Z",
+   "reviewedAt": "2026-12-24T21:12:11Z",
    "usedFor": {
     "pt-BR": "Catálogo de serviços do Deep Debloat, presets e reaplicar o perfil ao iniciar",
     "en": "Deep Debloat service catalog, presets and re-applying the profile at login"
@@ -24,7 +24,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-21T17:16:50Z",
+   "reviewedAt": "2026-12-28T13:24:20Z",
    "usedFor": {
     "pt-BR": "Controles da Apple Intelligence, ajustes de privacidade e remoção de modelos de IA",
     "en": "Apple Intelligence controls, privacy tweaks and AI model removal"
@@ -38,7 +38,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-15T14:00:00Z",
+   "reviewedAt": "2026-12-23T23:02:27Z",
    "usedFor": {
     "pt-BR": "Mapa dos modelos de IA da Apple e bloqueio de novos downloads (via RemoveMacAI)",
     "en": "Map of Apple's AI models and blocking new downloads (via RemoveMacAI)"
@@ -52,7 +52,7 @@
    "license": "MIT",
    "relation": "adapted",
    "track": "both",
-   "reviewedAt": "2026-12-22T09:20:48Z",
+   "reviewedAt": "2026-12-28T04:46:45Z",
    "usedFor": {
     "pt-BR": "Categorias de limpeza, caches de desenvolvedor, órfãos, duplicados e arquivos grandes",
     "en": "Cleanup categories, developer caches, orphans, duplicates and large files"
@@ -94,7 +94,7 @@
    "license": "GPL-3.0",
    "relation": "inspired",
    "track": "both",
-   "reviewedAt": "2026-12-22T09:01:58Z",
+   "reviewedAt": "2026-12-28T12:16:52Z",
    "usedFor": {
     "pt-BR": "Analisador de disco e manutenção sem senha",
     "en": "Disk analyzer and password-free maintenance"

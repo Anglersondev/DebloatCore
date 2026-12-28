@@ -5,7 +5,7 @@ UI = {
         "code": "en", "name": "English", "menu": "Guides", "faq": "Questions and answers", "guides": "Mac guides",
         "download": "Download DebloatCore {version}", "notes": "Release notes and checksums", "get": "Get DebloatCore",
         "req": "Free. Apple silicon (M1 or later), macOS 14 Sonoma or later. English and Brazilian Portuguese.",
-        "updated": "Updated December 22, 2026",
+        "updated": "Updated December 28, 2026",
         "footer": 'DebloatCore is developed by <a href="https://anglerson.com.br/">Anglerson</a>. '
                   '<a href="https://github.com/Anglersondev/DebloatCore">Source code and releases on GitHub</a>.',
         "trademark": "Apple, macOS, Siri and Apple Intelligence are trademarks of Apple Inc. DebloatCore isn't affiliated with Apple.",
@@ -14,7 +14,7 @@ UI = {
         "code": "pt-BR", "name": "Português", "menu": "Guias", "faq": "Perguntas e respostas", "guides": "Guias para Mac",
         "download": "Baixar o DebloatCore {version}", "notes": "Novidades e verificação do arquivo", "get": "Baixe o DebloatCore",
         "req": "Grátis. Mac com chip Apple (M1 ou mais novo) e macOS 14 Sonoma ou mais novo. Em português e inglês.",
-        "updated": "Atualizado em 22 de dezembro de 2026",
+        "updated": "Atualizado em 28 de dezembro de 2026",
         "footer": 'O DebloatCore é desenvolvido por <a href="https://anglerson.com.br/">Anglerson</a>. '
                   '<a href="https://github.com/Anglersondev/DebloatCore">Código e versões no GitHub</a>.',
         "trademark": "Apple, macOS, Siri e Apple Intelligence são marcas da Apple Inc. O DebloatCore não tem ligação com a Apple.",
@@ -41,9 +41,10 @@ HOME = {
 <tr><th scope="row">Disable background services</th><td>A catalog of 307 macOS services in 26 categories, each with a risk level, plain descriptions for 145 of them and 13 profiles.</td></tr>
 <tr><th scope="row">Restrict Apple Intelligence</th><td>A configuration profile built on your Mac, plus a list of the AI models already downloaded.</td></tr>
 <tr><th scope="row">Watch performance</th><td>Memory pressure, swap, CPU, battery and likely memory leaks. You can freeze an app or have forgotten apps quit on their own.</td></tr>
+<tr><th scope="row">Measure RAM savings</th><td>Memory used without and with the debloat, with a warning when the difference is too small to count.</td></tr>
 </tbody></table></div>
 <h2>How changes are undone</h2>
-<p>DebloatCore records the previous state of every service or setting before changing it. <strong>History and restore</strong> puts it back. Uninstalled apps go to a quarantine folder or to the Trash, and personal files go to the Trash. Cache cleanup is the exception: caches are deleted for good, because apps recreate them.</p>
+<p>DebloatCore records the previous state of every service or setting before changing it. <strong>History and restore</strong> puts it back. You can also go back to macOS defaults without a backup. Uninstalled apps go to a quarantine folder or to the Trash, and personal files go to the Trash. Cache cleanup is the exception: caches are deleted for good, because apps recreate them.</p>
 <p>The app never turns off System Integrity Protection and blocks changes to the services that handle security, power, backup and search. Commands that need an administrator password are shown for you to copy.</p>
 <img class="shot" src="{img}deep-debloat.webp" width="1220" height="770" alt="List of macOS background services in DebloatCore with descriptions and risk levels" loading="lazy">
 <h2>What it doesn't do</h2>
@@ -69,9 +70,10 @@ HOME = {
 <tr><th scope="row">Desligar serviços em segundo plano</th><td>Catálogo com 307 serviços do macOS em 26 categorias, com nível de risco, descrição simples em 145 deles e 13 perfis.</td></tr>
 <tr><th scope="row">Restringir a Apple Intelligence</th><td>Um perfil de configuração criado no próprio Mac e a lista dos modelos de IA já baixados.</td></tr>
 <tr><th scope="row">Acompanhar o desempenho</th><td>Pressão de memória, swap, CPU, bateria e prováveis vazamentos. Dá para congelar um app ou fechar sozinho os esquecidos.</td></tr>
+<tr><th scope="row">Medir a economia de RAM</th><td>Memória usada sem e com o debloat, com aviso quando a diferença é pequena demais para contar.</td></tr>
 </tbody></table></div>
 <h2>Como desfazer uma mudança</h2>
-<p>O DebloatCore anota como cada serviço ou ajuste estava antes de mexer nele. O <strong>Histórico e restauração</strong> coloca de volta. Apps desinstalados vão para uma quarentena ou para a Lixeira, e arquivos pessoais vão para a Lixeira. A exceção é a limpeza de cache: ela apaga de vez, porque os apps recriam esses arquivos.</p>
+<p>O DebloatCore anota como cada serviço ou ajuste estava antes de mexer nele. O <strong>Histórico e restauração</strong> coloca de volta. Também dá para voltar ao padrão do macOS sem backup. Apps desinstalados vão para uma quarentena ou para a Lixeira, e arquivos pessoais vão para a Lixeira. A exceção é a limpeza de cache: ela apaga de vez, porque os apps recriam esses arquivos.</p>
 <p>O app nunca desliga a Proteção da Integridade do Sistema (SIP) e bloqueia mudanças nos serviços de segurança, energia, backup e busca. Comandos que pedem senha de administrador aparecem para você copiar.</p>
 <img class="shot" src="{img}deep-debloat.webp" width="1220" height="770" alt="Lista de serviços em segundo plano do macOS no DebloatCore, com descrição e nível de risco" loading="lazy">
 <h2>O que ele não faz</h2>
@@ -220,7 +222,7 @@ launchctl enable gui/$UID/com.apple.gamed</code></pre>
 <img class="shot" src="{img}deep-debloat.webp" width="1220" height="770" alt="Deep Debloat screen listing macOS services with a description, risk level and status" loading="lazy">
 <p>After a restart or a macOS update, the app shows which services came back and lets you turn them off again.</p>
 <h2>If something stops working</h2>
-<p>Open <strong>History and restore</strong>, pick the change and restore it. Without the app, run <code>launchctl enable</code> with the same service name and log in again.</p>
+<p>Open <strong>History and restore</strong>, pick the change and restore it. To turn everything back on without a backup, use <strong>Go back to macOS defaults</strong>. Without the app, run <code>launchctl enable</code> with the same service name and log in again.</p>
 """,
             "faq": [
                 ("Does debloating make a Mac faster?", "It can reduce background work and memory use, but the gain varies and is often small on recent Macs. Measure before and after with the same apps open. DebloatCore includes a 60-second baseline for that."),
@@ -269,7 +271,7 @@ launchctl enable gui/$UID/com.apple.gamed</code></pre>
 <img class="shot" src="{img}deep-debloat.webp" width="1220" height="770" alt="Tela Deep Debloat com serviços do macOS, descrição, nível de risco e situação" loading="lazy">
 <p>Depois de reiniciar ou atualizar o macOS, o app mostra quais serviços voltaram e deixa desligar de novo.</p>
 <h2>Se algo parar de funcionar</h2>
-<p>Abra <strong>Histórico e restauração</strong>, escolha a mudança e restaure. Sem o app, use <code>launchctl enable</code> com o mesmo nome de serviço e entre na conta de novo.</p>
+<p>Abra <strong>Histórico e restauração</strong>, escolha a mudança e restaure. Para religar tudo sem backup, use <strong>Voltar ao padrão do macOS</strong>. Sem o app, use <code>launchctl enable</code> com o mesmo nome de serviço e entre na conta de novo.</p>
 """,
             "faq": [
                 ("Debloat deixa o Mac mais rápido?", "Pode reduzir o trabalho em segundo plano e o uso de memória, mas o ganho varia e costuma ser pequeno em Macs recentes. Meça antes e depois com os mesmos apps abertos. O DebloatCore tem uma medição de 60 segundos para isso."),

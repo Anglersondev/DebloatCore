@@ -333,6 +333,20 @@
    "status": "pending-validation",
    "component": "COMPATIBILITY.json",
    "notes": "Build e simulações executados em macOS 27.3 (26C5056a) arm64. A validação de aplicação, restauração e efeito continua pendente por versão e build."
+  },
+  {
+   "id": "memory.savings",
+   "title": "Economia de RAM: medir sem e com debloat",
+   "status": "implemented",
+   "component": "SavingsProbe, MemorySavings, SavingsView",
+   "notes": "Medição a pedido, guardada no Mac. A coleta normal para enquanto a tela está aberta."
+  },
+  {
+   "id": "recovery.factory-defaults",
+   "title": "Voltar ao padrão do macOS sem backup",
+   "status": "implemented",
+   "component": "FactoryDefaults, FactoryDefaultsCard",
+   "notes": "Serviços do sistema dependem de um comando com senha. Perfil de configuração é removido em Ajustes do Sistema."
   }
  ]
 }

@@ -96,7 +96,8 @@ final class AppModel {
     // MARK: Coleta
 
     func startSampling() {
-        guard timer == nil else { return }
+        // O painel de economia mede a memória: a coleta do app não pode entrar na conta.
+        guard timer == nil, selection != .savings else { return }
         let t = Timer(timeInterval: 5, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.refreshFast() }
         }
@@ -341,8 +342,35 @@ final class AppModel {
         }
     }
 
-    func apply(_ plan: OperationPlan, policy: FailurePolicy = .stopAndRollback, completion: ((ExecutionReport?) -> Void)? = nil) {
-        guard !isBusy, !plan.executable.isEmpty else { completion?(nil); return }
+    /// O que falta para o Mac voltar ao padrão da Apple, sem usar backup.
+    func factoryDefaults(services: Bool, settings: Bool) async -> (request: FactoryDefaults.Request, plan: OperationPlan) {
+        let planner = planner()
+        let backend = backend
+        let catalog = catalog
+        let transactions = transactions
+        return await withCheckedContinuation { continuation in
+            work.async {
+                backend.invalidateCaches()
+                let request = FactoryDefaults.request(catalog: catalog, transactions: transactions, backend: backend,
+                                                      services: services, settings: settings)
+                let requests = request.operations.map { (operation: $0, risk: RiskLevel.low, service: ServiceEntry?.none) }
+                continuation.resume(returning: (request, planner.plan(title: FactoryDefaults.transactionTitle.localized,
+                                                                      requests: requests, backend: backend)))
+            }
+        }
+    }
+
+    /// O Mac voltou ao padrão: nenhum perfil está em vigor.
+    func forgetActiveProfile() {
+        activeProfileID = nil
+        UserDefaults.standard.removeObject(forKey: "activeProfileID")
+    }
+
+    /// `recordingUnchanged` grava também um plano em que tudo já está como pedido, para o DebloatCore
+    /// parar de cuidar desses itens.
+    func apply(_ plan: OperationPlan, policy: FailurePolicy = .stopAndRollback, recordingUnchanged: Bool = false,
+               completion: ((ExecutionReport?) -> Void)? = nil) {
+        guard !isBusy, !plan.executable.isEmpty || (recordingUnchanged && !plan.skipped.isEmpty) else { completion?(nil); return }
         guard let journal else { lastError = L("Não foi possível abrir o diário de transações.", "Could not open the transaction journal."); completion?(nil); return }
         isBusy = true
         let executor = OperationExecutor(backend: backend, journal: journal, validator: planner().validator)
@@ -392,8 +420,7 @@ final class AppModel {
                         self?.lastError = L("Restauração parcial. Veja os detalhes no Histórico.", "Partial restore. See details in History.")
                     } else if entries == nil, let id = t.profileID, self?.activeProfileID == id {
                         // O perfil foi desfeito: deixa de ser o último aplicado.
-                        self?.activeProfileID = nil
-                        UserDefaults.standard.removeObject(forKey: "activeProfileID")
+                        self?.forgetActiveProfile()
                     }
                 }
                 self?.reloadHistory()

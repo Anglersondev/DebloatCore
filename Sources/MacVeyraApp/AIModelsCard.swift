@@ -19,7 +19,7 @@ struct AIModelsCard: View {
         let catalog = model.catalog
         let kept = Set(catalog.aiFeatures.map(\.id)).subtracting(disabledFeatures)
         let removable = Set(catalog.modelSetsRemovable(keeping: kept, on: model.info.macOS).map(\.id))
-        return Set(status.filter { removable.contains($0.id) && ($0.bytes ?? 0) > 0 }.map(\.id))
+        return Set(status.filter { removable.contains($0.id) && $0.isPresent == true }.map(\.id))
     }
 
     var body: some View {
@@ -37,11 +37,11 @@ struct AIModelsCard: View {
                         HStack {
                             Text(s.modelSet.title.localized)
                             Spacer()
-                            Text(s.bytes.map { $0 > 0 ? formatFileSize(UInt64($0)) : L("não baixado", "not downloaded") } ?? "—")
+                            Text(sizeText(s))
                                 .monospacedDigit().foregroundStyle(.secondary)
                         }
                     }
-                    .disabled((s.bytes ?? 0) == 0 || working)
+                    .disabled(s.isPresent != true || working)
                 }
                 Button(L("Selecionar modelos dispensados pelo perfil", "Select sets unused by the draft")) {
                     selected = unusedDownloadedSets
@@ -50,8 +50,13 @@ struct AIModelsCard: View {
                 Text(L("A seleção pelo rascunho preserva os conjuntos usados pelos recursos que você deixou ligados. Confira se o perfil está instalado antes de apagar.",
                        "Selection from the draft keeps sets used by features you left on. Check that the profile is installed before removing models."))
                     .font(.caption).foregroundStyle(.secondary)
+                if selected.contains("foundation") {
+                    Label(L("Outros apps que usam o modelo da Apple no próprio Mac também perdem esse recurso até ele ser baixado de novo.",
+                            "Other apps that use Apple's on-device model also lose that feature until it is downloaded again."),
+                          systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
+                }
                 HStack {
-                    Button(L("Apagar \(formatFileSize(UInt64(max(total, 0))))", "Remove \(formatFileSize(UInt64(max(total, 0))))"), role: .destructive) { confirm = true }
+                    Button(total > 0 ? L("Apagar \(formatFileSize(total))", "Remove \(formatFileSize(total))") : L("Apagar", "Remove"), role: .destructive) { confirm = true }
                         .buttonStyle(.borderedProminent).tint(.red)
                         .disabled(selected.isEmpty || working)
                     if working { ProgressView().controlSize(.small) }
@@ -68,12 +73,20 @@ struct AIModelsCard: View {
         }
     }
 
+    private func sizeText(_ s: AIModelStore.Status) -> String {
+        switch s.isPresent {
+        case true?: return s.bytes.map { formatFileSize($0) } ?? L("baixado, tamanho não informado", "downloaded, size unknown")
+        case false?: return L("não baixado", "not downloaded")
+        case nil: return L("não informado", "unknown")
+        }
+    }
+
     private func reload() async {
         let catalog = model.catalog
         let result = await Task.detached(priority: .utility) { AIModelStore.status(catalog) }.value
         guard !Task.isCancelled else { return }
         status = result
-        selected = selected.filter { id in result.contains { $0.id == id && ($0.bytes ?? 0) > 0 } }
+        selected = selected.filter { id in result.contains { $0.id == id && $0.isPresent == true } }
         loading = false
     }
 

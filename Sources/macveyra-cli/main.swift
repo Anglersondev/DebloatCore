@@ -31,6 +31,8 @@ func usage() {
       \(commandName) recover <id> --recover     recupera uma transação interrompida
       \(commandName) mobileconfig <perfil> <arquivo.mobileconfig>
       \(commandName) ai-models [--remove <id>...] modelos da Apple Intelligence baixados (EXPERIMENTAL)
+      \(commandName) savings [without|with|clear] mede a RAM sem e com debloat e compara
+      \(commandName) factory-defaults [--apply]  volta ao padrão do macOS sem backup
       \(commandName) leaks                      agentes de IA abertos, MCP repetidos e prováveis vazamentos
       \(commandName) reapply [--apply]          reativa as desativações do usuário que o macOS desfez
       \(commandName) keep-profile [on|off]      liga/desliga a reaplicação automática ao iniciar sessão
@@ -196,7 +198,7 @@ case "mobileconfig":
 case "ai-models":
     print("EXPERIMENTAL: usa uma interface privada da Apple. Serviço disponível: \(AIModelStore.isAvailable ? "sim" : "não")")
     for s in AIModelStore.status(catalog) {
-        print("  \(s.modelSet.id): \(s.modelSet.title.localized) — \(s.bytes.map { gb(UInt64($0)) } ?? "tamanho não informado")")
+        print("  \(s.modelSet.id): \(s.modelSet.title.localized) — \(s.isPresent == false ? "não baixado" : s.bytes.map { gb(UInt64($0)) } ?? (s.isPresent == true ? "baixado, tamanho não informado" : "não informado"))")
     }
     if let i = args.firstIndex(of: "--remove") {
         let ids = Array(args[(i + 1)...])
@@ -225,6 +227,53 @@ case "leaks":
     let findings = LeakDetector.findings(facts, uid: getuid(), selfPID: getpid())
     print("Prováveis vazamentos: \(findings.count)")
     for f in findings { print("  \(f.process.name) (PID \(f.process.pid)) \(gb(f.process.footprint)): \(f.reason.explanation.localized)") }
+case "savings":
+    var record = SavingsRecord.load()
+    let action = args.dropFirst().first
+    if let action {
+        do {
+            switch action {
+            case "without": record.without = try SavingsProbe.measure(catalog: catalog, backend: LiveSystemBackend())
+            case "with": record.with = try SavingsProbe.measure(catalog: catalog, backend: LiveSystemBackend())
+            case "clear": record = SavingsRecord()
+            default: fail("use without, with ou clear")
+            }
+            try record.save()
+        } catch { fail(error.localizedDescription) }
+    }
+    for (name, value) in [("Sem debloat", record.without), ("Com debloat", record.with)] {
+        guard let v = value else { print("\(name): não medido"); continue }
+        print("\(name): \(gb(v.used)) usados · \(v.services.map { "\($0.count) serviços opcionais, \(gb(v.servicesTotal))" } ?? "serviços não medidos") · \(v.processCount) processos · \(v.date)")
+        let stuck = v.disabledStillRunning
+        if !stuck.isEmpty { print("  \(stuck.count) desligados ainda abertos (\(gb(stuck.values.reduce(0, +))))") }
+    }
+    if let c = record.comparison {
+        let size = gb(c.usedSaving.magnitude)
+        switch c.verdict {
+        case .saves: print("Resultado: o Mac usa \(size) a menos com o debloat")
+        case .noRealDifference: print("Resultado: sem diferença real no total (\(size))")
+        case .usesMore: print("Resultado: o Mac usa \(size) a mais nesta medição")
+        }
+        print("Liberado por serviços desligados: \(gb(c.releasedTotal)) em \(c.released.count)")
+        if !c.caveats.isEmpty { print("Atenção: condições diferentes entre as medições (\(c.caveats.map { "\($0)" }.joined(separator: ", ")))") }
+    }
+case "factory-defaults":
+    if let extra = args.dropFirst().first(where: { $0 != "--apply" }) { fail("opção desconhecida: \(extra)") }
+    let (backend, planner) = backendAndPlanner()
+    do {
+        let journal = try TransactionJournal.defaultJournal()
+        let request = FactoryDefaults.request(catalog: catalog, transactions: journal.all().transactions, backend: backend)
+        let plan = planner.plan(title: FactoryDefaults.transactionTitle.localized,
+                                requests: request.operations.map { ($0, .low, nil) }, backend: backend)
+        printPlan(plan)
+        if OtherDebloatTool.isInstalled { print("Atenção: o mac-os-debloat desliga os serviços de novo. Rode antes: \(OtherDebloatTool.removalCommand)") }
+        if let command = request.systemCommand { print("Serviços do sistema (\(request.systemServices.count)), com senha de administrador:\n  \(command)") }
+        guard !plan.executable.isEmpty || !plan.skipped.isEmpty else { print("Nada a restaurar na sua conta."); exit(0) }
+        guard args.contains("--apply") else { print("Nada foi alterado. Repita com --apply para voltar ao padrão."); exit(0) }
+        let r = try OperationExecutor(backend: backend, journal: journal, validator: planner.validator).apply(plan, policy: .continueOnFailure)
+        print("Transação \(r.transaction.id.uuidString): \(r.verified) no padrão, \(r.failed.count) falhas. Reinicie o Mac.")
+        if !r.failed.isEmpty { exit(1) }
+    } catch { fail("\(error)") }
 case "reapply":
     let (backend, planner) = backendAndPlanner()
     do {
@@ -242,6 +291,7 @@ case "reapply":
         let r = try OperationExecutor(backend: backend, journal: journal, validator: planner.validator)
             .apply(plan, policy: .continueOnFailure)
         print("Transação \(r.transaction.id.uuidString): \(r.verified) reaplicadas, \(r.failed.count) falhas")
+        if !r.failed.isEmpty { exit(1) }
     } catch { fail("\(error)") }
 case "keep-profile":
     switch args.dropFirst().first {

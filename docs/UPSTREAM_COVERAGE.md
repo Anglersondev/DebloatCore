@@ -12,8 +12,20 @@ A licença decide *como* algo pode entrar. Projetos MIT podem ter código adapta
 
 1. Em **Atualizações → Novidades das fontes**, clique em **Verificar fontes** e depois em **Copiar para revisão**. O resumo reúne os projetos que mudaram, os links e as datas da última revisão e da mudança mais recente.
 2. Confira os commits e as releases. Se o resumo indicar mais commits, abra o histórico no GitHub antes de avançar a data. Registre no changelog as mudanças que entraram no DebloatCore. Em `Sources/MacVeyraCore/Resources/upstreams.json`, avance o `reviewedAt` de cada projeto até a última mudança conferida, inclusive quando a decisão for manter a implementação atual. Use o horário UTC do resumo e deixe as fontes que ainda aguardam avaliação na data anterior.
-3. Atualize `version` e `build` e aumente `updateSequence` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`. Compile, verifique o instalador e rode `python3 scripts/build_site.py` para atualizar a versão no site (`docs/`) e publique no GitHub usando a tag `v<versão>-build<updateSequence>`. A tag `v1.1.1-build12` identifica o instalador 1.1.1 build 3.
+3. Atualize `version` e `build` e aumente `updateSequence` em `Sources/MacVeyraCore/Identity/AppIdentity.swift`. Compile, verifique o instalador e rode `python3 scripts/build_site.py` para atualizar a versão no site (`docs/`) e publique no GitHub usando a tag `v<versão>-build<updateSequence>`. A tag `v1.1.2-build13` identifica o instalador 1.1.2 build 4.
 4. Na build publicada, confira **Atualizações**. A versão deve indicar a build mais recente. A seção **Créditos** mostra a data registrada para cada fonte, e as novidades posteriores aparecem na próxima consulta.
+
+## Revisão de 28 de dezembro de 2026
+
+Cinco fontes tinham novidades. As outras 10 ficam com a data da revisão anterior. Do Mole (GPL-3.0) entraram só ideias, com implementação própria.
+
+| Projeto | Decisão para o DebloatCore 1.1.2 |
+| --- | --- |
+| [mac-os-debloat 0.14.4 e 0.14.5](https://github.com/OleksandrKrupko/mac-os-debloat/releases) | O daemon dele passou a reler o que foi aplicado depois. A reaplicação do DebloatCore já lê o diário a cada execução. A volta ao padrão avisa quando esse daemon está instalado, porque ele desliga os serviços de novo. `reapply` devolve erro quando algum serviço falha. |
+| [RemoveMacAI 1.5.1 a 1.7.0](https://github.com/omlahore/RemoveMacAI/releases/tag/v1.7.0) | Tamanho dos modelos pelo inventário do macOS, com a chave longa do tipo e sem mostrar 0 quando o valor é desconhecido (código adaptado). Aviso de que remover os modelos base afeta outros apps. Pro, gestão de frota, grafo pessoal, atualizador, cor de destaque e chinês tradicional pertencem ao projeto original. |
+| [pared 2.4.0](https://github.com/4evy/pared/releases) | As instruções do perfil explicam que o Modo de Isolamento impede a instalação manual. Os contratos de seletores e a opção `--version` são ferramentas do próprio projeto. |
+| [PureMac](https://github.com/momenbasel/PureMac/commit/d5b5abc) | O analisador de disco compara duas medições da mesma pasta (código adaptado). Os outros commits atualizam o gráfico de estrelas. |
+| [Mole](https://github.com/tw93/Mole/commits/) | Dados de gerenciadores de senhas ficam fora das sobras, e aparecem os comandos do Terminal que apontam para apps removidos. Os caches da Siri já eram preservados e a leitura de bateria já ignora no-breaks. As correções de Dock, sinais do shell, lista de exceções e cache do navegador Dew tratam de funções que o DebloatCore não tem. |
 
 ## Revisão de 22 de dezembro de 2026
 

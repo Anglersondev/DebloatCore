@@ -11,6 +11,8 @@ public enum AIModelStore {
         public var modelSet: AIModelSet
         /// `nil` quando o macOS não informou.
         public var bytes: Int64?
+        /// `nil` quando não dá para saber se o conjunto está no Mac.
+        public var isPresent: Bool?
     }
 
     public static var isAvailable: Bool {
@@ -18,11 +20,20 @@ public enum AIModelStore {
     }
 
     public static func status(_ catalog: Catalog) -> [Status] {
-        guard MVUAFLoad() else { return catalog.aiModelSets.map { Status(modelSet: $0, bytes: nil) } }
-        return catalog.aiModelSets.map { set in
-            var error: NSError?
-            let b = MVUAFDownloadedBytes(set.setName, &error)
-            return Status(modelSet: set, bytes: b >= 0 ? b : nil)
+        guard MVUAFLoad() else { return catalog.aiModelSets.map { Status(modelSet: $0, bytes: nil, isPresent: nil) } }
+        return status(of: catalog.aiModelSets)
+    }
+
+    private static func status(of sets: [AIModelSet]) -> [Status] {
+        var error: NSError?
+        let inventory = AIModelInventory(MVUAFInformation(&error) as? [String: Any] ?? [:])
+        return sets.map { set in
+            let entry = inventory.entry(for: set.assetType)
+            if entry.isPresent != nil { return Status(modelSet: set, bytes: entry.bytes, isPresent: entry.isPresent) }
+            // Sem inventário vale a consulta por conjunto. Um 0 dela não prova que o modelo saiu do disco.
+            var statusError: NSError?
+            let bytes = MVUAFDownloadedBytes(set.setName, &statusError)
+            return bytes > 0 ? Status(modelSet: set, bytes: bytes, isPresent: true) : Status(modelSet: set, bytes: nil, isPresent: nil)
         }
     }
 
@@ -37,12 +48,11 @@ public enum AIModelStore {
         var attempted = Set<String>()
         var accepted = 0
         var problems: [String] = []
-        for set in modelSets where attempted.insert(set.setName).inserted {
-            var probeError: NSError?
-            let bytes = MVUAFDownloadedBytes(set.setName, &probeError)
-            if bytes == 0 { continue }
-            if bytes < 0 {
-                let reason = LocalizedText(ptBR: "tamanho indisponível", en: "download size unavailable").localized
+        for current in status(of: modelSets) where attempted.insert(current.modelSet.setName).inserted {
+            let set = current.modelSet
+            if current.isPresent == false { continue }
+            if current.isPresent == nil {
+                let reason = LocalizedText(ptBR: "o macOS não informou se está baixado", en: "macOS didn't say whether it is downloaded").localized
                 problems.append("\(set.title.localized): \(reason)")
                 continue
             }

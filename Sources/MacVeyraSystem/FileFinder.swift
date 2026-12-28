@@ -206,13 +206,23 @@ public enum OrphanFinder {
     static let locations = ["Application Support", "Caches", "Containers", "Preferences", "Saved Application State",
                             "HTTPStorages", "WebKit", "Logs"]
 
+    /// Gerenciadores de senhas nunca entram como sobra: a pasta pode ser a única cópia do cofre.
+    static let passwordManagers = ["com.1password.", "com.agilebits.", "com.bitwarden.", "org.keepassxc.", "com.lastpass.", "com.dashlane.",
+                                   "com.markmcguill.strongbox", "com.strongbox", "me.proton.pass", "ch.protonmail.pass", "in.sinew.enpass",
+                                   "pw.buttercup.", "com.nordpass.", "com.nordsec.nordpass", "com.keepersecurity.", "com.callpod.keeper"]
+
+    static func isPasswordManager(_ id: String) -> Bool {
+        let lower = id.lowercased()
+        return passwordManagers.contains { lower.hasPrefix($0) || lower.contains("." + $0) }
+    }
+
     /// Nome no formato de identificador (com.empresa.app), ignorando os da Apple.
     static func bundleID(fromItemName name: String) -> String? {
         var id = name
         for ext in [".plist", ".savedState", ".binarycookies"] where id.hasSuffix(ext) { id = String(id.dropLast(ext.count)) }
         let parts = id.split(separator: ".")
         guard parts.count >= 3, !parts.contains("apple"), !id.hasPrefix("group."), !id.hasPrefix("systemgroup."),
-              !id.hasPrefix("org.swift."),
+              !id.hasPrefix("org.swift."), !isPasswordManager(id),
               OperationValidator.isValidLabel(id), parts.allSatisfy({ !$0.isEmpty }) else { return nil }
         return id
     }
@@ -232,6 +242,21 @@ public enum OrphanFinder {
             }
         }
         return out.sorted { ($0.bundleID, $0.path) < ($1.bundleID, $1.path) }
+    }
+
+    /// Comandos do Terminal que apontam para dentro de um app que não existe mais (ideia do Mole, refeita).
+    /// Só leitura: eles costumam ser do Homebrew ou do instalador do app.
+    public static func brokenCommandLinks(in directories: [String] = ["/usr/local/bin", "/opt/homebrew/bin",
+                                                                      NSHomeDirectory() + "/.local/bin", NSHomeDirectory() + "/bin"]) -> [String] {
+        let fm = FileManager.default
+        return directories.flatMap { dir in
+            ((try? fm.contentsOfDirectory(atPath: dir)) ?? []).map { dir + "/" + $0 }
+        }.filter { path in
+            guard let target = try? fm.destinationOfSymbolicLink(atPath: path), let end = target.range(of: ".app/") else { return false }
+            let app = String(target[..<end.lowerBound]) + ".app"
+            // Um app em outro volume pode só estar desmontado.
+            return app.hasPrefix("/") && !app.hasPrefix("/Volumes/") && !fm.fileExists(atPath: app)
+        }.sorted()
     }
 
     /// Identificadores dos apps abertos e dos instalados em Aplicativos.

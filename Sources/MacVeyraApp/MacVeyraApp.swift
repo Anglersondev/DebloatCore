@@ -62,7 +62,7 @@ struct MacVeyraApp: App {
 }
 
 enum Module: String, CaseIterable, Identifiable, Hashable {
-    case dashboard, diagnosis, optimize, memory, cpu, debloat, ai, graphics, background, developer, browsers,
+    case dashboard, diagnosis, optimize, memory, savings, cpu, debloat, ai, graphics, background, developer, browsers,
          storage, uninstaller, spotlight, energy, network, privacy, health, profiles, mobileconfig, benchmarks,
          lab, history, updates, settings, about
 
@@ -75,6 +75,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .diagnosis: return L("Diagnóstico inteligente", "Smart diagnosis")
         case .optimize: return L("Otimizar agora", "Optimize now")
         case .memory: return L("Memória", "Memory")
+        case .savings: return L("Economia de RAM", "RAM savings")
         case .cpu: return L("CPU e GPU", "CPU and GPU")
         case .debloat: return "Deep Debloat"
         case .ai: return "Apple Intelligence"
@@ -106,6 +107,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
         case .diagnosis: return "stethoscope"
         case .optimize: return "bolt.fill"
         case .memory: return "memorychip"
+        case .savings: return "scalemass"
         case .cpu: return "cpu"
         case .debloat: return "square.stack.3d.down.right"
         case .ai: return "sparkles"
@@ -140,7 +142,7 @@ enum Module: String, CaseIterable, Identifiable, Hashable {
     static var groups: [ModuleGroup] {
         [
             ModuleGroup(title: L("Visão geral", "Overview"), modules: [.dashboard, .diagnosis, .optimize]),
-            ModuleGroup(title: L("Desempenho", "Performance"), modules: [.memory, .cpu, .graphics, .energy, .network]),
+            ModuleGroup(title: L("Desempenho", "Performance"), modules: [.memory, .savings, .cpu, .graphics, .energy, .network]),
             ModuleGroup(title: L("Otimização", "Optimization"), modules: [.debloat, .ai, .background, .developer, .browsers, .spotlight]),
             ModuleGroup(title: L("Manutenção", "Maintenance"), modules: [.storage, .uninstaller, .health, .privacy]),
             ModuleGroup(title: L("Ferramentas", "Tools"), modules: [.profiles, .benchmarks, .lab, .history]),
@@ -184,6 +186,9 @@ struct RootView: View {
         .onChange(of: phase) { _, value in
             if value == .active { model.startSampling() } else { model.stopSampling() }
         }
+        .onChange(of: model.selection) { _, module in
+            if module == .savings { model.stopSampling() } else if phase == .active { model.startSampling() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didMiniaturizeNotification)) { _ in model.stopSampling() }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didDeminiaturizeNotification)) { _ in
             if phase == .active { model.startSampling() }
@@ -216,6 +221,7 @@ struct ModuleView: View {
         case .diagnosis: DiagnosisView()
         case .optimize: OptimizeView()
         case .memory: MemoryView()
+        case .savings: SavingsView()
         case .cpu: CPUView()
         case .debloat: DebloatView()
         case .ai, .mobileconfig: AIView()

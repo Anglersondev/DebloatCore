@@ -35,6 +35,8 @@ public protocol SystemBackend: AnyObject, Sendable {
     func serviceExists(label: String, domain: LaunchdDomainKind) -> Bool
     /// Domínios onde o serviço está definido (LaunchDaemons → system, LaunchAgents → user).
     func serviceDomains(label: String) -> [LaunchdDomainKind]
+    /// Se a Apple entrega o serviço desligado (chave `Disabled` do plist); `nil` quando não dá para saber.
+    func serviceDisabledByDefault(label: String, domain: LaunchdDomainKind) -> Bool?
     func readPreference(_ target: PreferenceTarget) throws -> PreferenceValue
     func fileExists(atPath path: String) -> Bool
     /// Se há meio de executar operações privilegiadas agora (helper instalado e autorizado).
@@ -49,6 +51,7 @@ public protocol SystemBackend: AnyObject, Sendable {
 public extension SystemBackend {
     func refreshObservedState() {}
     func extensionElection(id: String) throws -> ExtensionElection? { nil }
+    func serviceDisabledByDefault(label: String, domain: LaunchdDomainKind) -> Bool? { nil }
 
     func perform(_ operation: SystemOperation) throws -> OperationResult {
         try perform(operation, quarantineEntryID: nil)
@@ -65,6 +68,8 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
     public var extensions: [String: ExtensionElection] = [:]
     public var quarantine: [String: String] = [:]
     public var privileged: Bool
+    /// Serviços que a Apple entrega desligados.
+    public var shippedDisabled: Set<String> = []
     /// Rótulos cuja operação deve falhar (testes de falha e rollback).
     public var failingSubjects: Set<String> = []
     /// Rótulos que "voltam" sozinhos depois de desativados (simula SIP/launchd).
@@ -96,6 +101,12 @@ public final class InMemoryBackend: SystemBackend, @unchecked Sendable {
     public func serviceDomains(label: String) -> [LaunchdDomainKind] {
         lock.lock(); defer { lock.unlock() }
         return LaunchdDomainKind.allCases.filter { existingServices.contains(Self.key(label, $0)) }
+    }
+
+    public func serviceDisabledByDefault(label: String, domain: LaunchdDomainKind) -> Bool? {
+        lock.lock(); defer { lock.unlock() }
+        let key = Self.key(label, domain)
+        return existingServices.contains(key) ? shippedDisabled.contains(key) : nil
     }
 
     public func readPreference(_ target: PreferenceTarget) throws -> PreferenceValue {

@@ -42,7 +42,7 @@ swift run macveyra plan balanced
 swift run DebloatCoreApp
 ```
 
-No Dashboard, confira as leituras e estados indisponíveis. Em **Settings**, confirme que o padrão é **English** e alterne para **Português (Brasil)**. Em **Deep Debloat**, confira os filtros **Pode aplicar**, **Bloqueados** e **Todos**. Escolha uma linha bloqueada para ler o motivo e selecione operações elegíveis para revisar. Abra **Perfis → Backups** para escolher uma versão salva e **Otimizar agora → Padrão do sistema** para abrir o Histórico. Mantenha o teste de mudanças do macOS nas prévias, com perfil gerado fora do sistema e recuperação simulada.
+No Dashboard, confira as leituras e estados indisponíveis. Em **Settings**, confirme que o padrão é **English** e alterne para **Português (Brasil)**. Em **Deep Debloat**, confira os filtros **Pode aplicar**, **Bloqueados** e **Todos**. Escolha uma linha bloqueada para ler o motivo e selecione operações elegíveis para revisar. Abra **Perfis → Backups** para escolher uma versão salva e **Otimizar agora → Padrão do sistema → Conferir este Mac** para ver a prévia da volta ao padrão. Em **Economia de RAM**, faça as duas medições e confira o resultado e os avisos. Mantenha o teste de mudanças do macOS nas prévias, com perfil gerado fora do sistema e recuperação simulada.
 
 Para a observação de desempenho, registre versão, build, hardware, carga de trabalho, duração e se a janela ficou ativa. Use **Benchmarks** para observar footprint, CPU, memória, swap e pressão. Meça uma sessão em repouso e outra com Codex, Claude, Canva e dez abas pesadas sob uma carga reproduzível. Essa comparação ainda está pendente.
 
@@ -52,7 +52,7 @@ Para a observação de desempenho, registre versão, build, hardware, carga de t
 scripts/build_app.sh
 codesign --verify --deep --strict dist/DebloatCore.app
 scripts/make_dmg.sh
-hdiutil verify dist/DebloatCore-1.1.1.dmg
+hdiutil verify dist/DebloatCore-1.1.2.dmg
 (cd dist && shasum -a 256 -c SHA256SUMS.txt)
 open dist/DebloatCore.app
 ```

@@ -59,6 +59,7 @@ struct DiskAnalyzerCard: View {
     @ViewState private var entries: [DiskAnalyzer.Entry]?
     @ViewState private var loading = false
     @ViewState private var started = false
+    @ViewState private var comparison: FolderComparison?
 
     private var current: String { path.last ?? NSHomeDirectory() }
 
@@ -75,8 +76,16 @@ struct DiskAnalyzerCard: View {
                     Text(current.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(.caption.monospaced()).lineLimit(1)
                     Spacer()
                     if loading { ProgressView().controlSize(.small) }
+                    Button { Task { await load(comparing: true) } } label: { Image(systemName: "arrow.clockwise") }
+                        .disabled(loading || entries == nil)
+                        .help(L("Medir de novo e comparar", "Measure again and compare"))
                     Button { NSWorkspace.shared.open(URL(fileURLWithPath: current)) } label: { Image(systemName: "folder") }
                         .help(L("Abrir no Finder", "Open in Finder"))
+                }
+                if let comparison {
+                    Text(L("Desde a análise anterior: \(signed(comparison.net))", "Since the previous scan: \(signed(comparison.net))")
+                         + (comparison.missing.isEmpty ? "" : L(" · \(comparison.missing.count) item(ns) não aparecem mais", " · \(comparison.missing.count) item(s) no longer listed")))
+                        .font(.callout.weight(.medium))
                 }
                 if let entries {
                     let top = max(entries.first?.bytes ?? 1, 1)
@@ -95,6 +104,11 @@ struct DiskAnalyzerCard: View {
                                 Image(systemName: e.isDirectory ? "folder.fill" : "doc").foregroundStyle(.secondary).frame(width: 18)
                                 Text(e.name).lineLimit(1)
                                 Spacer()
+                                switch comparison?.changes[e.path] {
+                                case .new: Text(L("novo", "new")).font(.caption).foregroundStyle(.orange)
+                                case .delta(let n): Text(signed(n)).font(.caption.monospacedDigit()).foregroundStyle(n > 0 ? .orange : .green)
+                                case nil: EmptyView()
+                                }
                                 GeometryReader { g in
                                     RoundedRectangle(cornerRadius: 3).fill(Color.accentColor.opacity(0.5))
                                         .frame(width: g.size.width * CGFloat(Double(e.bytes) / Double(top)))
@@ -112,10 +126,25 @@ struct DiskAnalyzerCard: View {
         }
     }
 
-    private func load() async {
+    private func signed(_ bytes: Int64) -> String {
+        bytes == 0 ? L("sem mudança", "no change") : (bytes > 0 ? "+" : "−") + formatFileSize(bytes.magnitude)
+    }
+
+    private func load(comparing: Bool = false) async {
         loading = true
+        comparison = nil
         let folder = current
-        entries = await Task.detached(priority: .userInitiated) { DiskAnalyzer.children(of: folder) }.value
+        let previous = comparing ? entries : nil
+        let updated = await Task.detached(priority: .userInitiated) { DiskAnalyzer.children(of: folder) }.value
+        if let previous {
+            // Uma pasta medida pela metade não serve de comparação.
+            let partial = Set((previous + updated).filter { $0.isPartial || $0.isCloud }.map(\.path))
+            func sizes(_ list: [DiskAnalyzer.Entry]) -> [String: Int64] {
+                Dictionary(list.filter { !partial.contains($0.path) }.map { ($0.path, $0.bytes) }, uniquingKeysWith: { a, _ in a })
+            }
+            comparison = FolderComparison(previous: sizes(previous), current: sizes(updated))
+        }
+        entries = updated
         loading = false
     }
 }

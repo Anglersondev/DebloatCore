@@ -225,11 +225,13 @@ public struct MobileConfigBuilder: Sendable {
         2. Abra Ajustes do Sistema › Geral › Gerenciamento de Dispositivos (ou Privacidade e Segurança › Perfis).
         3. Selecione o perfil, revise as restrições e clique em Instalar.
         Para retirar a configuração que o perfil impõe, remova-o no mesmo lugar. Algumas restrições exigem MDM ou supervisão. Confira o efeito no dispositivo após instalar.
+        O Modo de Isolamento impede instalar perfis à mão. Se ele estiver ligado, desligue-o, instale o perfil e ligue-o de novo.
         """,
         en: """
         1. Double-click the downloaded .mobileconfig file.
         2. Open System Settings › General › Device Management (or Privacy & Security › Profiles).
         3. Select the profile, review the restrictions and click Install.
         Remove the profile from the same place to withdraw its settings. Some restrictions require MDM or supervision. Check their effect on the device after installation.
+        Lockdown Mode blocks installing profiles by hand. If it is on, turn it off, install the profile and turn it back on.
         """)
 }

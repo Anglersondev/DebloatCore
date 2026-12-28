@@ -118,11 +118,13 @@ extension PowerStatus {
 struct PlanPreview: View {
     let plan: OperationPlan
     var applyTitle: String? = nil
+    /// Aceita confirmar um plano em que tudo já está como pedido.
+    var allowsNoChanges = false
     let onApply: () -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @ViewState private var confirmHighRisk = false
-    private var canApply: Bool { !plan.executable.isEmpty }
+    private var canApply: Bool { !plan.executable.isEmpty || (allowsNoChanges && !plan.skipped.isEmpty) }
 
     private var applyHint: String {
         if canApply {

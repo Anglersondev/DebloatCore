@@ -223,6 +223,7 @@ struct LargeFilesCard: View {
 struct OrphansCard: View {
     @Environment(AppModel.self) private var model
     @ViewState private var orphans: [OrphanFinder.Orphan]?
+    @ViewState private var brokenLinks: [String] = []
     @ViewState private var selected = Set<String>()
     @ViewState private var revision = 0
     @ViewState private var message: String?
@@ -254,10 +255,16 @@ struct OrphansCard: View {
             } else {
                 ProgressView()
             }
+            if !brokenLinks.isEmpty {
+                Text(L("Comandos do Terminal que apontam para apps removidos:", "Terminal commands that point to removed apps:")).font(.callout)
+                ForEach(brokenLinks, id: \.self) { Text($0).font(.system(.caption, design: .monospaced)).textSelection(.enabled) }
+            }
             if let message { Text(message).font(.caption) }
         }
         .task(id: revision) {
-            orphans = await Task.detached(priority: .utility) { OrphanFinder.scan() }.value
+            let found = await Task.detached(priority: .utility) { (OrphanFinder.scan(), OrphanFinder.brokenCommandLinks()) }.value
+            orphans = found.0
+            brokenLinks = found.1
             selected = []
         }
     }

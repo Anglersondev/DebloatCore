@@ -14,10 +14,10 @@ public enum AppIdentity {
     public static let repositoryURL = URL(string: "https://github.com/Anglersondev/DebloatCore")!
     public static let releasesURL = repositoryURL.appendingPathComponent("releases")
     public static let donationURL = URL(string: "https://pixgg.com/Anglerson")!
-    public static let version = "1.1.1"
-    public static let build = "3"
+    public static let version = "1.1.2"
+    public static let build = "4"
     // Keep this increasing across published installers, independently of the app build.
-    public static let updateSequence = 12
+    public static let updateSequence = 13
     public static var releaseTag: String { "v\(displayVersion)-build\(updateSequence)" }
     public static var displayVersion: String { MacOSVersion(string: version)?.description ?? version }
 
